@@ -52,3 +52,13 @@ See [docs/DEPLOY.md](docs/DEPLOY.md).
 | `ProbeTampered`: same signature, one byte changed, rejected | 4,409,820 | 4,409,882 |
 
 A full RS256 verification on chain costs about 5.1M gas, against a 30M budget for a whole login.
+
+## Full flow on a local node (gno v1.8.1-rc.1)
+
+`python3 tools/run_flow_integration.py` deploys every package on a real in-memory gno.land node, registers a test key, logs in with a signed ID token, votes with the session key, and checks that a replayed token and a reused vote signature are refused.
+
+| Transaction | Gas used |
+| --- | --- |
+| `v1.Login` (parse, RS256 verify, claims, nonce, session) | 25,142,204 |
+| `poll.Vote` (ed25519 session signature, one vote per account) | 8,961,513 |
+| `keys.ProposeKey` | 10,640,817 |

@@ -2,7 +2,8 @@
 // rules 5, 19 and 20). The chain cannot fetch Google's key set itself, so
 // attesters post each key, and a key becomes usable only when:
 //
-//   - Threshold attesters (default 2 of 3) posted the same modulus for its kid,
+//   - Threshold attesters posted the same modulus for its kid (the deployer
+//     alone at first; the plan is 2 of 3 independent attesters),
 //   - a public delay (24 hours) has passed since the threshold was reached,
 //     during which any attester can veto it,
 //   - it has not been revoked by Threshold attesters, and
