@@ -42,3 +42,13 @@ See [docs/DEPLOY.md](docs/DEPLOY.md).
 | `tests/integration/` | Real-node tests in gno's txtar format |
 | `tools/` | Generators for test tables |
 | `scripts/` | onyx-1 deploy and probe scripts |
+
+## On-chain proof (onyx-1, 2026-12-09)
+
+| Step | Gas used | Local node estimate |
+| --- | --- | --- |
+| addpkg `p/nym-totient000/rs256` (block 1733620) | 11,854,675 | 9,259,700 |
+| `ProbeRS256`: verify a real RS256 signature | 5,105,715 | 5,105,746 |
+| `ProbeTampered`: same signature, one byte changed, rejected | 4,409,820 | 4,409,882 |
+
+A full RS256 verification on chain costs about 5.1M gas, against a 30M budget for a whole login.
