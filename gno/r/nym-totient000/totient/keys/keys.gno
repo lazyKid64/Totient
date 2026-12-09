@@ -79,6 +79,15 @@ func Lookup(kid string) ([]byte, error) {
 	return out, nil
 }
 
+// Status reports "active" for a usable key, or why it cannot be used. It lets
+// relayers and apps check a key without paying for a failing login.
+func Status(kid string) string {
+	if _, err := Lookup(kid); err != nil {
+		return err.Error()
+	}
+	return "active"
+}
+
 // ProposeKey posts or approves Google's key kid with modulus nHex (hex, 256
 // bytes). An attester fetches it from https://www.googleapis.com/oauth2/v3/certs.
 // A second attester posting the same kid and modulus is an approval.

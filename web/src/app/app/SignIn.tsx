@@ -1,0 +1,258 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { CHAIN_ID, GNOWEB_URL, REALMS } from "@/lib/config";
+import { googleAuthUrl, parseReturn, peek } from "@/lib/oauth";
+import { type Active, loadActive, newPending, nonceFor, saveActive, signOut, takePending } from "@/lib/session";
+
+type Phase =
+  | { kind: "loading" }
+  | { kind: "idle" }
+  | { kind: "working"; step: number; claims?: Record<string, unknown> }
+  | { kind: "in"; session: Active; claims?: Record<string, unknown>; onChain?: boolean }
+  | { kind: "error"; message: string };
+
+const STEPS = [
+  "Browser makes a one-time session key",
+  "Google signs a token that names that key (nonce)",
+  "Relayer checks the token and submits it to " + CHAIN_ID,
+  "Realm verifies RS256 with modexp and opens the session",
+];
+
+function Steps({ at }: { at: number }) {
+  return (
+    <ol className="steps" aria-label="Sign-in progress">
+      {STEPS.map((s, i) => (
+        <li key={s} className={i < at ? "done" : i === at ? "now" : "todo"}>
+          <span className="dot" aria-hidden="true">
+            {i < at ? "✓" : i === at ? "›" : "·"}
+          </span>
+          <span>
+            {s}
+            {i === at && <span className="sr-only"> (in progress)</span>}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function short(h: string, n = 10) {
+  return h.length > 2 * n ? `${h.slice(0, n)}…${h.slice(-n)}` : h;
+}
+
+function Countdown({ until }: { until: number }) {
+  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+  useEffect(() => {
+    const t = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const left = Math.max(0, until - now);
+  return (
+    <span>
+      {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
+    </span>
+  );
+}
+
+export default function SignIn() {
+  const [phase, setPhase] = useState<Phase>({ kind: "loading" });
+
+  const finish = useCallback(async (idToken: string, state: string) => {
+    const pending = takePending();
+    if (!pending || pending.state !== state) {
+      setPhase({ kind: "error", message: "This sign-in did not start in this tab, so it was ignored. Please try again." });
+      return;
+    }
+    const claims = peek(idToken)?.payload;
+    setPhase({ kind: "working", step: 2, claims });
+    const res = await fetch("/api/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ token: idToken, sessionPub: pending.pub, sessionExpiry: pending.exp }),
+    }).catch(() => null);
+    const body = res ? await res.json().catch(() => null) : null;
+    if (!body?.ok) {
+      setPhase({ kind: "error", message: body?.error ?? "Could not reach the relayer." });
+      return;
+    }
+    const session: Active = {
+      sk: pending.sk,
+      pub: pending.pub,
+      exp: pending.exp,
+      identity: body.identity,
+      hash: body.hash,
+      height: body.height,
+      gasUsed: body.gasUsed,
+    };
+    saveActive(session);
+    setPhase({ kind: "in", session, claims, onChain: true });
+  }, []);
+
+  // Reads browser-only state (URL fragment, sessionStorage) once after mount.
+  useEffect(() => {
+    let cancelled = false;
+    const init = async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+      const ret = parseReturn(window.location.hash);
+      if (ret) {
+        history.replaceState(null, "", window.location.pathname);
+        if ("error" in ret) {
+          takePending();
+          setPhase({ kind: "error", message: ret.error === "access_denied" ? "Sign-in was cancelled." : `Google returned: ${ret.error}` });
+        } else {
+          void finish(ret.idToken, ret.state);
+        }
+        return;
+      }
+      const a = loadActive();
+      if (!a) {
+        setPhase({ kind: "idle" });
+        return;
+      }
+      setPhase({ kind: "in", session: a });
+      fetch(`/api/session?pub=${a.pub}`)
+        .then((r) => r.json())
+        .then((b) => setPhase({ kind: "in", session: a, onChain: Boolean(b?.ok && b.session?.identity === a.identity) }))
+        .catch(() => undefined);
+    };
+    void init();
+    return () => {
+      cancelled = true;
+    };
+  }, [finish]);
+
+  const start = () => {
+    const p = newPending();
+    setPhase({ kind: "working", step: 1 });
+    window.location.assign(googleAuthUrl(`${window.location.origin}/app`, nonceFor(p), p.state));
+  };
+
+  return (
+    <div style={{ display: "grid", gap: 24, gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", alignItems: "start" }}>
+      <section className="card fade" aria-live="polite">
+        <h1 className="hd" style={{ fontSize: 34, margin: "0 0 8px" }}>
+          {phase.kind === "in" ? "You're signed in on chain" : "Sign in with Google"}
+        </h1>
+        <p className="muted" style={{ margin: "0 0 24px" }}>
+          {phase.kind === "in"
+            ? "This tab holds a session key that the realm accepts until it expires. No wallet was needed."
+            : "No wallet and no seed phrase. Google signs a token, and the Gno realm checks that signature itself."}
+        </p>
+
+        {phase.kind === "loading" && <p className="muted">Loading…</p>}
+
+        {phase.kind === "idle" && (
+          <>
+            <button className="btn primary" onClick={start}>
+              <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M45.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.8-2.1 5.1-4.4 6.7v5.6h7.1c4.2-3.8 6.6-9.5 6.6-16.3z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M24 46c5.9 0 10.9-2 14.5-5.3l-7.1-5.6c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.8C8.1 41.3 15.5 46 24 46z"
+                />
+                <path fill="#FBBC05" d="M11.8 28.2c-.4-1.3-.7-2.7-.7-4.2s.3-2.9.7-4.2V14H4.5C3 17 2 20.4 2 24s1 7 2.5 10l7.3-5.8z" />
+                <path
+                  fill="#EA4335"
+                  d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.2 29.9 2 24 2 15.5 2 8.1 6.7 4.5 14l7.3 5.8c1.7-5.2 6.5-9 12.2-9z"
+                />
+              </svg>
+              Continue with Google
+            </button>
+            <p className="muted" style={{ fontSize: 13, marginTop: 16 }}>
+              Totient asks Google for <span className="mono">openid</span> only. The token has no email, name or photo, so nothing personal
+              goes on chain.
+            </p>
+          </>
+        )}
+
+        {phase.kind === "working" && <Steps at={phase.step} />}
+
+        {phase.kind === "in" && (
+          <>
+            <Steps at={4} />
+            <dl className="kv" style={{ marginTop: 24 }}>
+              <dt>Identity</dt>
+              <dd title={phase.session.identity}>{short(phase.session.identity, 12)}</dd>
+              <dt>Session key</dt>
+              <dd title={phase.session.pub}>{short(phase.session.pub, 12)}</dd>
+              <dt>Expires in</dt>
+              <dd>
+                <Countdown until={phase.session.exp} />
+              </dd>
+              {phase.session.hash && (
+                <>
+                  <dt>Login tx</dt>
+                  <dd title={phase.session.hash}>
+                    {short(phase.session.hash, 10)} · block {phase.session.height.toLocaleString()}
+                  </dd>
+                  <dt>Gas used</dt>
+                  <dd>{phase.session.gasUsed.toLocaleString()}</dd>
+                </>
+              )}
+              <dt>On chain</dt>
+              <dd className={phase.onChain === false ? "bad" : "ok"}>
+                {phase.onChain === undefined
+                  ? "checking…"
+                  : phase.onChain
+                    ? "session found in " + REALMS.login.split("/").slice(-2).join("/")
+                    : "not found"}
+              </dd>
+            </dl>
+            <div style={{ display: "flex", gap: 12, marginTop: 24, flexWrap: "wrap" }}>
+              <a className="btn" href={`${GNOWEB_URL}/${REALMS.login.replace(/^gno\.land\//, "")}`} target="_blank" rel="noreferrer">
+                View the realm
+              </a>
+              <button
+                className="btn"
+                onClick={() => {
+                  signOut();
+                  setPhase({ kind: "idle" });
+                }}
+              >
+                Forget this session
+              </button>
+            </div>
+          </>
+        )}
+
+        {phase.kind === "error" && (
+          <>
+            <p className="notice err" role="alert">
+              {phase.message}
+            </p>
+            <button className="btn" style={{ marginTop: 16 }} onClick={() => setPhase({ kind: "idle" })}>
+              Try again
+            </button>
+          </>
+        )}
+      </section>
+
+      <aside className="card fade" style={{ animationDelay: "80ms" }}>
+        <h2 className="hd" style={{ fontSize: 20, margin: "0 0 12px" }}>
+          What the chain sees
+        </h2>
+        {"claims" in phase && phase.claims ? (
+          <dl className="kv">
+            {Object.entries(phase.claims).map(([k, v]) => (
+              <div key={k} style={{ display: "contents" }}>
+                <dt>{k}</dt>
+                <dd>{typeof v === "string" ? short(v, 22) : String(v)}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="muted" style={{ margin: 0 }}>
+            After you sign in, the token&apos;s claims appear here: Google&apos;s issuer, this app&apos;s client ID, an opaque account
+            number, timestamps, and the nonce that binds your session key. Your identity on chain is a hash of the issuer, client ID and
+            account number.
+          </p>
+        )}
+      </aside>
+    </div>
+  );
+}

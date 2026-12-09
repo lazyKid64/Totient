@@ -63,6 +63,8 @@ out += [call("gno.land/r/nym-totient000/totient/keys", "ProposeKey", "k1", N.hex
         call(POLL, "Vote", 1, 0, pub.hex(), 0, vote_sig), f"stdout '{ident}'", "stdout OK!", "",
         "# The same signature again is refused (sequence moved on).",
         "! " + call(POLL, "Vote", 1, 0, pub.hex(), 0, vote_sig), "stderr 'wrong sequence'", "",
+        'gnokey query vm/qeval --data "gno.land/r/nym-totient000/totient/v1.SessionOf(\\"' + pub.hex() + '\\")"', f"stdout '{ident}'", "",
+        "gnokey query vm/qeval --data 'gno.land/r/nym-totient000/totient/poll.Results(1)'", "stdout 'Gno'", "",
         "gnokey query vm/qrender --data gno.land/r/nym-totient000/totient/poll:", "stdout '\\| Gno \\| 1 \\|'", ""]
 for d, path in PKGS:
     src = ROOT / "gno" / path.removeprefix("gno.land/")
@@ -82,7 +84,7 @@ r = subprocess.run(["go", "test", "./gno.land/pkg/integration", "-run", "TestTes
                    cwd=GNO, capture_output=True, text=True)
 log = r.stdout + r.stderr
 for line in log.splitlines():
-    if re.search(r"^\s*> gnokey maketx (call|addpkg)", line) or "GAS USED" in line or "--- " in line:
+    if line.strip().startswith("data:") or line.strip().startswith("(") or re.search(r"^\s*> gnokey maketx (call|addpkg)", line) or "GAS USED" in line or "--- " in line:
         print(re.sub(r"-args \S{60,}", "-args <long>", line.strip())[:160])
 if r.returncode:
     print(log[-4000:])

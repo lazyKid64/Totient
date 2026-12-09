@@ -2,7 +2,7 @@
 
 Google sign-in verified on chain for Gno.land. Realms check RS256 JWTs with native `crypto/modexp`: no wallet, no seed phrase. Built for the Gnome Tavern Hackathon on the onyx-1 testnet.
 
-> Status: Day 2 of 8. The RSA-2048 verifier and the strict JWT parser are done and tested; sessions, key registry and web app follow.
+> Status: Day 4 of 8. Verifier, JWT parser, key registry, login realm, demo poll and the web app with Google sign-in and relayer are built and tested end to end. On-chain deploy of the full flow and the Attack Lab follow.
 
 ## What works today
 
@@ -10,7 +10,11 @@ Google sign-in verified on chain for Gno.land. Realms check RS256 JWTs with nati
 | --- | --- | --- |
 | RS256 verifier | `gno.land/p/nym-totient000/rs256` | Done: 259/259 Wycheproof cases, own-key forgeries, mutation-checked |
 | Strict JWT parser | `gno.land/p/nym-totient000/jwt` | Done: canonical base64url, strict JSON, header and claim rules; 56 signed attack and edge-case tokens |
-| Gas probe realm | `gno.land/r/nym-totient000/totient/probe` | Done: one on-chain RSA-2048 verify per call |
+| Gas probe realm | `gno.land/r/nym-totient000/totient/probe` | Live on onyx-1: one on-chain RSA-2048 verify per call |
+| Key registry | `gno.land/r/nym-totient000/totient/keys` | Done: attesters, threshold, 24 h public delay, veto, revoke, 30-day expiry |
+| Login realm | `gno.land/r/nym-totient000/totient/v1` | Done: verifies the token, binds the nonce to chain, realm, session key and expiry, refuses replays, opens sessions; `Authorize` checks ed25519 session signatures |
+| Demo poll | `gno.land/r/nym-totient000/totient/poll` | Done: one vote per Google account, signed by the session key |
+| Web app | `web/` | Done: Google sign-in (openid scope only), session key, relayer; see [web/README.md](web/README.md) |
 
 Measured on a local gno v1.8.1-rc.1 node (the version onyx-1 runs): one full RS256 verification transaction uses **5.1 million gas**, about 0.17% of a 3-billion-gas block.
 
@@ -36,8 +40,10 @@ See [docs/DEPLOY.md](docs/DEPLOY.md).
 
 | Path | Holds |
 | --- | --- |
-| `gno/p/nym-totient000/` | Stateless packages (RS256 now; JWT parser next) |
-| `gno/r/nym-totient000/totient/` | Realms (probe now; login, key registry and poll next) |
+| `gno/p/nym-totient000/` | Stateless packages: RS256 verifier, JWT parser |
+| `gno/r/nym-totient000/totient/` | Realms: key registry, login (v1), poll, probe |
+| `web/` | Next.js app: sign-in page and relayer API |
+| `tools/`, `scripts/` | Test generators, integration and end-to-end runners, deploy scripts |
 | `testdata/` | Wycheproof vectors and Google's published keys |
 | `tests/integration/` | Real-node tests in gno's txtar format |
 | `tools/` | Generators for test tables |

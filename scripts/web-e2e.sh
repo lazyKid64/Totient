@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# End-to-end test of the web app and relayer against a local gnodev node.
+# Needs gnodev built from the gno checkout (GNOROOT, default ~/src/gno).
+# For the test only, the keys realm's delay is 0 and its admin is test1.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+GNOROOT="${GNOROOT:-$HOME/src/gno}"
+WORK="$(mktemp -d)"
+LOGS="$WORK/logs"; mkdir -p "$LOGS"
+PIDS=()
+cleanup() {
+	for p in "${PIDS[@]}"; do pkill -P "$p" 2>/dev/null || true; kill "$p" 2>/dev/null || true; done
+}
+trap cleanup EXIT
+pkill -f "next start -p 3100" 2>/dev/null || true
+
+# Stage the packages without tests, patched for a dev chain.
+for d in p/nym-totient000/rs256 p/nym-totient000/jwt r/nym-totient000/totient/keys r/nym-totient000/totient/v1 r/nym-totient000/totient/poll; do
+	mkdir -p "$WORK/gno/$d"
+	cp "$ROOT/gno/$d/gnomod.toml" "$WORK/gno/$d/"
+	for f in "$ROOT/gno/$d"/*.gno; do
+		case "$f" in *_test.gno) ;; *) cp "$f" "$WORK/gno/$d/" ;; esac
+	done
+done
+# gnodev loads examples lazily, so stage the two we import as well.
+for d in p/nt/avl/v0 p/nt/ufmt/v0; do
+	mkdir -p "$WORK/gno/$d"
+	find "$GNOROOT/examples/gno.land/$d" -maxdepth 1 -type f \( -name '*.gno' -o -name gnomod.toml \) ! -name '*_test.gno' -exec cp {} "$WORK/gno/$d/" \;
+done
+sed -i 's/g1klqw9tsk75psgmtxptw04wrdux9nlck8x3esgr/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/g' \
+	"$WORK/gno/r/nym-totient000/totient/keys/keys.gno" "$WORK/gno/r/nym-totient000/totient/poll/poll.gno"
+sed -i -E 's/Delay(\s+)int64 = 24 \* 60 \* 60/Delay\1int64 = 0/' "$WORK/gno/r/nym-totient000/totient/keys/keys.gno"
+grep -q "Delay        int64 = 0" "$WORK/gno/r/nym-totient000/totient/keys/keys.gno"
+
+echo "== starting gnodev"
+gnodev local -root "$GNOROOT" -no-web -no-watch -extra-root "$WORK/gno" -C "$WORK" >"$LOGS/gnodev.log" 2>&1 &
+PIDS+=($!)
+for _ in $(seq 1 120); do curl -sf http://127.0.0.1:26657/status >/dev/null && break; sleep 1; done
+curl -sf http://127.0.0.1:26657/status >/dev/null || { tail -40 "$LOGS/gnodev.log"; exit 1; }
+
+echo "== building and starting the web app"
+cd "$ROOT/web"
+export NEXT_PUBLIC_CHAIN_ID=dev NEXT_PUBLIC_RPC_URL=http://127.0.0.1:26657 GOOGLE_JWKS_URL=http://127.0.0.1:3199/certs
+export RELAYER_MNEMONIC="source bonus chronic canvas draft south burst lottery vacant surface solve popular case indicate oppose farm nothing bullet exhibit title speed wink action roast"
+export NEXT_DIST_DIR=.next-e2e
+npx next build >"$LOGS/build.log" 2>&1 || { tail -30 "$LOGS/build.log"; exit 1; }
+npx next start -p 3100 >"$LOGS/web.log" 2>&1 &
+PIDS+=($!)
+for _ in $(seq 1 60); do curl -sf http://127.0.0.1:3100/ >/dev/null && break; sleep 1; done
+
+echo "== running e2e tests"
+npx vitest run --config vitest.e2e.config.mts || { echo "--- web log"; tail -40 "$LOGS/web.log"; echo "--- gnodev log"; tail -40 "$LOGS/gnodev.log"; exit 1; }

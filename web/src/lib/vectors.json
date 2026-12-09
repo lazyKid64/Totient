@@ -1,0 +1,65 @@
+{
+  "seed": "cf241a55f42ef6c7e7e60f37e566c1cd69edd5226c73a12a4bd13bcbcac1319a",
+  "pub": "fa25f8b9b7778f9193791180663b8b305ac37c4f1baba95335ca5c6cd163ff6f",
+  "nonces": [
+    {
+      "chain": "onyx-1",
+      "realm": "gno.land/r/nym-totient000/totient/v1",
+      "exp": 1797001800,
+      "nonce": "JWCd0VdrEnMXYnnMoIPUL0xy1ybli3yEV6Yn3CbB7Vk"
+    },
+    {
+      "chain": "dev",
+      "realm": "gno.land/r/nym-totient000/totient/v1",
+      "exp": 1,
+      "nonce": "mCkCWfKNitU4s_QYws3GboEIDboEuDzkezJxqKkjnn4"
+    },
+    {
+      "chain": "onyx-1",
+      "realm": "gno.land/r/x",
+      "exp": 1099511627783,
+      "nonce": "Ze7YOanRwE8ihc23VloJ0m06VRTtlalXHXSev9PBQtk"
+    }
+  ],
+  "actions": [
+    {
+      "chain": "onyx-1",
+      "login": "gno.land/r/nym-totient000/totient/v1",
+      "caller": "gno.land/r/nym-totient000/totient/poll",
+      "action": "vote:1:0",
+      "seq": 0,
+      "message": "0011746f7469656e742f76312f616374696f6e00066f6e79782d310024676e6f2e6c616e642f722f6e796d2d746f7469656e743030302f746f7469656e742f76310026676e6f2e6c616e642f722f6e796d2d746f7469656e743030302f746f7469656e742f706f6c6c0008766f74653a313a3000080000000000000000",
+      "sig": "737d129619e1e87ea17ff0dd0a3074e78d1d1f419c26a51a5a3a1e40cb3ff2425df20781a5852fd49368cd78ff37bdaf8de925e949e00aac3b06221a549a3f01"
+    },
+    {
+      "chain": "onyx-1",
+      "login": "gno.land/r/nym-totient000/totient/v1",
+      "caller": "",
+      "action": "hello",
+      "seq": 7,
+      "message": "0011746f7469656e742f76312f616374696f6e00066f6e79782d310024676e6f2e6c616e642f722f6e796d2d746f7469656e743030302f746f7469656e742f76310000000568656c6c6f00080000000000000007",
+      "sig": "3a056b38c159aada0658d0732f251c581788dcd583e53e8f1651da6c1e5e87ee8689eb84844b7f4369936df42078ec9f2db8d08bcfea2d60c3054707bc7e3502"
+    },
+    {
+      "chain": "onyx-1",
+      "login": "gno.land/r/nym-totient000/totient/v1",
+      "caller": "gno.land/r/a",
+      "action": "é✓",
+      "seq": 8589934592,
+      "message": "0011746f7469656e742f76312f616374696f6e00066f6e79782d310024676e6f2e6c616e642f722f6e796d2d746f7469656e743030302f746f7469656e742f7631000c676e6f2e6c616e642f722f610005c3a9e29c9300080000000200000000",
+      "sig": "1a7708209cf71ab9b78b9fe806ebb51f2738a32dae9453aaa4ae99e97a0f808c53742c3e011d96cbf000159978e1611b1e8b39dbee895fcfa41401776bc2a007"
+    }
+  ],
+  "identities": [
+    {
+      "sub": "110169484474386276334",
+      "aud": "1079768263101-6tbil6qsmt6rdd6ojrcof2hmqaod6k8d.apps.googleusercontent.com",
+      "identity": "a71bda3cbfff6f7ad9a2bebb548b429ffda7d613d09eb30a212fbd3d2f9c03cd"
+    },
+    {
+      "sub": "1",
+      "aud": "1079768263101-6tbil6qsmt6rdd6ojrcof2hmqaod6k8d.apps.googleusercontent.com",
+      "identity": "5bf00c2ca126ea8d9c4a65041f5c360b6e7c2a02ad7d6ccd18ad775391898afa"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+// Public configuration. Nothing here is secret: the OAuth client ID is public
+// by design, and the relayer key is read only on the server (relayer.ts).
+
+export const CLIENT_ID =
+  process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "1079768263101-6tbil6qsmt6rdd6ojrcof2hmqaod6k8d.apps.googleusercontent.com";
+
+export const CHAIN_ID = process.env.NEXT_PUBLIC_CHAIN_ID ?? "onyx-1";
+export const RPC_URL = process.env.NEXT_PUBLIC_RPC_URL ?? "https://rpc.onyx.testnets.gno.land:443";
+export const GNOWEB_URL = process.env.NEXT_PUBLIC_GNOWEB_URL ?? "https://onyx.testnets.gno.land";
+
+const NS = "gno.land/r/nym-totient000/totient";
+export const REALMS = {
+  login: `${NS}/v1`,
+  keys: `${NS}/keys`,
+  poll: `${NS}/poll`,
+} as const;
+
+/** Session lifetime requested at sign-in. The realm allows at most 3600 s. */
+export const SESSION_SECONDS = 30 * 60;
+/** Matches MaxSession in the login realm. */
+export const MAX_SESSION_SECONDS = 3600;
+
+export const GOOGLE_ISSUERS = ["https://accounts.google.com", "accounts.google.com"] as const;
+/** Server only. Overridable so the end-to-end test can serve its own keys. */
+export const GOOGLE_JWKS_URL = process.env.GOOGLE_JWKS_URL ?? "https://www.googleapis.com/oauth2/v3/certs";

@@ -1,0 +1,41 @@
+# Totient web app
+
+The sign-in page and relayer for Totient. A user signs in with Google; the
+browser makes a one-time ed25519 session key and asks Google for an ID token
+whose nonce names that key. The relayer submits the token to the login realm,
+which verifies Google's RS256 signature on chain and opens the session.
+
+- **Privacy:** the app asks Google for the `openid` scope only, so the token
+  holds no email, name or photo. The on-chain identity is a hash of issuer,
+  client ID and Google's opaque account number.
+- **Keys:** the session key's private half stays in the tab (`sessionStorage`).
+  The relayer's mnemonic is a server-only secret (`RELAYER_MNEMONIC`).
+- **Relayer safety:** before paying gas it checks the token against Google's
+  keys, the nonce binding, the session window, the key's status on chain and
+  whether the session key is already in use. Calls are rate-limited per IP and
+  sent one at a time so the account sequence never collides.
+
+## Run locally
+
+```bash
+npm install
+cp .env.example .env.local   # then set RELAYER_MNEMONIC
+npm run dev                  # http://localhost:3000
+```
+
+Google Cloud Console → APIs & Services → Credentials → the OAuth client →
+**Authorized redirect URIs** must list `http://localhost:3000/app` and the
+deployed `https://<host>/app`.
+
+## Checks
+
+```bash
+npm run check                # types, lint, format, unit tests
+../scripts/web-e2e.sh        # web app + relayer against a local gnodev node
+```
+
+The unit tests pin the nonce, action-message and identity encoders to vectors
+from `tools/gen_web_vectors.py`, the same encoding the Gno tests use. The
+end-to-end test starts gnodev with all five packages, registers a test key,
+signs in through `/api/login`, reads the session back and checks that a replay
+is refused.

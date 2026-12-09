@@ -101,6 +101,9 @@ func TestRegistryLifecycle(cur realm, t *testing.T) {
 	}
 	advance(10)
 	n, err := keys.Lookup("k1")
+	if keys.Status("k1") != "active" || keys.Status("nope") != keys.ErrUnknownKey.Error() {
+		t.Fatalf("Status: %q %q", keys.Status("k1"), keys.Status("nope"))
+	}
 	if err != nil || hex.EncodeToString(n) != modulus(0x11) {
 		t.Fatalf("active: %v", err)
 	}

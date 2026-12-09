@@ -1,0 +1,101 @@
+// End-to-end: the real web server and relayer against a real gno.land node
+// (gnodev). Run with scripts/web-e2e.sh, which starts both and sets the env.
+import { beforeAll, describe, expect, it } from "vitest";
+import { createServer } from "node:http";
+import { ed25519 } from "@noble/curves/ed25519.js";
+import { exportJWK, generateKeyPair, SignJWT } from "jose";
+import { GnoJSONRPCProvider, GnoWallet } from "@gnolang/gno-js-client";
+import { TransactionEndpoint } from "@gnolang/tm2-js-client";
+import { CLIENT_ID, REALMS } from "@/lib/config";
+import { fromHex, identityOf, loginNonce, toHex } from "@/lib/encoding";
+
+const WEB = process.env.E2E_WEB ?? "http://127.0.0.1:3100";
+const RPC = process.env.E2E_RPC ?? "http://127.0.0.1:26657";
+const CHAIN = process.env.NEXT_PUBLIC_CHAIN_ID ?? "dev";
+const JWKS_PORT = Number(process.env.E2E_JWKS_PORT ?? 3199);
+// gnodev's well-known test1 account (public test mnemonic, holds no value).
+const TEST1 =
+  "source bonus chronic canvas draft south burst lottery vacant surface solve popular case indicate oppose farm nothing bullet exhibit title speed wink action roast";
+
+let priv: CryptoKey;
+const now = () => Math.floor(Date.now() / 1000);
+
+function session() {
+  const sk = ed25519.utils.randomSecretKey();
+  return { pub: toHex(ed25519.getPublicKey(sk)), exp: now() + 1200 };
+}
+
+function token(pub: string, exp: number, sub = "110169484474386276334") {
+  return new SignJWT({
+    iss: "https://accounts.google.com",
+    aud: CLIENT_ID,
+    sub,
+    iat: now() - 10,
+    exp: now() + 3000,
+    nonce: loginNonce(CHAIN, REALMS.login, fromHex(pub), exp),
+  })
+    .setProtectedHeader({ alg: "RS256", kid: "e2e-k1", typ: "JWT" })
+    .sign(priv);
+}
+
+async function login(t: string, pub: string, exp: number) {
+  const r = await fetch(`${WEB}/api/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-forwarded-for": `10.0.0.${Math.floor(Math.random() * 250)}` },
+    body: JSON.stringify({ token: t, sessionPub: pub, sessionExpiry: exp }),
+  });
+  return { status: r.status, body: await r.json() };
+}
+
+beforeAll(async () => {
+  const kp = await generateKeyPair("RS256", { modulusLength: 2048, extractable: true });
+  priv = kp.privateKey;
+  const jwk = { ...(await exportJWK(kp.publicKey)), kid: "e2e-k1", alg: "RS256", use: "sig" };
+  createServer((_, res) => {
+    res.setHeader("content-type", "application/json");
+    res.end(JSON.stringify({ keys: [jwk] }));
+  })
+    .listen(JWKS_PORT, "127.0.0.1")
+    .unref();
+  // Register the test key on chain, as an attester would for Google's keys.
+  const w = await GnoWallet.fromMnemonic(TEST1);
+  w.connect(await GnoJSONRPCProvider.create(RPC));
+  const n = Buffer.from(jwk.n!, "base64url").toString("hex");
+  await w.callMethod(REALMS.keys, "ProposeKey", ["e2e-k1", n], TransactionEndpoint.BROADCAST_TX_COMMIT, undefined, undefined, {
+    gas_wanted: BigInt(50_000_000),
+    gas_fee: "100000ugnot",
+  });
+}, 60_000);
+
+describe("web relayer against a real node", () => {
+  it("signs in, reads the session back, and refuses replays", async () => {
+    const s = session();
+    const t = await token(s.pub, s.exp);
+    const r = await login(t, s.pub, s.exp);
+    expect(r.body).toMatchObject({ ok: true });
+    expect(r.body.identity).toBe(identityOf("https://accounts.google.com", CLIENT_ID, "110169484474386276334"));
+    expect(r.body.gasUsed).toBeGreaterThan(1_000_000);
+    expect(r.body.gasUsed).toBeLessThan(30_000_000);
+
+    const q = await (await fetch(`${WEB}/api/session?pub=${s.pub}`)).json();
+    expect(q).toMatchObject({ ok: true, session: { identity: r.body.identity, expires: s.exp, nextSeq: 0 } });
+
+    const again = await login(t, s.pub, s.exp);
+    expect(again.status).toBe(409);
+  }, 60_000);
+
+  it("refuses a token bound to another session key before paying gas", async () => {
+    const a = session();
+    const b = session();
+    const r = await login(await token(a.pub, a.exp), b.pub, b.exp);
+    expect(r.status).toBe(400);
+    expect(r.body.error).toMatch(/nonce/);
+  });
+
+  it("refuses unknown session lookups and bad input", async () => {
+    const q = await (await fetch(`${WEB}/api/session?pub=${"cd".repeat(32)}`)).json();
+    expect(q).toEqual({ ok: true, session: null });
+    expect((await fetch(`${WEB}/api/session?pub=xyz`)).status).toBe(400);
+    expect((await login("x.y.z", "00", 1)).status).toBe(400);
+  });
+});
