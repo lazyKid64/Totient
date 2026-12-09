@@ -5,6 +5,7 @@
 //
 //	Login(token, sessionPubHex, sessionExpiry) -> identity   (rules 1-17)
 //	Authorize(sessionPubHex, action, seq, sigHex) -> identity (rule 18)
+//	LinkAddress(sessionPubHex, seq, sigHex) -> identity       (optional wallet link)
 package totient
 
 import (
@@ -12,6 +13,7 @@ import (
 	"crypto/ed25519"
 	"encoding/binary"
 	"encoding/hex"
+	"strings"
 	"time"
 
 	"gno.land/p/nt/avl/v0"
@@ -47,7 +49,14 @@ var (
 	nonceQueue []usedNonce
 	identities avl.Tree // identity -> *Profile
 	logins     int
+	addrOf     avl.Tree // identity -> address (wallet link)
+	idOf       avl.Tree // address -> identity
 )
+
+// linkPrefix starts the action a session key signs to link a wallet. Authorize
+// refuses actions with the reserved "totient:" prefix, so a link signature can
+// only be used by LinkAddress.
+const linkPrefix = "totient:link:"
 
 // Profile is the public record of an identity: never an email or name.
 type Profile struct {
@@ -109,6 +118,53 @@ func Login(cur realm, token, sessionPubHex string, sessionExpiry int64) string {
 // The signed message binds the chain, this realm, the calling realm, the
 // action and the sequence, so a signature cannot be replayed elsewhere.
 func Authorize(cur realm, sessionPubHex, action string, seq int64, sigHex string) string {
+	if strings.HasPrefix(action, "totient:") {
+		panic("totient: actions starting with \"totient:\" are reserved")
+	}
+	return authorize(cur.PkgPath(), cur.Previous().PkgPath(), sessionPubHex, action, seq, sigHex)
+}
+
+// LinkAddress links the calling wallet to the Google identity of a live
+// session. The session key must sign "totient:link:<caller address>" with its
+// next sequence number, so a link needs both the wallet and a fresh Google
+// sign-in. A new link replaces the identity's or the address's old one.
+func LinkAddress(cur realm, sessionPubHex string, seq int64, sigHex string) string {
+	prev := cur.Previous()
+	if prev.PkgPath() != "" {
+		panic("totient: only a wallet can link itself")
+	}
+	caller := prev.Address()
+	id := authorize(cur.PkgPath(), "", sessionPubHex, linkPrefix+caller.String(), seq, sigHex)
+	if old := addrOf.Get(id); old != nil {
+		idOf.Remove(old.(address).String())
+	}
+	if old := idOf.Get(caller.String()); old != nil {
+		addrOf.Remove(old.(string))
+	}
+	addrOf.Set(id, caller)
+	idOf.Set(caller.String(), id)
+	return id
+}
+
+// AddressOf returns the wallet linked to identity, if any.
+func AddressOf(identity string) (address, bool) {
+	v := addrOf.Get(identity)
+	if v == nil {
+		return "", false
+	}
+	return v.(address), true
+}
+
+// IdentityOf returns the Google identity linked to addr, if any.
+func IdentityOf(addr address) (string, bool) {
+	v := idOf.Get(addr.String())
+	if v == nil {
+		return "", false
+	}
+	return v.(string), true
+}
+
+func authorize(loginRealm, callerRealm, sessionPubHex, action string, seq int64, sigHex string) string {
 	pub := mustSessionKey(sessionPubHex)
 	s := getSession(sessionPubHex)
 	if s == nil {
@@ -128,7 +184,7 @@ func Authorize(cur realm, sessionPubHex, action string, seq int64, sigHex string
 	if err != nil || len(sig) != 64 {
 		panic("totient: signature must be 64 bytes of hex")
 	}
-	msg := ActionMessage(runtime.ChainID(), cur.PkgPath(), cur.Previous().PkgPath(), action, seq)
+	msg := ActionMessage(runtime.ChainID(), loginRealm, callerRealm, action, seq)
 	if !ed25519.Verify(pub, msg, sig) {
 		panic("totient: bad session signature (rule 18)")
 	}

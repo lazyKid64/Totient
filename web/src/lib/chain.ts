@@ -38,3 +38,28 @@ export async function keyStatus(kid: string): Promise<string> {
   if (statusCache.size > 64) statusCache.delete(statusCache.keys().next().value!);
   return status;
 }
+
+export type PollView = { id: number; question: string; options: string[]; counts: number[]; closes: number; open: boolean };
+
+async function evalPoll(expr: string) {
+  const p = await getProvider();
+  return parseEval(await p.evaluateExpression(REALMS.poll, expr));
+}
+
+/** Reads every poll, newest first. */
+export async function readPolls(): Promise<PollView[]> {
+  const n = Number((await evalPoll("Count()"))[0]?.value ?? 0);
+  const ids = Array.from({ length: Math.min(n, 50) }, (_, i) => n - i);
+  return Promise.all(ids.map(readPoll));
+}
+
+export async function readPoll(id: number): Promise<PollView> {
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error("bad poll id");
+  const raw = String((await evalPoll(`JSON(${id})`))[0]?.value ?? "");
+  return JSON.parse(raw) as PollView;
+}
+
+export async function hasVoted(id: number, identity: string): Promise<boolean> {
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error("bad poll id");
+  return (await evalPoll(`HasVoted(${id}, ${goString(identity)})`))[0]?.value === true;
+}

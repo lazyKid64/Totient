@@ -10,9 +10,13 @@ LOGS="$WORK/logs"; mkdir -p "$LOGS"
 PIDS=()
 cleanup() {
 	for p in "${PIDS[@]}"; do pkill -P "$p" 2>/dev/null || true; kill "$p" 2>/dev/null || true; done
+	fuser -k -n tcp 3100 >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
-pkill -f "next start -p 3100" 2>/dev/null || true
+# Free the ports a previous run may have left behind.
+for port in 3100 26657; do
+	fuser -k -n tcp "$port" >/dev/null 2>&1 && sleep 1 || true
+done
 
 # Stage the packages without tests, patched for a dev chain.
 for d in p/nym-totient000/rs256 p/nym-totient000/jwt r/nym-totient000/totient/keys r/nym-totient000/totient/v1 r/nym-totient000/totient/poll; do

@@ -65,3 +65,8 @@ export function actionMessage(chainId: string, loginRealm: string, callerRealm: 
 export function identityOf(issuer: string, aud: string, sub: string): string {
   return toHex(sha256(concat([field("totient/v1/id"), field(issuer), field(aud), field(sub)])));
 }
+
+/** The action string poll.Vote passes to Authorize (poll.VoteAction). */
+export function voteAction(pollId: number, option: number): string {
+  return `vote:${pollId}:${option}`;
+}

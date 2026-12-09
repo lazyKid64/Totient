@@ -2,7 +2,7 @@
 
 Google sign-in verified on chain for Gno.land. Realms check RS256 JWTs with native `crypto/modexp`: no wallet, no seed phrase. Built for the Gnome Tavern Hackathon on the onyx-1 testnet.
 
-> Status: Day 4 of 8. Verifier, JWT parser, key registry, login realm, demo poll and the web app with Google sign-in and relayer are built and tested end to end. On-chain deploy of the full flow and the Attack Lab follow.
+> Status: Day 5 of 8. Verifier, JWT parser, key registry, login realm (with optional wallet link), demo poll and the web app (Google sign-in, voting, relayer) are built and tested end to end. On-chain deploy of the full flow and the Attack Lab follow.
 
 ## What works today
 
@@ -12,9 +12,9 @@ Google sign-in verified on chain for Gno.land. Realms check RS256 JWTs with nati
 | Strict JWT parser | `gno.land/p/nym-totient000/jwt` | Done: canonical base64url, strict JSON, header and claim rules; 56 signed attack and edge-case tokens |
 | Gas probe realm | `gno.land/r/nym-totient000/totient/probe` | Live on onyx-1: one on-chain RSA-2048 verify per call |
 | Key registry | `gno.land/r/nym-totient000/totient/keys` | Done: attesters, threshold, 24 h public delay, veto, revoke, 30-day expiry |
-| Login realm | `gno.land/r/nym-totient000/totient/v1` | Done: verifies the token, binds the nonce to chain, realm, session key and expiry, refuses replays, opens sessions; `Authorize` checks ed25519 session signatures |
+| Login realm | `gno.land/r/nym-totient000/totient/v1` | Done: verifies the token, binds the nonce to chain, realm, session key and expiry, refuses replays, opens sessions; `Authorize` checks ed25519 session signatures; `LinkAddress` optionally links a wallet |
 | Demo poll | `gno.land/r/nym-totient000/totient/poll` | Done: one vote per Google account, signed by the session key |
-| Web app | `web/` | Done: Google sign-in (openid scope only), session key, relayer; see [web/README.md](web/README.md) |
+| Web app | `web/` | Done: Google sign-in (openid scope only), session key, voting, wallet link, relayer; see [web/README.md](web/README.md) |
 
 Measured on a local gno v1.8.1-rc.1 node (the version onyx-1 runs): one full RS256 verification transaction uses **5.1 million gas**, about 0.17% of a 3-billion-gas block.
 
@@ -65,6 +65,6 @@ A full RS256 verification on chain costs about 5.1M gas, against a 30M budget fo
 
 | Transaction | Gas used |
 | --- | --- |
-| `v1.Login` (parse, RS256 verify, claims, nonce, session) | 25,142,204 |
-| `poll.Vote` (ed25519 session signature, one vote per account) | 8,961,513 |
+| `v1.Login` (parse, RS256 verify, claims, nonce, session) | 25,208,682 |
+| `poll.Vote` (ed25519 session signature, one vote per account) | 9,291,124 |
 | `keys.ProposeKey` | 10,640,817 |

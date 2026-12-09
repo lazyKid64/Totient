@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"gno.land/p/nt/avl/v0"
 	totient "gno.land/r/nym-totient000/totient/v1"
@@ -39,6 +40,9 @@ func CreatePoll(cur realm, question, options string, durationSec int64) int {
 		panic("poll: caller is not the admin")
 	}
 	question = strings.TrimSpace(question)
+	if !validText(question) {
+		panic("poll: text must be UTF-8 without control characters")
+	}
 	if question == "" || len(question) > maxQuestionLen {
 		panic("poll: question must be 1 to 200 bytes")
 	}
@@ -48,6 +52,9 @@ func CreatePoll(cur realm, question, options string, durationSec int64) int {
 	}
 	for i, o := range opts {
 		o = strings.TrimSpace(o)
+		if !validText(o) {
+			panic("poll: text must be UTF-8 without control characters")
+		}
 		if o == "" || len(o) > maxOptionLen {
 			panic("poll: each option must be 1 to 80 bytes")
 		}
@@ -100,6 +107,66 @@ func HasVoted(pollID int, identity string) bool {
 func Results(pollID int) ([]string, []int) {
 	p := get(pollID)
 	return append([]string{}, p.Options...), append([]int{}, p.Counts...)
+}
+
+// Count returns the number of polls; IDs run from 1 to Count().
+func Count() int { return len(polls) }
+
+// JSON describes poll pollID for apps: id, question, options, counts, the
+// closing time (Unix seconds) and whether it is open now.
+func JSON(pollID int) string {
+	p := get(pollID)
+	out := `{"id":` + strconv.Itoa(p.ID) + `,"question":` + jsonString(p.Question) + `,"options":[`
+	for i, o := range p.Options {
+		if i > 0 {
+			out += ","
+		}
+		out += jsonString(o)
+	}
+	out += `],"counts":[`
+	for i, c := range p.Counts {
+		if i > 0 {
+			out += ","
+		}
+		out += strconv.Itoa(c)
+	}
+	open := "false"
+	if time.Now().Unix() < p.Closes {
+		open = "true"
+	}
+	return out + `],"closes":` + strconv.FormatInt(p.Closes, 10) + `,"open":` + open + `}`
+}
+
+func validText(s string) bool {
+	if !utf8.ValidString(s) {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		if s[i] < 0x20 || s[i] == 0x7f {
+			return false
+		}
+	}
+	return true
+}
+
+// jsonString quotes s as a JSON string. s is valid UTF-8 from a transaction
+// argument; quotes, backslashes and control characters are escaped.
+func jsonString(s string) string {
+	const hexd = "0123456789abcdef"
+	out := make([]byte, 0, len(s)+2)
+	out = append(out, '"')
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case c == '"' || c == '\\':
+			out = append(out, '\\', c)
+		case c < 0x20 || c == 0x7f:
+			out = append(out, '\\', 'u', '0', '0', hexd[c>>4], hexd[c&0xf])
+		default:
+			out = append(out, c)
+		}
+	}
+	return string(append(out, '"'))
 }
 
 func get(id int) *Poll {

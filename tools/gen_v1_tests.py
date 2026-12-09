@@ -52,6 +52,8 @@ def session(seed):
 def sig(k, caller, action, seq, chain=CHAIN):
     return k.sign(action_msg(caller, action, seq, chain)).hex()
 
+WALLET_X = "g1w3hhg6t9de6z6um5wfskuem9wghzut3w8yluyd"
+WALLET_Y = "g1w3hhg6t9de6z6ct5w3jhxar9wgk5yt3w86z2py"
 ALICE, BOB = "110169484474386276334", "104857600000000000042"
 ka, pa = session(b"session-a")
 kb, pb = session(b"session-b")
@@ -88,6 +90,10 @@ emit("gno/r/nym-totient000/totient/v1/fixtures_test.gno", "totient_test", common
     ("fxSigA0OtherCaller", sig(ka, POLL, "hello", 0)),
     ("fxSigA0OtherChain", sig(ka, "", "hello", 0, chain="onyx-1")),
     ("fxSigB0ByA", sig(ka, "", "hello", 0)),
+    ("fxWalletX", WALLET_X), ("fxWalletY", WALLET_Y),
+    ("fxSigLinkX2", sig(ka, "", "totient:link:" + WALLET_X, 2)),
+    ("fxSigLinkY3", sig(ka, "", "totient:link:" + WALLET_Y, 3)),
+    ("fxSigLinkYByBob0", sig(kb, "", "totient:link:" + WALLET_Y, 0)),
 ])
 
 emit("gno/r/nym-totient000/totient/poll/fixtures_test.gno", "poll_test", common + [

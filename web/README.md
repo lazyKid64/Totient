@@ -15,6 +15,17 @@ which verifies Google's RS256 signature on chain and opens the session.
   whether the session key is already in use. Calls are rate-limited per IP and
   sent one at a time so the account sequence never collides.
 
+## Pages and API
+
+| Route | What it does |
+| --- | --- |
+| `/app` | Google sign-in, session status, optional Adena wallet link |
+| `/poll` | Demo poll: vote with the session key, live results |
+| `POST /api/login` | Relayer: prechecks the token, then calls `v1.Login` |
+| `POST /api/vote` | Relayer: checks session, sequence, signature, poll state and double votes, then calls `poll.Vote` |
+| `GET /api/session?pub=` | Reads a session from the login realm |
+| `GET /api/polls` | Reads every poll from the poll realm |
+
 ## Run locally
 
 ```bash

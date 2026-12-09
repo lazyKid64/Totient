@@ -1,6 +1,7 @@
 package poll_test
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -52,6 +53,7 @@ func TestPoll(cur realm, t *testing.T) {
 	mustPanic(t, "2 to 8 options", func() { poll.CreatePoll(cross(cur), "Q?", "a", 3600) })
 	mustPanic(t, "1 to 80", func() { poll.CreatePoll(cross(cur), "Q?", "a| ", 3600) })
 	mustPanic(t, "duration", func() { poll.CreatePoll(cross(cur), "Q?", "a|b", 10) })
+	mustPanic(t, "control characters", func() { poll.CreatePoll(cross(cur), "Q\x00?", "a|b", 3600) })
 	if id := poll.CreatePoll(cross(cur), "Best chain?", "Gno|Other", 3600); id != 1 {
 		t.Fatalf("poll id %d", id)
 	}
@@ -82,6 +84,14 @@ func TestPoll(cur realm, t *testing.T) {
 	if !poll.HasVoted(1, fxAliceID) || !poll.HasVoted(1, fxBobID) {
 		t.Fatal("HasVoted")
 	}
+	if poll.Count() != 1 {
+		t.Fatalf("Count %d", poll.Count())
+	}
+	want := `{"id":1,"question":"Best chain?","options":["Gno","Other"],"counts":[1,1],"closes":` + strconv.FormatInt(fxNow+3600, 10) + `,"open":true}`
+	if got := poll.JSON(1); got != want {
+		t.Fatalf("JSON:\n%s\nwant\n%s", got, want)
+	}
+
 	// Results returns copies.
 	counts[0] = 99
 	if _, c := poll.Results(1); c[0] != 1 {
@@ -93,5 +103,11 @@ func TestPoll(cur realm, t *testing.T) {
 	mustPanic(t, "closed", func() { poll.Vote(cross(cur), 1, 1, fxPubB, 0, fxVoteB) })
 	if out := poll.Render(""); !strings.Contains(out, "| Gno | 1 |") || !strings.Contains(out, "closed") {
 		t.Fatalf("render:\n%s", out)
+	}
+
+	// JSON escapes quotes and backslashes, and keeps UTF-8.
+	id := poll.CreatePoll(cross(cur), `Say "hi" \ é`, "a|b", 3600)
+	if got := poll.JSON(id); !strings.Contains(got, `"question":"Say \"hi\" \\ é"`) || !strings.Contains(got, `"open":true`) {
+		t.Fatalf("escaped JSON: %s", got)
 	}
 }

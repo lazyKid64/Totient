@@ -106,9 +106,43 @@ func TestLoginAndAuthorize(cur realm, t *testing.T) {
 		t.Fatalf("authorize seq 1 returned %s", got)
 	}
 
+	// Wallet link: the reserved prefix is refused by Authorize.
+	mustPanic(t, "reserved", func() { totient.Authorize(cross(cur), fxPubA, "totient:link:"+fxWalletX, 2, fxSigLinkX2) })
+	// A realm cannot link itself (only a wallet can).
+	testing.SetRealm(testing.NewCodeRealm("gno.land/r/evil/linker"))
+	mustPanic(t, "only a wallet", func() { totient.LinkAddress(cross(cur), fxPubA, 2, fxSigLinkX2) })
+	// Only the wallet named in the signed action can use the signature.
+	testing.SetRealm(testing.NewUserRealm(address(fxWalletY)))
+	mustPanic(t, "bad session signature", func() { totient.LinkAddress(cross(cur), fxPubA, 2, fxSigLinkX2) })
+	testing.SetRealm(testing.NewUserRealm(address(fxWalletX)))
+	if id := totient.LinkAddress(cross(cur), fxPubA, 2, fxSigLinkX2); id != fxAliceID {
+		t.Fatalf("link returned %s", id)
+	}
+	if a, ok := totient.AddressOf(fxAliceID); !ok || a != address(fxWalletX) {
+		t.Fatalf("AddressOf %s %v", a, ok)
+	}
+	if id, ok := totient.IdentityOf(address(fxWalletX)); !ok || id != fxAliceID {
+		t.Fatal("IdentityOf after link")
+	}
+	// Relinking Alice to wallet Y drops the link to X.
+	testing.SetRealm(testing.NewUserRealm(address(fxWalletY)))
+	totient.LinkAddress(cross(cur), fxPubA, 3, fxSigLinkY3)
+	if _, ok := totient.IdentityOf(address(fxWalletX)); ok {
+		t.Fatal("old wallet still linked")
+	}
+	// Bob takes wallet Y: Alice loses her link.
+	totient.LinkAddress(cross(cur), fxPubB, 0, fxSigLinkYByBob0)
+	if id, _ := totient.IdentityOf(address(fxWalletY)); id != fxBobID {
+		t.Fatal("wallet Y should now be Bob's")
+	}
+	if _, ok := totient.AddressOf(fxAliceID); ok {
+		t.Fatal("Alice should have no wallet now")
+	}
+	testing.SetRealm(testing.NewUserRealm(deployer))
+
 	// Sessions end at their expiry.
 	setTime(fxSessExp)
-	mustPanic(t, "session expired", func() { totient.Authorize(cross(cur), fxPubB, "hello", 0, fxSigB0ByA) })
+	mustPanic(t, "session expired", func() { totient.Authorize(cross(cur), fxPubB, "hello", 1, fxSigB0ByA) })
 
 	out := totient.Render("")
 	if !strings.Contains(out, "2") {

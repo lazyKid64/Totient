@@ -7,7 +7,7 @@ import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { GnoJSONRPCProvider, GnoWallet } from "@gnolang/gno-js-client";
 import { TransactionEndpoint } from "@gnolang/tm2-js-client";
 import { CLIENT_ID, REALMS } from "@/lib/config";
-import { fromHex, identityOf, loginNonce, toHex } from "@/lib/encoding";
+import { actionMessage, fromHex, identityOf, loginNonce, toHex, voteAction } from "@/lib/encoding";
 
 const WEB = process.env.E2E_WEB ?? "http://127.0.0.1:3100";
 const RPC = process.env.E2E_RPC ?? "http://127.0.0.1:26657";
@@ -18,11 +18,27 @@ const TEST1 =
   "source bonus chronic canvas draft south burst lottery vacant surface solve popular case indicate oppose farm nothing bullet exhibit title speed wink action roast";
 
 let priv: CryptoKey;
+let wallet: GnoWallet;
+let alice: { sk: Uint8Array; pub: string; exp: number } | null = null;
+const fee = { gas_wanted: BigInt(50_000_000), gas_fee: "100000ugnot" };
 const now = () => Math.floor(Date.now() / 1000);
 
 function session() {
   const sk = ed25519.utils.randomSecretKey();
-  return { pub: toHex(ed25519.getPublicKey(sk)), exp: now() + 1200 };
+  return { sk, pub: toHex(ed25519.getPublicKey(sk)), exp: now() + 1200 };
+}
+
+function sign(sk: Uint8Array, caller: string, action: string, seq: number) {
+  return toHex(ed25519.sign(actionMessage(CHAIN, REALMS.login, caller, action, seq), sk));
+}
+
+async function vote(body: Record<string, unknown>) {
+  const r = await fetch(`${WEB}/api/vote`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-forwarded-for": `10.0.1.${Math.floor(Math.random() * 250)}` },
+    body: JSON.stringify(body),
+  });
+  return { status: r.status, body: await r.json() };
 }
 
 function token(pub: string, exp: number, sub = "110169484474386276334") {
@@ -58,13 +74,19 @@ beforeAll(async () => {
     .listen(JWKS_PORT, "127.0.0.1")
     .unref();
   // Register the test key on chain, as an attester would for Google's keys.
-  const w = await GnoWallet.fromMnemonic(TEST1);
-  w.connect(await GnoJSONRPCProvider.create(RPC));
+  wallet = await GnoWallet.fromMnemonic(TEST1);
+  wallet.connect(await GnoJSONRPCProvider.create(RPC));
   const n = Buffer.from(jwk.n!, "base64url").toString("hex");
-  await w.callMethod(REALMS.keys, "ProposeKey", ["e2e-k1", n], TransactionEndpoint.BROADCAST_TX_COMMIT, undefined, undefined, {
-    gas_wanted: BigInt(50_000_000),
-    gas_fee: "100000ugnot",
-  });
+  await wallet.callMethod(REALMS.keys, "ProposeKey", ["e2e-k1", n], TransactionEndpoint.BROADCAST_TX_COMMIT, undefined, undefined, fee);
+  await wallet.callMethod(
+    REALMS.poll,
+    "CreatePoll",
+    ["E2E: best chain?", "Gno|Other", "3600"],
+    TransactionEndpoint.BROADCAST_TX_COMMIT,
+    undefined,
+    undefined,
+    fee,
+  );
 }, 60_000);
 
 describe("web relayer against a real node", () => {
@@ -82,6 +104,53 @@ describe("web relayer against a real node", () => {
 
     const again = await login(t, s.pub, s.exp);
     expect(again.status).toBe(409);
+    alice = s;
+  }, 60_000);
+
+  it("votes with the session key, once per Google account", async () => {
+    const s = alice!;
+    const polls = (await (await fetch(`${WEB}/api/polls`)).json()).polls;
+    expect(polls[0]).toMatchObject({ id: 1, question: "E2E: best chain?", options: ["Gno", "Other"], counts: [0, 0], open: true });
+
+    // Wrong sequence, then a signature for another option: refused before paying.
+    expect(
+      (await vote({ pollId: 1, option: 0, sessionPub: s.pub, seq: 1, sig: sign(s.sk, REALMS.poll, voteAction(1, 0), 1) })).status,
+    ).toBe(409);
+    const bad = await vote({ pollId: 1, option: 1, sessionPub: s.pub, seq: 0, sig: sign(s.sk, REALMS.poll, voteAction(1, 0), 0) });
+    expect(bad.status).toBe(400);
+    expect(bad.body.error).toMatch(/signature/);
+
+    const ok = await vote({ pollId: 1, option: 0, sessionPub: s.pub, seq: 0, sig: sign(s.sk, REALMS.poll, voteAction(1, 0), 0) });
+    expect(ok.body).toMatchObject({ ok: true });
+    expect(ok.body.gasUsed).toBeLessThan(20_000_000);
+    const after = (await (await fetch(`${WEB}/api/polls`)).json()).polls[0];
+    expect(after.counts).toEqual([1, 0]);
+
+    // Same account, next sequence: refused as a double vote.
+    const twice = await vote({ pollId: 1, option: 1, sessionPub: s.pub, seq: 1, sig: sign(s.sk, REALMS.poll, voteAction(1, 1), 1) });
+    expect(twice.status).toBe(409);
+    expect(twice.body.error).toMatch(/already voted/);
+  }, 60_000);
+
+  it("links a wallet with a session signature", async () => {
+    const s = alice!;
+    const addr = await wallet.getAddress();
+    const q = await (await fetch(`${WEB}/api/session?pub=${s.pub}`)).json();
+    const seq = q.session.nextSeq;
+    const sig = sign(s.sk, "", `totient:link:${addr}`, seq);
+    const r = await wallet.callMethod(
+      REALMS.login,
+      "LinkAddress",
+      [s.pub, String(seq), sig],
+      TransactionEndpoint.BROADCAST_TX_COMMIT,
+      undefined,
+      undefined,
+      fee,
+    );
+    expect(r.deliver_tx.ResponseBase.Error).toBeFalsy();
+    const p = await GnoJSONRPCProvider.create(RPC);
+    const out = await p.evaluateExpression(REALMS.login, `IdentityOf("${addr}")`);
+    expect(out).toContain(identityOf("https://accounts.google.com", CLIENT_ID, "110169484474386276334"));
   }, 60_000);
 
   it("refuses a token bound to another session key before paying gas", async () => {

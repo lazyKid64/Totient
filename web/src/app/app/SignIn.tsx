@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { CHAIN_ID, GNOWEB_URL, REALMS } from "@/lib/config";
 import { googleAuthUrl, parseReturn, peek } from "@/lib/oauth";
+import LinkWallet from "@/components/LinkWallet";
 import { type Active, loadActive, newPending, nonceFor, saveActive, signOut, takePending } from "@/lib/session";
 
 type Phase =
@@ -207,6 +209,9 @@ export default function SignIn() {
               <a className="btn" href={`${GNOWEB_URL}/${REALMS.login.replace(/^gno\.land\//, "")}`} target="_blank" rel="noreferrer">
                 View the realm
               </a>
+              <Link className="btn primary" href="/poll">
+                Vote in the demo poll
+              </Link>
               <button
                 className="btn"
                 onClick={() => {
@@ -217,6 +222,7 @@ export default function SignIn() {
                 Forget this session
               </button>
             </div>
+            <LinkWallet session={phase.session} />
           </>
         )}
 
