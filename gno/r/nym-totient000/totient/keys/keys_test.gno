@@ -107,6 +107,12 @@ func TestRegistryLifecycle(cur realm, t *testing.T) {
 	if err != nil || hex.EncodeToString(n) != modulus(0x11) {
 		t.Fatalf("active: %v", err)
 	}
+	j := keys.JSON()
+	for _, want := range []string{`"threshold":2`, `"kid":"k1","status":"active","approvals":2`, `"delay":86400`} {
+		if !strings.Contains(j, want) {
+			t.Fatalf("JSON lacks %s:\n%s", want, j)
+		}
+	}
 	// The returned modulus is a copy.
 	n[5] ^= 0xff
 	if m, _ := keys.Lookup("k1"); hex.EncodeToString(m) != modulus(0x11) {
@@ -134,7 +140,10 @@ func TestRegistryLifecycle(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(attB))
 	keys.ProposeKey(cross(cur), "k2", modulus(0x33))
 	testing.SetRealm(testing.NewUserRealm(attC))
-	keys.Veto(cross(cur), "k2", "modulus does not match Google's published key")
+	keys.Veto(cross(cur), "k2", "modulus does not match Google's \"published\" key\n")
+	if j := keys.JSON(); !strings.Contains(j, `Google's \"published\" key\u000a"`) || !strings.Contains(j, `"kid":"k2","status":"keys: key was vetoed (rule 19)"`) {
+		t.Fatalf("veto in JSON:\n%s", j)
+	}
 	advance(keys.Delay)
 	if _, err := keys.Lookup("k2"); err != keys.ErrVetoed {
 		t.Fatalf("vetoed: %v", err)
