@@ -33,7 +33,16 @@ deploy() { # path dir
 	fi
 	if [ "$st" != "inert" ]; then
 		echo "== deploying $1"
-		gnokey maketx addpkg -pkgpath "$1" -pkgdir "$2" \
+		# Upload only the package sources. Test files (the Wycheproof vectors
+		# are 277 KB) would be stored on chain and cost ~40x the gas.
+		local stage
+		stage="$(mktemp -d)"
+		cp "$2"/gnomod.toml "$stage"/
+		for f in "$2"/*.gno; do
+			case "$f" in *_test.gno | *_filetest.gno) ;; *) cp "$f" "$stage"/ ;; esac
+		done
+		echo "   files: $(cd "$stage" && ls | tr '\n' ' ')"
+		gnokey maketx addpkg -pkgpath "$1" -pkgdir "$stage" \
 			-gas-fee 2000000ugnot -gas-wanted 60000000 -max-deposit 100000000ugnot \
 			-broadcast -chainid "$CHAIN" -remote "$REMOTE" "$KEY"
 	fi
