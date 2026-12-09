@@ -6,6 +6,21 @@
 - **Build on it:** [docs/INTEGRATE.md](docs/INTEGRATE.md) and the 60-line example realm [`guestbook`](gno/r/nym-totient000/totient/guestbook/guestbook.gno).
 - **Deploy it:** [docs/DEPLOY.md](docs/DEPLOY.md).
 
+## Live on onyx-1
+
+Deployed and enabled by the approvals oracle on 2026-12-09. Google's two signing keys were proposed at blocks 1737469 and 1737476 and become usable after the registry's 24-hour public delay.
+
+| Package | Block |
+| --- | --- |
+| `gno.land/p/nym-totient000/rs256` | 1733620 |
+| `gno.land/p/nym-totient000/jwt` | 1735963 |
+| `gno.land/r/nym-totient000/totient/keys` | 1735977 |
+| `gno.land/r/nym-totient000/totient/v1` | 1737503 |
+| `gno.land/r/nym-totient000/totient/poll` | 1737551 |
+| `gno.land/r/nym-totient000/totient/lab` | 1737596 |
+| `gno.land/r/nym-totient000/totient/guestbook` | 1737610 |
+| `gno.land/r/nym-totient000/totient/probe` | 1733632 |
+
 ## How a login works
 
 ```
