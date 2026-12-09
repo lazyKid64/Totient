@@ -2,13 +2,14 @@
 
 Google sign-in verified on chain for Gno.land. Realms check RS256 JWTs with native `crypto/modexp`: no wallet, no seed phrase. Built for the Gnome Tavern Hackathon on the onyx-1 testnet.
 
-> Status: Day 1 of 8. The RSA-2048 verifier is done and tested; the JWT parser, sessions, key registry and web app follow.
+> Status: Day 2 of 8. The RSA-2048 verifier and the strict JWT parser are done and tested; sessions, key registry and web app follow.
 
 ## What works today
 
 | Piece | Path | State |
 | --- | --- | --- |
 | RS256 verifier | `gno.land/p/nym-totient000/rs256` | Done: 259/259 Wycheproof cases, own-key forgeries, mutation-checked |
+| Strict JWT parser | `gno.land/p/nym-totient000/jwt` | Done: canonical base64url, strict JSON, header and claim rules; 56 signed attack and edge-case tokens |
 | Gas probe realm | `gno.land/r/nym-totient000/totient/probe` | Done: one on-chain RSA-2048 verify per call |
 
 Measured on a local gno v1.8.1-rc.1 node (the version onyx-1 runs): one full RS256 verification transaction uses **5.1 million gas**, about 0.17% of a 3-billion-gas block.
