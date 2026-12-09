@@ -138,7 +138,7 @@ export default function SignIn() {
 
   return (
     <>
-      <div style={{ display: "grid", gap: 24, gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", alignItems: "start" }}>
+      <div style={{ display: "grid", gap: 24, gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", alignItems: "stretch" }}>
         <section className="card fade" aria-live="polite">
           <h1 className="hd" style={{ fontSize: 34, margin: "0 0 8px" }}>
             {phase.kind === "in" ? "You're signed in on chain" : "Sign in with Google"}

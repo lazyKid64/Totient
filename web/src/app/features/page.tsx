@@ -12,21 +12,21 @@ const FEATURES: Feature[] = [
     title: "Google sign-in, verified on chain",
     what: "The login realm checks the RS256 signature of Google's ID token itself, with crypto/modexp. No oracle vouches for you.",
     how: "17 rules run inside one transaction: shape, base64, header, strict JSON, registry key, RS256, issuer, audience, times, subject, nonce, session window, replay and identity.",
-    see: [{ label: "Sign in and see each rule pass", href: "/app" }],
+    see: [{ label: "See each rule pass", href: "/app" }],
   },
   {
     title: "No wallet, no seed phrase",
     what: "Your browser makes a one-time ed25519 session key. Google's token names it in the nonce, so the session belongs to this tab only.",
     how: "The key never leaves the tab. Sessions last 30 minutes and can never outlive the token.",
-    see: [{ label: "Your session and what the chain knows about you", href: "/app" }],
+    see: [{ label: "Your session panel", href: "/app" }],
   },
   {
     title: "Signatures that can't be reused",
     what: "Every action is signed over the chain, the login realm, the realm allowed to use it, the action and a sequence number.",
     how: "So a signature works once, for one thing, in one realm, on one chain.",
     see: [
-      { label: "See the exact bytes you sign when you vote", href: "/poll" },
-      { label: "Try to replay or misroute them", href: "/app#break" },
+      { label: "See the bytes you sign", href: "/poll" },
+      { label: "Try to reuse them", href: "/app#break" },
     ],
   },
   {
@@ -60,19 +60,19 @@ const FEATURES: Feature[] = [
     title: "Key registry with a public delay",
     what: "The chain cannot fetch Google's keys, so attesters post them. A new key waits 24 hours in public, can be vetoed, and expires after 30 days.",
     how: "This is the one trusted step, and it is visible and slow on purpose.",
-    see: [{ label: "Trust page: keys, delay and events", href: "/trust" }],
+    see: [{ label: "Keys, delay and log", href: "/trust" }],
   },
   {
     title: "A relayer that cannot cheat",
     what: "A relayer pays gas so you need no wallet. It only forwards what your session key signed.",
     how: "Before paying, it runs the same checks off chain, so doomed transactions never cost gas.",
-    see: [{ label: "See the relayer's address and balance on any page", href: "/poll" }],
+    see: [{ label: "See who pays", href: "/poll" }],
   },
   {
     title: "Private by default",
     what: "Totient asks Google for the openid scope only, so the token has no email, name or photo.",
     how: "Your identity on chain is a hash of the issuer, the client ID and Google's account number.",
-    see: [{ label: "Decode your own token after signing in", href: "/app" }],
+    see: [{ label: "Decode your token", href: "/app" }],
   },
   {
     title: "Measured gas",
@@ -105,7 +105,7 @@ export default function FeaturesPage() {
         <p className="muted" style={{ margin: "0 0 32px", maxWidth: 720 }}>
           Each feature below links to the place where you can see it working on {CHAIN_ID}, with real values from the chain.
         </p>
-        <div className="grid2">
+        <div className="grid2" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))", gridAutoRows: "1fr" }}>
           {FEATURES.map((f) => (
             <section key={f.title} className="card feature">
               <h2 className="hd">{f.title}</h2>
@@ -113,7 +113,7 @@ export default function FeaturesPage() {
               <p className="muted" style={{ fontSize: 14 }}>
                 {f.how}
               </p>
-              <p style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 }}>
+              <p className="links">
                 {f.see.map((s) =>
                   s.external ? (
                     <a
