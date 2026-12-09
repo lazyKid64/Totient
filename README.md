@@ -128,6 +128,10 @@ On onyx-1 itself (2026-12-09), the gas probe verified a real RS256 signature for
 | `ProbeRS256`: verify a real RS256 signature | 5,105,715 | 5,105,746 |
 | `ProbeTampered`: one byte changed, rejected | 4,409,820 | 4,409,882 |
 
+## Try it locally with your own Google account
+
+`./scripts/local-demo.sh` starts a local gno.land node with every realm, registers Google's current keys with the 24-hour delay set to 0 (in that local copy only), and serves the app at http://localhost:3000. Sign in at `/app` and vote at `/poll`. It needs a gno checkout (`GNOROOT`) with `gnodev` built, and `http://localhost:3000/app` in the OAuth client's redirect URIs. onyx-1 is not touched.
+
 ## Run the tests
 
 You need a `gno` CLI built from gno v1.8.1-rc.1 (see [docs/DEPLOY.md](docs/DEPLOY.md)), Python 3 with `cryptography`, and Node 22.
