@@ -90,7 +90,7 @@ deploy "$KEYS" "gno/r/$NS/totient/keys"
 
 echo "== reading Google's current signing keys"
 GOOGLE_KEYS="$(cd tools/jwkshex && go run .)"
-while read -r kid n; do
+while read -r kid n <&3; do
 	st="$(key_status "$kid")"
 	if [ "$st" != "keys: unknown kid (rule 5)" ]; then
 		echo "== key $kid already registered: $st"
@@ -101,7 +101,7 @@ while read -r kid n; do
 		-gas-fee "$CALL_FEE" -gas-wanted "$CALL_GAS" \
 		-broadcast -chainid "$CHAIN" -remote "$REMOTE" ${GNOKEY_TEST_PASSWORD:+-insecure-password-stdin} "$KEY"
 	echo "   now: $(key_status "$kid")"
-done <<<"$GOOGLE_KEYS"
+done 3<<<"$GOOGLE_KEYS"
 
 echo
 echo "== Done. Google's keys become usable 24 hours after they were proposed."
