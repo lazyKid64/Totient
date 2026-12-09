@@ -1,0 +1,97 @@
+package poll_test
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"gno.land/r/nym-totient000/totient/keys"
+	"gno.land/r/nym-totient000/totient/poll"
+	totient "gno.land/r/nym-totient000/totient/v1"
+)
+
+const (
+	deployer address = "g1klqw9tsk75psgmtxptw04wrdux9nlck8x3esgr"
+	stranger address = "g1w3hhg6t9de6z6um5wfskuem9wghzut3w8yluyd"
+)
+
+func setTime(unix int64) {
+	ctx := testing.GetContext()
+	ctx.Time = time.Unix(unix, 0)
+	testing.SetContext(ctx)
+}
+
+func mustPanic(t *testing.T, want string, f func()) {
+	t.Helper()
+	r := revive(f)
+	if r == nil {
+		t.Fatalf("no abort, want %q", want)
+	}
+	msg := ""
+	switch v := r.(type) {
+	case string:
+		msg = v
+	case error:
+		msg = v.Error()
+	}
+	if !strings.Contains(msg, want) {
+		t.Fatalf("abort %q, want %q", msg, want)
+	}
+}
+
+func TestPoll(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(deployer))
+	setTime(fxNow - 2*keys.Delay)
+	keys.ProposeKey(cross(cur), "k1", fxModulus)
+	setTime(fxNow)
+
+	// Creating polls is admin only and validated.
+	testing.SetRealm(testing.NewUserRealm(stranger))
+	mustPanic(t, "not the admin", func() { poll.CreatePoll(cross(cur), "Q?", "a|b", 3600) })
+	testing.SetRealm(testing.NewUserRealm(deployer))
+	mustPanic(t, "2 to 8 options", func() { poll.CreatePoll(cross(cur), "Q?", "a", 3600) })
+	mustPanic(t, "1 to 80", func() { poll.CreatePoll(cross(cur), "Q?", "a| ", 3600) })
+	mustPanic(t, "duration", func() { poll.CreatePoll(cross(cur), "Q?", "a|b", 10) })
+	if id := poll.CreatePoll(cross(cur), "Best chain?", "Gno|Other", 3600); id != 1 {
+		t.Fatalf("poll id %d", id)
+	}
+
+	// Alice logs in twice (two devices); Bob once.
+	totient.Login(cross(cur), fxTokAliceA, fxPubA, fxSessExp)
+	totient.Login(cross(cur), fxTokAliceB, fxPubB, fxSessExp)
+	totient.Login(cross(cur), fxTokBobC, fxPubC, fxSessExp)
+
+	mustPanic(t, "no such option", func() { poll.Vote(cross(cur), 1, 2, fxPubA, 0, fxVoteA) })
+	mustPanic(t, "no such poll", func() { poll.Vote(cross(cur), 2, 0, fxPubA, 0, fxVoteA) })
+	// A vote signed for a different option fails the session signature.
+	mustPanic(t, "bad session signature", func() { poll.Vote(cross(cur), 1, 1, fxPubA, 0, fxVoteA) })
+	// A signature made for a direct Authorize call cannot be used through the poll.
+	mustPanic(t, "bad session signature", func() { poll.Vote(cross(cur), 1, 1, fxPubC, 0, fxVoteCDirect) })
+
+	if id := poll.Vote(cross(cur), 1, 0, fxPubA, 0, fxVoteA); id != fxAliceID {
+		t.Fatalf("alice vote id %s", id)
+	}
+	// Alice's second session is the same Google account: refused.
+	mustPanic(t, "already voted", func() { poll.Vote(cross(cur), 1, 1, fxPubB, 0, fxVoteB) })
+	poll.Vote(cross(cur), 1, 1, fxPubC, 0, fxVoteC)
+
+	opts, counts := poll.Results(1)
+	if len(opts) != 2 || counts[0] != 1 || counts[1] != 1 {
+		t.Fatalf("results %v %v", opts, counts)
+	}
+	if !poll.HasVoted(1, fxAliceID) || !poll.HasVoted(1, fxBobID) {
+		t.Fatal("HasVoted")
+	}
+	// Results returns copies.
+	counts[0] = 99
+	if _, c := poll.Results(1); c[0] != 1 {
+		t.Fatal("Results leaked state")
+	}
+
+	// Closed polls refuse votes.
+	setTime(fxNow + 3600)
+	mustPanic(t, "closed", func() { poll.Vote(cross(cur), 1, 1, fxPubB, 0, fxVoteB) })
+	if out := poll.Render(""); !strings.Contains(out, "| Gno | 1 |") || !strings.Contains(out, "closed") {
+		t.Fatalf("render:\n%s", out)
+	}
+}
