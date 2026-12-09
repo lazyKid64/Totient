@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generate test fixtures for the login realm (v1) and the demo poll realm:
+"""Generate test fixtures for the login realm (v1), the demo poll realm and
+the example guestbook realm:
 real RS256 ID tokens whose nonce binds a session key, plus ed25519 session
 signatures over the exact Authorize message.
 
@@ -14,6 +15,7 @@ CLIENT = "1079768263101-6tbil6qsmt6rdd6ojrcof2hmqaod6k8d.apps.googleusercontent.
 CHAIN = "dev"  # chain ID of `gno test`
 LOGIN = "gno.land/r/nym-totient000/totient/v1"
 POLL = "gno.land/r/nym-totient000/totient/poll"
+GUEST = "gno.land/r/nym-totient000/totient/guestbook"
 NOW = 1_797_000_000
 TOK_EXP = NOW + 3500
 SESS_EXP = NOW + 1800
@@ -104,5 +106,14 @@ emit("gno/r/nym-totient000/totient/poll/fixtures_test.gno", "poll_test", common 
     ("fxVoteB", sig(kb, POLL, "vote:1:1", 0)),
     ("fxVoteC", sig(kc, POLL, "vote:1:1", 0)),
     ("fxVoteCDirect", sig(kc, "", "vote:1:1", 0)),
+])
+emit("gno/r/nym-totient000/totient/guestbook/fixtures_test.gno", "guestbook_test", common + [
+    ("fxTokAliceA", token(ALICE, pa)),
+    ("fxTokBobB", token(BOB, pb)),
+    ("fxWalletX", WALLET_X),
+    ("fxSignA0", sig(ka, GUEST, "guestbook:hello gno", 0)),
+    ("fxSignA0Direct", sig(ka, "", "guestbook:hello gno", 0)),
+    ("fxLinkX1", sig(ka, "", "totient:link:" + WALLET_X, 1)),
+    ("fxSignB0", sig(kb, GUEST, "guestbook:hi from bob", 0)),
 ])
 print("ok")

@@ -19,6 +19,7 @@ which verifies Google's RS256 signature on chain and opens the session.
 
 | Route | What it does |
 | --- | --- |
+| `/` | Landing page: how it works, the checks, the attacks, the trust model |
 | `/app` | Google sign-in, session status, optional Adena wallet link |
 | `/poll` | Demo poll: vote with the session key, live results |
 | `POST /api/login` | Relayer: prechecks the token, then calls `v1.Login` |

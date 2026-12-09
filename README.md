@@ -1,72 +1,149 @@
 # Totient
 
-Google sign-in verified on chain for Gno.land. Realms check RS256 JWTs with native `crypto/modexp`: no wallet, no seed phrase. Built for the Gnome Tavern Hackathon on the onyx-1 testnet.
+**Google sign-in, verified on chain, for Gno.land.** A Gno realm checks the RS256 signature of a Google ID token itself, with the native `crypto/modexp`. Any realm can then trust which Google account is acting, with no wallet and no seed phrase. Built for the Gnome Tavern Hackathon on the onyx-1 testnet.
 
-> Status: Day 6 of 8. Verifier, JWT parser, key registry, login realm (with wallet link), demo poll, Attack Lab and the web app (sign-in, voting, lab, trust and gas pages, relayer) are built and tested end to end. Deploy scripts for onyx-1 are tested on a local node.
+- **Try it:** the web app in [`web/`](web/) (sign in, vote, run the Attack Lab).
+- **Build on it:** [docs/INTEGRATE.md](docs/INTEGRATE.md) and the 60-line example realm [`guestbook`](gno/r/nym-totient000/totient/guestbook/guestbook.gno).
+- **Deploy it:** [docs/DEPLOY.md](docs/DEPLOY.md).
 
-## What works today
+## How a login works
 
-| Piece | Path | State |
+```
+ Browser                          Google                     Gno chain (onyx-1)
+ ───────                          ──────                     ──────────────────
+ 1. make ed25519 session key
+ 2. nonce = H(chain, login realm,
+    session pubkey, expiry)  ──▶  3. sign in, return an
+                                     RS256 ID token whose
+                                     nonce is that hash
+ 4. send token + pubkey ──────────────────────────────────▶  5. v1.Login checks rules 1-17:
+    (directly, or via a relayer                                 parse, key from registry, RS256,
+     that only pays gas)                                        claims, nonce, replay, session
+                                                             6. session opened: pubkey ↦ identity
+ 7. sign actions with the session key ────────────────────▶  8. any realm calls totient.Authorize
+                                                                (rule 18) and learns the identity
+```
+
+The token proves the Google account. The nonce ties that proof to one session key, one chain, one login realm and one expiry, so a stolen token is useless with any other key. Every later action is a cheap ed25519 signature that names the realm it is meant for.
+
+## The packages
+
+| Piece | Path | What it does |
 | --- | --- | --- |
-| RS256 verifier | `gno.land/p/nym-totient000/rs256` | Done: 259/259 Wycheproof cases, own-key forgeries, mutation-checked |
-| Strict JWT parser | `gno.land/p/nym-totient000/jwt` | Done: canonical base64url, strict JSON, header and claim rules; 56 signed attack and edge-case tokens |
-| Gas probe realm | `gno.land/r/nym-totient000/totient/probe` | Live on onyx-1: one on-chain RSA-2048 verify per call |
-| Key registry | `gno.land/r/nym-totient000/totient/keys` | Done: attesters, threshold, 24 h public delay, veto, revoke, 30-day expiry |
-| Login realm | `gno.land/r/nym-totient000/totient/v1` | Done: verifies the token, binds the nonce to chain, realm, session key and expiry, refuses replays, opens sessions; `Authorize` checks ed25519 session signatures; `LinkAddress` optionally links a wallet |
-| Demo poll | `gno.land/r/nym-totient000/totient/poll` | Done: one vote per Google account, signed by the session key |
-| Attack Lab | `gno.land/r/nym-totient000/totient/lab` | Done: 15 attacks plus an honest control, each run through the login realm's own `Verify` and recorded on chain |
-| Web app | `web/` | Done: Google sign-in (openid scope only), session key, voting, wallet link, Attack Lab, Trust and Gas pages, relayer; see [web/README.md](web/README.md) |
+| RS256 verifier | `gno.land/p/nym-totient000/rs256` | Encode-then-compare PKCS#1 v1.5 for 2048-bit keys with e = 65537 |
+| Strict JWT parser | `gno.land/p/nym-totient000/jwt` | Canonical base64url, strict JSON, header and claim rules, nonce and identity derivation |
+| Key registry | `gno.land/r/nym-totient000/totient/keys` | Google's signing keys, posted by attesters behind a threshold, a 24 h public delay, vetoes, revocation and 30-day expiry |
+| Login realm | `gno.land/r/nym-totient000/totient/v1` | `Login`, `Authorize`, `LinkAddress`, `IdentityOf`, `AddressOf`, `SessionOf`, `Verify` |
+| Demo poll | `gno.land/r/nym-totient000/totient/poll` | One vote per Google account, signed by the session key |
+| Attack Lab | `gno.land/r/nym-totient000/totient/lab` | 15 forged or malformed tokens plus an honest control, each run through the login realm's own `Verify`; results are recorded on chain |
+| Example importer | `gno.land/r/nym-totient000/totient/guestbook` | The integration guide's example: session-key and linked-wallet paths |
+| Gas probe | `gno.land/r/nym-totient000/totient/probe` | One RSA-2048 verify per call, to measure gas on onyx-1 |
+| Web app | `web/` | Next.js: landing, Google sign-in (openid scope only), poll, wallet link, Attack Lab, Trust and Gas pages, relayer API. See [web/README.md](web/README.md) |
 
-Measured on a local gno v1.8.1-rc.1 node (the version onyx-1 runs): one full RS256 verification transaction uses **5.1 million gas**, about 0.17% of a 3-billion-gas block.
+## The rules, and where each is enforced
 
-## How the verifier works
+Every rule fails with its own error, and the error names the rule number. Each one has a test that trips it, and mutation checks confirm that deleting the check makes a test fail.
 
-`rs256.Verify(n, message, sig)` accepts only 2048-bit keys with exponent 65537 and is **encode-then-compare**: it builds the exact expected PKCS#1 v1.5 block for SHA-256 and compares all 256 bytes with `sig^65537 mod n`. The padding is never parsed, which rules out the Bleichenbacher-2006 forgery family (garbage after the hash, short or BER padding, missing NULL). Signatures must be exactly 256 bytes and less than the modulus.
+| # | Rule | Enforced in |
+| --- | --- | --- |
+| 1 | Token at most 2048 bytes, exactly three segments | `jwt.Parse` |
+| 2 | Canonical base64url only: one accepted encoding per byte string | `jwt` (b64.gno) |
+| 3 | Header: `alg` is RS256, `kid` is a non-empty string, `typ` is JWT if present, no key-fetching or extension fields (`jku`, `jwk`, `x5u`, `x5c`, `crit`, `zip` and others) | `jwt.Parse` |
+| 4 | Strict JSON: no duplicate keys, bounded depth, valid UTF-8, no lone surrogates | `jwt` (json.gno) |
+| 5 | `kid` must name an active key in the registry | `keys.Lookup` |
+| 6 | Modulus exactly 2048 bits and odd; exponent fixed at 65537 | `rs256.CheckModulus` |
+| 7 | Signature exactly 256 bytes | `rs256.Verify` |
+| 8 | Signature less than the modulus | `rs256.Verify` |
+| 9 | `sig^e mod n` equals the full expected PKCS#1 v1.5 block, compared byte for byte; the padding is never parsed | `rs256.Verify` |
+| 10 | Issuer is `accounts.google.com` or `https://accounts.google.com` | `jwt.CheckClaims` |
+| 11 | `aud` and `azp` are Totient's client ID | `jwt.CheckClaims` |
+| 12 | `exp` and `iat` are integers; not expired, not issued in the future, lifetime at most one hour | `jwt.CheckClaims` |
+| 13 | `sub` is a string of 1 to 255 bytes | `jwt.CheckClaims` |
+| 14 | `nonce` equals H(chain ID, login realm, session key, session expiry) | `jwt.CheckClaims` |
+| 15 | Session ends within the next hour and not after the token | `v1.Login` |
+| 16 | Each token logs in once (used nonces are kept until the token expires) | `v1.Login` |
+| 17 | Identity = H(issuer, client ID, sub), stable and opaque | `jwt.Identity` |
+| 18 | Actions: live session, next sequence number, ed25519 over (chain, login realm, calling realm, action, seq) | `v1.Authorize` |
+| 19 | A key is usable only with threshold approvals, after its public delay, and while not vetoed, revoked or expired | `keys` |
+| 20 | Attester set and threshold changes are admin-only: 1 to 9 distinct attesters | `keys.SetAttesters` |
+
+Because rule 9 compares the whole block instead of parsing it, the Bleichenbacher-2006 forgery family (garbage after the hash, short or BER-encoded padding, a missing NULL) has nothing to exploit. The verifier passes all 259 Wycheproof RSA PKCS#1 v1.5 SHA-256 2048-bit cases.
+
+## Threat model
+
+| Attacker | What they try | Why it fails |
+| --- | --- | --- |
+| Forger | Craft a token without Google's key: bad padding, `alg: none`, a signature above the modulus, duplicate claims, non-canonical base64 | Rules 1-9. Each attack is live in the Attack Lab, and anyone can run it on chain |
+| Token thief | Use a captured ID token | The nonce binds it to the victim's session key (rule 14), and it logs in once (rule 16) |
+| Front-runner | Copy a pending `Login` transaction | They can only open the session for the victim's key, which they do not hold |
+| Relayer | Change a vote or spend a signature elsewhere | The session key signs the action, the calling realm and the sequence (rule 18). A relayer can refuse to send, but cannot alter |
+| Cross-context replay | Reuse a token or signature on another chain, another login realm or another importing realm | The chain, the realm and the calling realm are all inside the signed bytes (rules 14 and 18) |
+| Key registry abuse | Register a fake "Google" key | Threshold of attesters, 24 h public delay with veto, revocation and 30-day expiry (rules 19-20) |
+| Lab misuse | Use an Attack Lab token to log in | The lab's key is never registered, so its tokens fail rule 5 at `Login` |
+
+### Trust model
+
+The chain cannot fetch Google's key set (JWKS) by itself, so attesters post the keys. That is the one trusted step. Everything after it is checked on chain by code anyone can read. On this testnet deployment the attester set is the deployer alone; the planned set is 2 of 3. The `/trust` page in the web app shows the registry's live state from `keys.JSON()`.
+
+### Honest limits
+
+- An identity is something realms check. It is not a chain account. Users without a wallet go through a relayer for gas.
+- The Google `sub` is inside the token, and the token is public in the login transaction, so identities are linkable to `sub`. The app asks for the `openid` scope only, so no email, name or photo is ever in the token.
+- If enough attesters collude, they can register a forged key. The quorum, the public delay, vetoes and expiry limit the damage.
+- One identity per Google account is not proof of personhood.
+
+## Gas
+
+Measured on a gno v1.8.1-rc.1 node, the version onyx-1 runs, by `tools/run_flow_integration.py`:
+
+| Transaction | Gas used |
+| --- | --- |
+| `v1.Login` (parse, RS256, claims, nonce, replay check, session) | 25,432,667 |
+| `poll.Vote` (ed25519 session signature, one vote per account) | 10,027,676 |
+| `guestbook.Sign` (example importer) | 9,066,526 |
+| `lab.TryAttack` (one attack, recorded) | 19.7M to 22.6M |
+| `keys.ProposeKey` | 10,640,817 |
+
+On onyx-1 itself (2026-12-09), the gas probe verified a real RS256 signature for **5,105,715 gas**, about 0.17% of a 3-billion-gas block, within 31 gas of the local estimate:
+
+| Step on onyx-1 | Gas used | Local estimate |
+| --- | --- | --- |
+| addpkg `p/nym-totient000/rs256` (block 1733620) | 11,854,675 | 9,259,700 |
+| `ProbeRS256`: verify a real RS256 signature | 5,105,715 | 5,105,746 |
+| `ProbeTampered`: one byte changed, rejected | 4,409,820 | 4,409,882 |
 
 ## Run the tests
 
+You need a `gno` CLI built from gno v1.8.1-rc.1 (see [docs/DEPLOY.md](docs/DEPLOY.md)), Python 3 with `cryptography`, and Node 22.
+
 ```bash
-# gno CLI built from gno v1.8.1-rc.1 (see docs/DEPLOY.md)
-cd gno/p/nym-totient000/rs256 && gno test -v .
-cd gno/r/nym-totient000/totient/probe && gno test -v .
+# Gno unit tests: every package and realm (gnowork.toml resolves the chain paths)
+for d in gno/p/nym-totient000/* gno/r/nym-totient000/totient/*; do (cd "$d" && gno test .); done
+
+# Full flow on a real in-memory gno.land node: deploy all, login, replay refused,
+# vote, reused signature refused, Attack Lab, guestbook (needs a gno checkout)
+python3 tools/run_flow_integration.py ~/src/gno
+
+# Web app: types, lint, format, unit tests
+cd web && npm ci && npm run check
+
+# Web end to end: gnodev + the built app + the relayer, against a local test key
+./scripts/web-e2e.sh
 ```
 
-Test tables are generated from `testdata/` by `tools/gen_rs256_tests.py`. The end-to-end chain test is `tests/integration/day1_probe.txtar` (instructions in `tools/gen_integration.py`).
-
-## Deploy to onyx-1
-
-See [docs/DEPLOY.md](docs/DEPLOY.md).
+Fixtures are generated, never hand-edited: `tools/gen_rs256_tests.py` (Wycheproof and own-key forgeries), `tools/gen_jwt_tests.py`, `tools/gen_v1_tests.py` (login, poll and guestbook), `tools/gen_lab.py` (Attack Lab) and `tools/gen_web_vectors.py` (cross-checks the TypeScript encoders against the Gno ones).
 
 ## Repository layout
 
 | Path | Holds |
 | --- | --- |
 | `gno/p/nym-totient000/` | Stateless packages: RS256 verifier, JWT parser |
-| `gno/r/nym-totient000/totient/` | Realms: key registry, login (v1), poll, Attack Lab, probe |
-| `web/` | Next.js app: sign-in page and relayer API |
-| `tools/`, `scripts/` | Test generators, integration and end-to-end runners, deploy scripts |
+| `gno/r/nym-totient000/totient/` | Realms: key registry, login (v1), poll, Attack Lab, guestbook, probe |
+| `web/` | Next.js app and relayer API |
+| `docs/` | [Integration guide](docs/INTEGRATE.md), [deploy guide](docs/DEPLOY.md) |
+| `tools/` | Fixture generators, the chain flow runner, the JWKS-to-hex helper |
+| `scripts/` | onyx-1 deploy scripts, the gas probe, the web end-to-end runner |
 | `testdata/` | Wycheproof vectors and Google's published keys |
 | `tests/integration/` | Real-node tests in gno's txtar format |
-| `tools/` | Generators for test tables |
-| `scripts/` | onyx-1 deploy and probe scripts |
 
-## On-chain proof (onyx-1, 2026-12-09)
-
-| Step | Gas used | Local node estimate |
-| --- | --- | --- |
-| addpkg `p/nym-totient000/rs256` (block 1733620) | 11,854,675 | 9,259,700 |
-| `ProbeRS256`: verify a real RS256 signature | 5,105,715 | 5,105,746 |
-| `ProbeTampered`: same signature, one byte changed, rejected | 4,409,820 | 4,409,882 |
-
-A full RS256 verification on chain costs about 5.1M gas, against a 30M budget for a whole login.
-
-## Full flow on a local node (gno v1.8.1-rc.1)
-
-`python3 tools/run_flow_integration.py` deploys every package on a real in-memory gno.land node, registers a test key, logs in with a signed ID token, votes with the session key, and checks that a replayed token and a reused vote signature are refused.
-
-| Transaction | Gas used |
-| --- | --- |
-| `v1.Login` (parse, RS256 verify, claims, nonce, session) | 25,432,667 |
-| `poll.Vote` (ed25519 session signature, one vote per account) | 10,027,676 |
-| `lab.TryAttack` (one attack, recorded) | 19.7M to 22.6M |
-| `keys.ProposeKey` | 10,640,817 |
+Testnet demo. Not affiliated with Google.

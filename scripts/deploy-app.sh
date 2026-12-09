@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deploys the app realms to onyx-1 after deploy-core.sh: the login realm (v1),
-# the demo poll and the Attack Lab, then opens the first demo poll.
+# the demo poll, the Attack Lab and the example guestbook, then opens the first demo poll.
 #
 #   ./scripts/deploy-app.sh deployer
 #
@@ -86,6 +86,7 @@ done
 deploy "gno.land/r/$NS/totient/v1" "gno/r/$NS/totient/v1"
 deploy "$POLL" "gno/r/$NS/totient/poll"
 deploy "gno.land/r/$NS/totient/lab" "gno/r/$NS/totient/lab"
+deploy "gno.land/r/$NS/totient/guestbook" "gno/r/$NS/totient/guestbook"
 
 count="$(gnokey query vm/qeval -data "$POLL.Count()" -remote "$REMOTE" 2>/dev/null | sed -n 's/^data: (\([0-9]*\) int)$/\1/p')"
 if [ "${count:-0}" = "0" ]; then
@@ -99,4 +100,4 @@ else
 fi
 
 echo
-echo "== Done. Login, poll and lab are live on $CHAIN."
+echo "== Done. Login, poll, lab and guestbook are live on $CHAIN."

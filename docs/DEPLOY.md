@@ -34,7 +34,7 @@ Deploys `p/nym-totient000/rs256` (if missing), `p/nym-totient000/jwt` and `r/nym
 ./scripts/deploy-app.sh deployer
 ```
 
-Deploys the login realm `r/nym-totient000/totient/v1`, the demo poll and the Attack Lab, then opens the first demo poll.
+Deploys the login realm `r/nym-totient000/totient/v1`, the demo poll, the Attack Lab and the example guestbook from [INTEGRATE.md](INTEGRATE.md), then opens the first demo poll.
 
 Both scripts upload only the package sources (test files stay local), skip whatever is already live, and retry a transaction if the node briefly reports a stale account sequence. gnokey asks for your key's password once per transaction. Both were run end to end against a local gnodev node with a test key before use.
 
