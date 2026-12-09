@@ -63,3 +63,32 @@ export async function hasVoted(id: number, identity: string): Promise<boolean> {
   if (!Number.isSafeInteger(id) || id < 1) throw new Error("bad poll id");
   return (await evalPoll(`HasVoted(${id}, ${goString(identity)})`))[0]?.value === true;
 }
+
+export type LabView = {
+  chain: string;
+  labNow: number;
+  runs: number;
+  forgeries: number;
+  attacks: { id: number; name: string; what: string; expect: string; last: string; height: number; runs: number; ok: boolean | null }[];
+};
+
+export async function readLab(): Promise<LabView> {
+  const p = await getProvider();
+  return JSON.parse(String(parseEval(await p.evaluateExpression(REALMS.lab, "JSON()"))[0]?.value ?? "")) as LabView;
+}
+
+export type KeysView = {
+  admin: string;
+  threshold: number;
+  delay: number;
+  lifetime: number;
+  now: number;
+  attesters: string[];
+  keys: { kid: string; status: string; approvals: number; proposedAt: number; activeFrom: number; expires: number }[];
+  events: string[];
+};
+
+export async function readKeys(): Promise<KeysView> {
+  const p = await getProvider();
+  return JSON.parse(String(parseEval(await p.evaluateExpression(REALMS.keys, "JSON()"))[0]?.value ?? "")) as KeysView;
+}

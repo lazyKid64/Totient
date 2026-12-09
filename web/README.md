@@ -25,6 +25,9 @@ which verifies Google's RS256 signature on chain and opens the session.
 | `POST /api/vote` | Relayer: checks session, sequence, signature, poll state and double votes, then calls `poll.Vote` |
 | `GET /api/session?pub=` | Reads a session from the login realm |
 | `GET /api/polls` | Reads every poll from the poll realm |
+| `/lab`, `GET/POST /api/lab` | Attack Lab: read results; run one attack on chain through the relayer |
+| `/trust`, `GET /api/keys` | Key registry: keys, attesters, log |
+| `/gas` | Measured gas and honest limits |
 
 ## Run locally
 

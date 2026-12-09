@@ -13,6 +13,7 @@ export const REALMS = {
   login: `${NS}/v1`,
   keys: `${NS}/keys`,
   poll: `${NS}/poll`,
+  lab: `${NS}/lab`,
 } as const;
 
 /** Session lifetime requested at sign-in. The realm allows at most 3600 s. */

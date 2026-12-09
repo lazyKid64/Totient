@@ -26,6 +26,13 @@ function getWallet(): Promise<GnoWallet> {
   return wallet;
 }
 
+/** The fee for gasWanted at RELAYER_GAS_PRICE ugnot per 1,000 gas (onyx-1's
+ *  minimum is 1), rounded up. A fee below gasWanted x price is refused. */
+export function feeFor(gasWanted: number, price = Number(process.env.RELAYER_GAS_PRICE ?? 1)): string {
+  if (!Number.isFinite(price) || price <= 0) throw new Error("RELAYER_GAS_PRICE must be a positive number");
+  return `${Math.ceil((gasWanted * price) / 1000)}ugnot`;
+}
+
 export type RelayResult = { hash: string; height: number; gasUsed: number; data: string };
 
 /** Submits one MsgCall and waits for the block. Calls run one at a time so
@@ -33,7 +40,7 @@ export type RelayResult = { hash: string; height: number; gasUsed: number; data:
 export function relayCall(pkgPath: string, fn: string, args: string[], gasWanted: number): Promise<RelayResult> {
   const run = async (): Promise<RelayResult> => {
     const w = await getWallet();
-    const fee = { gas_wanted: BigInt(gasWanted), gas_fee: process.env.RELAYER_GAS_FEE ?? "100000ugnot" };
+    const fee = { gas_wanted: BigInt(gasWanted), gas_fee: feeFor(gasWanted) };
     const r = await w.callMethod(pkgPath, fn, args, TransactionEndpoint.BROADCAST_TX_COMMIT, undefined, undefined, fee);
     const err = r.check_tx?.ResponseBase?.Error ?? r.deliver_tx?.ResponseBase?.Error;
     if (err) {

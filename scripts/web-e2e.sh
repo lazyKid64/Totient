@@ -19,7 +19,7 @@ for port in 3100 26657; do
 done
 
 # Stage the packages without tests, patched for a dev chain.
-for d in p/nym-totient000/rs256 p/nym-totient000/jwt r/nym-totient000/totient/keys r/nym-totient000/totient/v1 r/nym-totient000/totient/poll; do
+for d in p/nym-totient000/rs256 p/nym-totient000/jwt r/nym-totient000/totient/keys r/nym-totient000/totient/v1 r/nym-totient000/totient/poll r/nym-totient000/totient/lab; do
 	mkdir -p "$WORK/gno/$d"
 	cp "$ROOT/gno/$d/gnomod.toml" "$WORK/gno/$d/"
 	for f in "$ROOT/gno/$d"/*.gno; do
@@ -54,3 +54,9 @@ for _ in $(seq 1 60); do curl -sf http://127.0.0.1:3100/ >/dev/null && break; sl
 
 echo "== running e2e tests"
 npx vitest run --config vitest.e2e.config.mts || { echo "--- web log"; tail -40 "$LOGS/web.log"; echo "--- gnodev log"; tail -40 "$LOGS/gnodev.log"; exit 1; }
+
+# E2E_HOLD=<seconds> keeps the node and web app running afterwards (for screenshots).
+if [ -n "${E2E_HOLD:-}" ]; then
+	echo "== holding for $E2E_HOLD s at http://127.0.0.1:3100"
+	sleep "$E2E_HOLD"
+fi

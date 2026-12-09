@@ -13,6 +13,7 @@ import (
 	"crypto/ed25519"
 	"encoding/binary"
 	"encoding/hex"
+	"errors"
 	"strings"
 	"time"
 
@@ -71,25 +72,16 @@ type Profile struct {
 func Login(cur realm, token, sessionPubHex string, sessionExpiry int64) string {
 	pub := mustSessionKey(sessionPubHex)
 	now := time.Now().Unix()
-	// Rule 15 (part): the session is short and in the future.
-	if sessionExpiry <= now || sessionExpiry > now+MaxSession {
-		panic("totient: session expiry must be within the next hour (rule 15)")
-	}
+	check(checkWindow(sessionExpiry, now))
 	// Rules 1-4.
 	tok, err := jwt.Parse(token)
 	check(err)
 	// Rule 5.
 	n, err := keys.Lookup(tok.KeyID)
 	check(err)
-	// Rules 6-9.
-	check(tok.VerifySignature(n))
-	// Rules 10-14: the nonce must bind this chain, this realm, this key and expiry.
-	want := jwt.Nonce(runtime.ChainID(), cur.PkgPath(), pub, sessionExpiry)
-	check(tok.CheckClaims(ClientID, now, want))
-	// Rule 15 (rest): the session cannot outlive the token.
-	if sessionExpiry > tok.Expiry() {
-		panic("totient: session cannot outlive the token (rule 15)")
-	}
+	// Rules 6-15.
+	want, err := checkToken(tok, n, runtime.ChainID(), cur.PkgPath(), pub, sessionExpiry, now)
+	check(err)
 	// Rule 16: each nonce works once.
 	if usedNonces.Has(want) {
 		panic("totient: token already used (rule 16)")
@@ -109,6 +101,56 @@ func Login(cur realm, token, sessionPubHex string, sessionExpiry int64) string {
 	p.Logins++
 	logins++
 	return id
+}
+
+var (
+	ErrSessionWindow = errors.New("totient: session expiry must be within the next hour (rule 15)")
+	ErrOutlive       = errors.New("totient: session cannot outlive the token (rule 15)")
+)
+
+// Verify runs every stateless login rule (1-4 and 6-15) exactly as Login
+// does, but with the given modulus, chain, realm and time, and returns why a
+// token fails (nil if it passes). It changes no state; the Attack Lab uses it
+// to show the live code refusing each attack.
+func Verify(token string, modulus []byte, chainID, loginRealm string, sessionPub []byte, sessionExpiry, now int64) error {
+	if len(sessionPub) != 32 {
+		return errors.New("totient: session key must be 32 bytes")
+	}
+	if err := checkWindow(sessionExpiry, now); err != nil {
+		return err
+	}
+	tok, err := jwt.Parse(token)
+	if err != nil {
+		return err
+	}
+	_, err = checkToken(tok, modulus, chainID, loginRealm, sessionPub, sessionExpiry, now)
+	return err
+}
+
+// checkWindow is rule 15 (part): the session is short and in the future.
+func checkWindow(sessionExpiry, now int64) error {
+	if sessionExpiry <= now || sessionExpiry > now+MaxSession {
+		return ErrSessionWindow
+	}
+	return nil
+}
+
+// checkToken is rules 6-15 for a parsed token; it returns the bound nonce.
+func checkToken(tok *jwt.Token, n []byte, chainID, loginRealm string, pub []byte, sessionExpiry, now int64) (string, error) {
+	// Rules 6-9.
+	if err := tok.VerifySignature(n); err != nil {
+		return "", err
+	}
+	// Rules 10-14: the nonce must bind this chain, this realm, this key and expiry.
+	want := jwt.Nonce(chainID, loginRealm, pub, sessionExpiry)
+	if err := tok.CheckClaims(ClientID, now, want); err != nil {
+		return "", err
+	}
+	// Rule 15 (rest): the session cannot outlive the token.
+	if sessionExpiry > tok.Expiry() {
+		return "", ErrOutlive
+	}
+	return want, nil
 }
 
 // Authorize is called by another realm (or a user directly) to check that

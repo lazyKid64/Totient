@@ -161,6 +161,24 @@ describe("web relayer against a real node", () => {
     expect(r.body.error).toMatch(/nonce/);
   });
 
+  it("runs an Attack Lab attack on chain and shows the key registry", async () => {
+    const r = await fetch(`${WEB}/api/lab`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: 3 }),
+    });
+    const b = await r.json();
+    expect(b).toMatchObject({ ok: true, id: 3 });
+    expect(b.result).toMatch(/^rejected: .*less than the modulus/);
+    const lab = (await (await fetch(`${WEB}/api/lab`)).json()).lab;
+    expect(lab.forgeries).toBe(0);
+    expect(lab.attacks[3]).toMatchObject({ runs: 1, ok: true });
+    expect((await fetch(`${WEB}/api/lab`, { method: "POST", body: JSON.stringify({ id: 999 }) })).status).toBe(400);
+
+    const keys = (await (await fetch(`${WEB}/api/keys`)).json()).registry;
+    expect(keys.keys).toEqual(expect.arrayContaining([expect.objectContaining({ kid: "e2e-k1", status: "active", approvals: 1 })]));
+  }, 60_000);
+
   it("refuses unknown session lookups and bad input", async () => {
     const q = await (await fetch(`${WEB}/api/session?pub=${"cd".repeat(32)}`)).json();
     expect(q).toEqual({ ok: true, session: null });

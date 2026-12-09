@@ -2,7 +2,7 @@
 
 Google sign-in verified on chain for Gno.land. Realms check RS256 JWTs with native `crypto/modexp`: no wallet, no seed phrase. Built for the Gnome Tavern Hackathon on the onyx-1 testnet.
 
-> Status: Day 5 of 8. Verifier, JWT parser, key registry, login realm (with optional wallet link), demo poll and the web app (Google sign-in, voting, relayer) are built and tested end to end. On-chain deploy of the full flow and the Attack Lab follow.
+> Status: Day 6 of 8. Verifier, JWT parser, key registry, login realm (with wallet link), demo poll, Attack Lab and the web app (sign-in, voting, lab, trust and gas pages, relayer) are built and tested end to end. Deploy scripts for onyx-1 are tested on a local node.
 
 ## What works today
 
@@ -14,7 +14,8 @@ Google sign-in verified on chain for Gno.land. Realms check RS256 JWTs with nati
 | Key registry | `gno.land/r/nym-totient000/totient/keys` | Done: attesters, threshold, 24 h public delay, veto, revoke, 30-day expiry |
 | Login realm | `gno.land/r/nym-totient000/totient/v1` | Done: verifies the token, binds the nonce to chain, realm, session key and expiry, refuses replays, opens sessions; `Authorize` checks ed25519 session signatures; `LinkAddress` optionally links a wallet |
 | Demo poll | `gno.land/r/nym-totient000/totient/poll` | Done: one vote per Google account, signed by the session key |
-| Web app | `web/` | Done: Google sign-in (openid scope only), session key, voting, wallet link, relayer; see [web/README.md](web/README.md) |
+| Attack Lab | `gno.land/r/nym-totient000/totient/lab` | Done: 15 attacks plus an honest control, each run through the login realm's own `Verify` and recorded on chain |
+| Web app | `web/` | Done: Google sign-in (openid scope only), session key, voting, wallet link, Attack Lab, Trust and Gas pages, relayer; see [web/README.md](web/README.md) |
 
 Measured on a local gno v1.8.1-rc.1 node (the version onyx-1 runs): one full RS256 verification transaction uses **5.1 million gas**, about 0.17% of a 3-billion-gas block.
 
@@ -41,7 +42,7 @@ See [docs/DEPLOY.md](docs/DEPLOY.md).
 | Path | Holds |
 | --- | --- |
 | `gno/p/nym-totient000/` | Stateless packages: RS256 verifier, JWT parser |
-| `gno/r/nym-totient000/totient/` | Realms: key registry, login (v1), poll, probe |
+| `gno/r/nym-totient000/totient/` | Realms: key registry, login (v1), poll, Attack Lab, probe |
 | `web/` | Next.js app: sign-in page and relayer API |
 | `tools/`, `scripts/` | Test generators, integration and end-to-end runners, deploy scripts |
 | `testdata/` | Wycheproof vectors and Google's published keys |
@@ -65,6 +66,7 @@ A full RS256 verification on chain costs about 5.1M gas, against a 30M budget fo
 
 | Transaction | Gas used |
 | --- | --- |
-| `v1.Login` (parse, RS256 verify, claims, nonce, session) | 25,208,682 |
-| `poll.Vote` (ed25519 session signature, one vote per account) | 9,291,124 |
+| `v1.Login` (parse, RS256 verify, claims, nonce, session) | 25,432,667 |
+| `poll.Vote` (ed25519 session signature, one vote per account) | 10,027,676 |
+| `lab.TryAttack` (one attack, recorded) | 19.7M to 22.6M |
 | `keys.ProposeKey` | 10,640,817 |

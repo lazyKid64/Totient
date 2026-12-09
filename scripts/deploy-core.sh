@@ -11,14 +11,41 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 KEY="${1:?usage: $0 <gnokey key name>}"
-CHAIN="onyx-1"
-REMOTE="https://rpc.onyx.testnets.gno.land:443"
+CHAIN="${CHAIN:-onyx-1}"
+REMOTE="${REMOTE:-https://rpc.onyx.testnets.gno.land:443}"
 NS="nym-totient000"
 JWT="gno.land/p/$NS/jwt"
 KEYS="gno.land/r/$NS/totient/keys"
 # onyx-1 charges about 1 ugnot per 1,000 gas; these leave headroom.
 ADD_FEE="${ADD_FEE:-150000ugnot}" ADD_GAS="${ADD_GAS:-100000000}"
 CALL_FEE="${CALL_FEE:-50000ugnot}" CALL_GAS="${CALL_GAS:-40000000}"
+# Tests set GNOKEY_TEST_PASSWORD to feed a throwaway test key's password.
+# Never set it for a real key: type your password when gnokey asks.
+gk() {
+	if [ -n "${GNOKEY_TEST_PASSWORD:-}" ]; then
+		printf '%s\n' "$GNOKEY_TEST_PASSWORD" | gnokey "$@"
+	else
+		gnokey "$@"
+	fi
+}
+
+# tx runs one gnokey transaction and retries it up to twice: right after a
+# commit the node can still report the old account sequence, which makes the
+# pre-broadcast simulation fail (nothing is charged when that happens).
+tx() {
+	local out
+	for attempt in 1 2 3; do
+		out="$(gk "$@" || true)" # the password prompt and errors go to stderr, so they stay visible
+		if grep -q "^OK!" <<<"$out"; then
+			grep -E "OK!|GAS USED|HEIGHT|TX HASH" <<<"$out"
+			return 0
+		fi
+		echo "   attempt $attempt failed (see the error above)"
+		sleep 6
+	done
+	echo "   giving up; run this script again (it skips what is done)"
+	exit 1
+}
 
 status() {
 	gnokey query vm/qpkgmeta_json -data "$1" -remote "$REMOTE" 2>/dev/null |
@@ -40,9 +67,9 @@ deploy() { # path dir
 			case "$f" in *_test.gno) ;; *) cp "$f" "$stage"/ ;; esac
 		done
 		echo "   files: $(cd "$stage" && ls | tr '\n' ' ')"
-		gnokey maketx addpkg -pkgpath "$1" -pkgdir "$stage" \
+		tx maketx addpkg -pkgpath "$1" -pkgdir "$stage" \
 			-gas-fee "$ADD_FEE" -gas-wanted "$ADD_GAS" -max-deposit 100000000ugnot \
-			-broadcast -chainid "$CHAIN" -remote "$REMOTE" "$KEY" | grep -E "OK!|GAS USED|HEIGHT|TX HASH"
+			-broadcast -chainid "$CHAIN" -remote "$REMOTE" ${GNOKEY_TEST_PASSWORD:+-insecure-password-stdin} "$KEY"
 	fi
 	echo "== waiting for the approvals oracle to enable $1 (up to 10 minutes)"
 	for _ in $(seq 1 60); do
@@ -57,6 +84,7 @@ key_status() {
 	gnokey query vm/qeval -data "$KEYS.Status(\"$1\")" -remote "$REMOTE" 2>/dev/null | sed -n 's/^data: ("\(.*\)" string)$/\1/p'
 }
 
+deploy "gno.land/p/$NS/rs256" "gno/p/$NS/rs256"
 deploy "$JWT" "gno/p/$NS/jwt"
 deploy "$KEYS" "gno/r/$NS/totient/keys"
 
@@ -69,9 +97,9 @@ while read -r kid n; do
 		continue
 	fi
 	echo "== proposing Google key $kid"
-	gnokey maketx call -pkgpath "$KEYS" -func ProposeKey -args "$kid" -args "$n" \
+	tx maketx call -pkgpath "$KEYS" -func ProposeKey -args "$kid" -args "$n" \
 		-gas-fee "$CALL_FEE" -gas-wanted "$CALL_GAS" \
-		-broadcast -chainid "$CHAIN" -remote "$REMOTE" "$KEY" | grep -E "OK!|GAS USED|HEIGHT|TX HASH"
+		-broadcast -chainid "$CHAIN" -remote "$REMOTE" ${GNOKEY_TEST_PASSWORD:+-insecure-password-stdin} "$KEY"
 	echo "   now: $(key_status "$kid")"
 done <<<"$GOOGLE_KEYS"
 

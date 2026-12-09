@@ -46,7 +46,8 @@ vote_sig = sk.sign(vote_msg).hex()
 ADD = "-gas-fee 2000000ugnot -gas-wanted 200000000 -max-deposit 100000000ugnot -chainid=tendermint_test test1"
 CALL = "-gas-fee 1000000ugnot -gas-wanted 100000000 -chainid=tendermint_test test1"
 PKGS = [("rs256", "gno.land/p/nym-totient000/rs256"), ("jwt", "gno.land/p/nym-totient000/jwt"),
-        ("keys", "gno.land/r/nym-totient000/totient/keys"), ("v1", LOGIN), ("poll", POLL)]
+        ("keys", "gno.land/r/nym-totient000/totient/keys"), ("v1", LOGIN), ("poll", POLL),
+        ("lab", "gno.land/r/nym-totient000/totient/lab")]
 call = lambda pkg, fn, *args: f"gnokey maketx call -pkgpath {pkg} -func {fn} " + " ".join(f"-args {a}" for a in args) + f" {CALL}"
 
 out = ["# Totient full flow: deploy, register key, Google login, vote, replay refused.", "",
@@ -65,6 +66,9 @@ out += [call("gno.land/r/nym-totient000/totient/keys", "ProposeKey", "k1", N.hex
         "! " + call(POLL, "Vote", 1, 0, pub.hex(), 0, vote_sig), "stderr 'wrong sequence'", "",
         'gnokey query vm/qeval --data "gno.land/r/nym-totient000/totient/v1.SessionOf(\\"' + pub.hex() + '\\")"', f"stdout '{ident}'", "",
         "gnokey query vm/qeval --data 'gno.land/r/nym-totient000/totient/poll.Results(1)'", "stdout 'Gno'", "",
+        "# Attack Lab: a signature above the modulus is refused, and recorded.",
+        call("gno.land/r/nym-totient000/totient/lab", "TryAttack", 3), "stdout 'less than the modulus'", "stdout OK!", "",
+        call("gno.land/r/nym-totient000/totient/lab", "TryAttack", 13), "stdout 'duplicate JSON key'", "stdout OK!", "",
         "gnokey query vm/qrender --data gno.land/r/nym-totient000/totient/poll:", "stdout '\\| Gno \\| 1 \\|'", ""]
 for d, path in PKGS:
     src = ROOT / "gno" / path.removeprefix("gno.land/")

@@ -15,6 +15,9 @@ export default function AppBar() {
         <nav className="nav" aria-label="Main">
           <Link href="/app">Sign in</Link>
           <Link href="/poll">Demo poll</Link>
+          <Link href="/lab">Attack Lab</Link>
+          <Link href="/trust">Trust</Link>
+          <Link href="/gas">Gas and limits</Link>
         </nav>
         <span className="pill">{CHAIN_ID} testnet</span>
       </div>
