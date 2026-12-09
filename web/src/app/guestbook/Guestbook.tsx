@@ -184,27 +184,13 @@ export default function Guestbook() {
               {note.text}
             </p>
           )}
-          <h3 className="hd" style={{ fontSize: 18, margin: "28px 0 10px" }}>
-            The realm&apos;s whole integration
-          </h3>
-          <pre className="code">{CODE}</pre>
-          <p className="muted" style={{ fontSize: 13, margin: "10px 0 0" }}>
-            Full source and tests on{" "}
-            <a
-              href="https://github.com/lazyKid64/Totient/tree/main/gno/r/nym-totient000/totient/guestbook"
-              style={{ textDecoration: "underline" }}
-            >
-              GitHub
-            </a>
-            ; the guide is{" "}
-            <a href="https://github.com/lazyKid64/Totient/blob/main/docs/INTEGRATE.md" style={{ textDecoration: "underline" }}>
-              INTEGRATE.md
-            </a>
-            .
-          </p>
         </section>
 
-        <section className="card fade" aria-labelledby="gb-entries" style={{ animationDelay: "80ms" }}>
+        <section
+          className="card fade"
+          aria-labelledby="gb-entries"
+          style={{ animationDelay: "80ms", display: "flex", flexDirection: "column" }}
+        >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
             <h2 id="gb-entries" className="hd" style={{ fontSize: 22, margin: "0 0 12px" }}>
               Entries {entries ? `(${entries.count})` : ""}
@@ -231,8 +217,49 @@ export default function Guestbook() {
               </li>
             ))}
           </ul>
+          <div style={{ marginTop: "auto", paddingTop: 24 }}>
+            <h3 className="hd" style={{ fontSize: 16, margin: "0 0 10px" }}>
+              What happens when you sign
+            </h3>
+            <ol className="steps" style={{ counterReset: "none" }}>
+              {[
+                "Your browser's session key signs \u201cguestbook:<message>\u201d with its next sequence number.",
+                "The relayer pays the gas and calls guestbook.Sign. It cannot change what you signed.",
+                "The guestbook asks the login realm, through Authorize, which Google account signed it.",
+                "The login realm checks the signature, the realm, the chain and the sequence, then returns your identity.",
+                "The guestbook stores one entry for that identity. No token, email or name ever reaches it.",
+              ].map((t, i) => (
+                <li key={i} className="done">
+                  <span className="dot" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <span>{t}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
         </section>
       </div>
+      <section className="card fade" aria-labelledby="gb-code" style={{ marginTop: 24 }}>
+        <h2 id="gb-code" className="hd" style={{ fontSize: 22, margin: "0 0 12px" }}>
+          The realm&apos;s whole integration
+        </h2>
+        <pre className="code">{CODE}</pre>
+        <p className="muted" style={{ fontSize: 13, margin: "10px 0 0" }}>
+          Full source and tests on{" "}
+          <a
+            href="https://github.com/lazyKid64/Totient/tree/main/gno/r/nym-totient000/totient/guestbook"
+            style={{ textDecoration: "underline" }}
+          >
+            GitHub
+          </a>
+          ; the guide is{" "}
+          <a href="https://github.com/lazyKid64/Totient/blob/main/docs/INTEGRATE.md" style={{ textDecoration: "underline" }}>
+            INTEGRATE.md
+          </a>
+          .
+        </p>
+      </section>
       <RelayerStrip />
     </>
   );

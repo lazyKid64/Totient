@@ -244,10 +244,37 @@ export default function SignIn() {
           )}
         </section>
 
-        <aside className="card fade" style={{ animationDelay: "80ms" }}>
-          {phase.kind === "in" && phase.session.token ? (
-            <>
-              <h2 className="hd" style={{ fontSize: 20, margin: "0 0 6px" }}>
+        {phase.kind === "in" ? (
+          <MyAccount session={phase.session} />
+        ) : (
+          <aside className="card fade" style={{ animationDelay: "80ms" }}>
+            <h2 className="hd" style={{ fontSize: 20, margin: "0 0 12px" }}>
+              What the chain sees
+            </h2>
+            {"claims" in phase && phase.claims ? (
+              <dl className="kv">
+                {Object.entries(phase.claims).map(([k, v]) => (
+                  <div key={k} style={{ display: "contents" }}>
+                    <dt>{k}</dt>
+                    <dd>{typeof v === "string" ? short(v, 22) : String(v)}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="muted" style={{ margin: 0 }}>
+                After you sign in, every rule the realm checks appears here with the value it checked: the token&apos;s shape, Google&apos;s
+                key, the RS256 signature, issuer, audience, times, the nonce that binds your session key, replay protection and your
+                identity hash.
+              </p>
+            )}
+          </aside>
+        )}
+      </div>
+      {phase.kind === "in" && (
+        <>
+          {phase.session.token && (
+            <section className="card fade" aria-labelledby="checks-title" style={{ marginTop: 24 }}>
+              <h2 id="checks-title" className="hd" style={{ fontSize: 22, margin: "0 0 6px" }}>
                 What the chain checked
               </h2>
               <p className="muted" style={{ margin: "0 0 12px", fontSize: 14 }}>
@@ -256,41 +283,12 @@ export default function SignIn() {
                 data so you can see what was checked.
               </p>
               <LoginChecks token={phase.session.token} pub={phase.session.pub} exp={phase.session.exp} identity={phase.session.identity} />
-              <details className="checks" style={{ marginTop: 12 }}>
+              <details className="checks" style={{ marginTop: 12, display: "block" }}>
                 <summary>The token Google gave this tab, decoded</summary>
                 <Claims token={phase.session.token} />
               </details>
-            </>
-          ) : (
-            <>
-              <h2 className="hd" style={{ fontSize: 20, margin: "0 0 12px" }}>
-                What the chain sees
-              </h2>
-              {"claims" in phase && phase.claims ? (
-                <dl className="kv">
-                  {Object.entries(phase.claims).map(([k, v]) => (
-                    <div key={k} style={{ display: "contents" }}>
-                      <dt>{k}</dt>
-                      <dd>{typeof v === "string" ? short(v, 22) : String(v)}</dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : (
-                <p className="muted" style={{ margin: 0 }}>
-                  After you sign in, every rule the realm checks appears here with the value it checked: the token&apos;s shape,
-                  Google&apos;s key, the RS256 signature, issuer, audience, times, the nonce that binds your session key, replay protection
-                  and your identity hash.
-                </p>
-              )}
-            </>
+            </section>
           )}
-        </aside>
-      </div>
-      {phase.kind === "in" && (
-        <>
-          <div style={{ marginTop: 24 }}>
-            <MyAccount session={phase.session} />
-          </div>
           <BreakIt session={phase.session} />
         </>
       )}
