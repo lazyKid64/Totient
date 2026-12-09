@@ -49,8 +49,11 @@ sed -i 's/g1klqw9tsk75psgmtxptw04wrdux9nlck8x3esgr/g1jg8mtutu9khhfwc4nxmuhcpftf0
 sed -i -E 's/Delay(\s+)int64 = 24 \* 60 \* 60/Delay\1int64 = 0/' "$WORK/gno/r/nym-totient000/totient/keys/keys.gno"
 grep -q "Delay        int64 = 0" "$WORK/gno/r/nym-totient000/totient/keys/keys.gno"
 
+# Empty blocks every second keep the chain clock near real time; without them
+# block time lags after idle minutes and a fresh Google token looks "issued in
+# the future" (rule 12).
 echo "== starting the local chain (gnodev)"
-gnodev local -root "$GNOROOT" -no-web -no-watch -extra-root "$WORK/gno" -C "$WORK" >"$WORK/gnodev.log" 2>&1 &
+gnodev local -root "$GNOROOT" -no-web -no-watch -empty-blocks -empty-blocks-interval 1 -extra-root "$WORK/gno" -C "$WORK" >"$WORK/gnodev.log" 2>&1 &
 PIDS+=($!)
 for _ in $(seq 1 180); do curl -sf http://127.0.0.1:26657/status >/dev/null && break; sleep 1; done
 curl -sf http://127.0.0.1:26657/status >/dev/null || { tail -40 "$WORK/gnodev.log"; exit 1; }
