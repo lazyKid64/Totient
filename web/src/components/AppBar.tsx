@@ -6,9 +6,20 @@ export default function AppBar() {
     <header className="bar">
       <div className="wrap">
         <Link href="/" className="brand hd" aria-label="Totient home">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f2f2f2" strokeWidth="2" aria-hidden="true">
-            <circle cx="8" cy="12" r="4" />
-            <path d="M12 12h9M18 12v3M21 12v2" />
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#f2f2f2"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="3" y="3" width="18" height="18" rx="5" />
+            <ellipse cx="12" cy="12" rx="4.2" ry="3.2" />
+            <path d="M12 6.5v11" />
           </svg>
           Totient
         </Link>
