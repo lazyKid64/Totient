@@ -43,7 +43,7 @@ deploy() { # path dir
 		done
 		echo "   files: $(cd "$stage" && ls | tr '\n' ' ')"
 		gnokey maketx addpkg -pkgpath "$1" -pkgdir "$stage" \
-			-gas-fee 2000000ugnot -gas-wanted 60000000 -max-deposit 100000000ugnot \
+			-gas-fee 2000000ugnot -gas-wanted 200000000 -max-deposit 100000000ugnot \
 			-broadcast -chainid "$CHAIN" -remote "$REMOTE" "$KEY"
 	fi
 	echo "== waiting for the approvals oracle to enable $1"
@@ -60,7 +60,7 @@ deploy() { # path dir
 call() { # func
 	echo "== calling $1"
 	gnokey maketx call -pkgpath "$PROBE" -func "$1" \
-		-gas-fee 1000000ugnot -gas-wanted 30000000 \
+		-gas-fee 1000000ugnot -gas-wanted 100000000 \
 		-broadcast -chainid "$CHAIN" -remote "$REMOTE" "$KEY" | tee "/tmp/totient-$1.txt"
 }
 
