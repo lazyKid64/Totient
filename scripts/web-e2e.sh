@@ -19,7 +19,7 @@ for port in 3100 26657; do
 done
 
 # Stage the packages without tests, patched for a dev chain.
-for d in p/nym-totient000/rs256 p/nym-totient000/jwt r/nym-totient000/totient/keys r/nym-totient000/totient/v1 r/nym-totient000/totient/poll r/nym-totient000/totient/lab; do
+for d in p/nym-totient000/rs256 p/nym-totient000/jwt r/nym-totient000/totient/keys r/nym-totient000/totient/v1 r/nym-totient000/totient/poll r/nym-totient000/totient/lab r/nym-totient000/totient/guestbook; do
 	mkdir -p "$WORK/gno/$d"
 	cp "$ROOT/gno/$d/gnomod.toml" "$WORK/gno/$d/"
 	for f in "$ROOT/gno/$d"/*.gno; do

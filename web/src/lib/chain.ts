@@ -92,3 +92,40 @@ export async function readKeys(): Promise<KeysView> {
   const p = await getProvider();
   return JSON.parse(String(parseEval(await p.evaluateExpression(REALMS.keys, "JSON()"))[0]?.value ?? "")) as KeysView;
 }
+
+/** The wallet linked to identity, if any (login realm AddressOf). */
+export async function addressOf(identity: string): Promise<string | null> {
+  const p = await getProvider();
+  const r = parseEval(await p.evaluateExpression(REALMS.login, `AddressOf(${goString(identity)})`));
+  return r[1]?.value === true ? String(r[0].value) : null;
+}
+
+/** The guestbook entry signed by identity, if any. */
+export async function guestbookEntry(identity: string): Promise<string | null> {
+  const p = await getProvider();
+  const r = parseEval(await p.evaluateExpression(REALMS.guestbook, `Entry(${goString(identity)})`));
+  return r[1]?.value === true ? String(r[0].value) : null;
+}
+
+export type GuestbookView = { count: number; entries: { id: string; message: string }[] };
+
+/** The guestbook's entries, read from its Render output ("- `id…` message"). */
+export async function readGuestbook(): Promise<GuestbookView> {
+  const p = await getProvider();
+  const count = Number(parseEval(await p.evaluateExpression(REALMS.guestbook, "Count()"))[0]?.value ?? 0);
+  const md = await p.getRenderOutput(REALMS.guestbook, "");
+  const entries = [];
+  for (const line of md.split("\n")) {
+    const m = /^- `([0-9a-f]{12})…` (.*)$/.exec(line);
+    if (m) {
+      entries.push({
+        id: m[1],
+        message: m[2]
+          .replace(/\\([|`])/g, "$1")
+          .replace(/&lt;/g, "<")
+          .replace(/&gt;/g, ">"),
+      });
+    }
+  }
+  return { count, entries };
+}

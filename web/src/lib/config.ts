@@ -14,7 +14,13 @@ export const REALMS = {
   keys: `${NS}/keys`,
   poll: `${NS}/poll`,
   lab: `${NS}/lab`,
+  guestbook: `${NS}/guestbook`,
 } as const;
+
+/** gnoweb page of a realm, e.g. realmUrl(REALMS.poll). */
+export function realmUrl(path: string): string {
+  return `${GNOWEB_URL}/${path.replace(/^gno\.land\//, "")}`;
+}
 
 /** Session lifetime requested at sign-in. The realm allows at most 3600 s. */
 export const SESSION_SECONDS = 30 * 60;

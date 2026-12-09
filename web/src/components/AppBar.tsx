@@ -14,10 +14,12 @@ export default function AppBar() {
         </Link>
         <nav className="nav" aria-label="Main">
           <Link href="/app">Sign in</Link>
-          <Link href="/poll">Demo poll</Link>
+          <Link href="/poll">Poll</Link>
+          <Link href="/guestbook">Guestbook</Link>
           <Link href="/lab">Attack Lab</Link>
           <Link href="/trust">Trust</Link>
-          <Link href="/gas">Gas and limits</Link>
+          <Link href="/gas">Gas</Link>
+          <Link href="/features">Features</Link>
         </nav>
         <span className="pill">{CHAIN_ID} testnet</span>
       </div>

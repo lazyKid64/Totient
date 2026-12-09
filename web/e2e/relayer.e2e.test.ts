@@ -20,6 +20,7 @@ const TEST1 =
 let priv: CryptoKey;
 let wallet: GnoWallet;
 let alice: { sk: Uint8Array; pub: string; exp: number } | null = null;
+let aliceToken = "";
 const fee = { gas_wanted: BigInt(50_000_000), gas_fee: "100000ugnot" };
 const now = () => Math.floor(Date.now() / 1000);
 
@@ -105,6 +106,7 @@ describe("web relayer against a real node", () => {
     const again = await login(t, s.pub, s.exp);
     expect(again.status).toBe(409);
     alice = s;
+    aliceToken = t;
   }, 60_000);
 
   it("votes with the session key, once per Google account", async () => {
@@ -152,6 +154,94 @@ describe("web relayer against a real node", () => {
     const out = await p.evaluateExpression(REALMS.login, `IdentityOf("${addr}")`);
     expect(out).toContain(identityOf("https://accounts.google.com", CLIENT_ID, "110169484474386276334"));
   }, 60_000);
+
+  it("signs the guestbook and shows everything the chain knows about the account", async () => {
+    const s = alice!;
+    const seq = (await (await fetch(`${WEB}/api/session?pub=${s.pub}`)).json()).session.nextSeq;
+    const post = (body: Record<string, unknown>) =>
+      fetch(`${WEB}/api/guestbook`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    // A signature for another message is refused before paying gas.
+    const bad = await post({ message: "hello", sessionPub: s.pub, seq, sig: sign(s.sk, REALMS.guestbook, "guestbook:other", seq) });
+    expect(bad.status).toBe(400);
+    const r = await (
+      await post({ message: " hello | <gno> ", sessionPub: s.pub, seq, sig: sign(s.sk, REALMS.guestbook, "guestbook:hello | <gno>", seq) })
+    ).json();
+    expect(r).toMatchObject({ ok: true });
+    expect(r.gasUsed).toBeLessThan(20_000_000);
+    const gb = await (await fetch(`${WEB}/api/guestbook`)).json();
+    expect(gb).toMatchObject({ ok: true, count: 1, entries: [{ message: "hello | <gno>" }] });
+
+    const me = await (await fetch(`${WEB}/api/me?pub=${s.pub}`)).json();
+    expect(me).toMatchObject({ ok: true, wallet: await wallet.getAddress(), guestbook: "hello | <gno>", voted: ["E2E: best chain?"] });
+    expect(me.session.nextSeq).toBe(seq + 1);
+
+    const rel = await (await fetch(`${WEB}/api/relayer`)).json();
+    expect(rel).toMatchObject({ ok: true, address: await wallet.getAddress() });
+    expect(rel.balance).toBeGreaterThan(0);
+  }, 60_000);
+
+  it("lets the user try real attacks with their own session, and the chain refuses each", async () => {
+    const s = alice!;
+    const brk = async (body: Record<string, unknown>) => {
+      const r = await fetch(`${WEB}/api/break`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": `10.0.2.${Math.floor(Math.random() * 250)}` },
+        body: JSON.stringify(body),
+      });
+      return { status: r.status, body: await r.json() };
+    };
+    const before = (await (await fetch(`${WEB}/api/session?pub=${s.pub}`)).json()).session.nextSeq;
+
+    const replay = await brk({ kind: "replay", token: aliceToken, sessionPub: s.pub, sessionExpiry: s.exp });
+    expect(replay.body).toMatchObject({ ok: true, refused: true });
+    expect(replay.body.reason).toMatch(/token already used \(rule 16\)/);
+
+    const reuse = await brk({
+      kind: "reuse",
+      pollId: 1,
+      option: 0,
+      sessionPub: s.pub,
+      seq: 0,
+      sig: sign(s.sk, REALMS.poll, voteAction(1, 0), 0),
+    });
+    expect(reuse.body).toMatchObject({ ok: true, refused: true });
+    expect(reuse.body.reason).toMatch(/wrong sequence number \(rule 18\)/);
+
+    // The route refuses to relay a signature that has not been spent: it only sends attacks.
+    const fresh = await brk({
+      kind: "reuse",
+      pollId: 1,
+      option: 1,
+      sessionPub: s.pub,
+      seq: before,
+      sig: sign(s.sk, REALMS.poll, voteAction(1, 1), before),
+    });
+    expect(fresh.status).toBe(409);
+
+    const msg = "signed for the poll, sent to the guestbook";
+    const cross = await brk({
+      kind: "cross",
+      message: msg,
+      sessionPub: s.pub,
+      seq: before,
+      sig: sign(s.sk, REALMS.poll, "guestbook:" + msg, before),
+    });
+    expect(cross.body).toMatchObject({ ok: true, refused: true });
+    expect(cross.body.reason).toMatch(/bad session signature \(rule 18\)/);
+    // A properly signed guestbook entry is not an attack, so it is not relayed here.
+    const notAttack = await brk({
+      kind: "cross",
+      message: msg,
+      sessionPub: s.pub,
+      seq: before,
+      sig: sign(s.sk, REALMS.guestbook, "guestbook:" + msg, before),
+    });
+    expect(notAttack.status).toBe(400);
+
+    // Nothing moved: refused transactions change no state.
+    expect((await (await fetch(`${WEB}/api/session?pub=${s.pub}`)).json()).session.nextSeq).toBe(before);
+    expect((await (await fetch(`${WEB}/api/guestbook`)).json()).count).toBe(1);
+  }, 90_000);
 
   it("refuses a token bound to another session key before paying gas", async () => {
     const a = session();

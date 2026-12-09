@@ -18,7 +18,8 @@ export function parseEval(out: string): Scalar[] {
     const m = LINE.exec(l.trim());
     if (!m) throw new Error(`unexpected qeval line: ${l.slice(0, 80)}`);
     const [, raw, type] = m;
-    if (type === "string") return { type, value: JSON.parse(raw) as string };
+    // An address prints as a quoted string with its type, e.g. (".." .uverse.address).
+    if (type === "string" || /(^|\.)address$/.test(type)) return { type, value: JSON.parse(raw) as string };
     if (type === "bool") {
       if (raw !== "true" && raw !== "false") throw new Error("bad bool");
       return { type, value: raw === "true" };

@@ -4,10 +4,13 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { REALMS } from "@/lib/config";
 import { voteAction } from "@/lib/encoding";
-import { type Active, loadActive, signAction } from "@/lib/session";
+import { type Active, loadActive, saveLast, signAction } from "@/lib/session";
+import RelayerStrip from "@/components/RelayerStrip";
+import SignedBytes from "@/components/SignedBytes";
 
 type Poll = { id: number; question: string; options: string[]; counts: number[]; closes: number; open: boolean };
 type Note = { pollId: number; kind: "ok" | "err"; text: string };
+type Trace = { pollId: number; action: string; seq: number; sig: string };
 
 export default function Polls() {
   const [polls, setPolls] = useState<Poll[] | null>(null);
@@ -15,6 +18,7 @@ export default function Polls() {
   const [busy, setBusy] = useState<number | null>(null);
   const [note, setNote] = useState<Note | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [trace, setTrace] = useState<Trace | null>(null);
 
   const refresh = useCallback(async () => {
     const b = await fetch("/api/polls")
@@ -54,17 +58,20 @@ export default function Polls() {
       const q = await fetch(`/api/session?pub=${s.pub}`).then((r) => r.json());
       if (!q?.ok || !q.session) throw new Error("Your session is not on chain any more. Sign in again.");
       const seq: number = q.session.nextSeq;
-      const sig = signAction(s, REALMS.poll, voteAction(p.id, option), seq);
+      const action = voteAction(p.id, option);
+      const sig = signAction(s, REALMS.poll, action, seq);
+      setTrace({ pollId: p.id, action, seq, sig });
       const r = await fetch("/api/vote", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ pollId: p.id, option, sessionPub: s.pub, seq, sig }),
       }).then((x) => x.json());
       if (!r?.ok) throw new Error(r?.error ?? "The vote failed.");
+      saveLast({ realm: REALMS.poll, fn: "Vote", args: [String(p.id), String(option)], action, seq, sig });
       setNote({
         pollId: p.id,
         kind: "ok",
-        text: `Vote counted in block ${r.height.toLocaleString()} for ${r.gasUsed.toLocaleString()} gas.`,
+        text: `Vote counted in block ${r.height.toLocaleString()} for ${r.gasUsed.toLocaleString()} gas. The poll realm asked the login realm who signed it, and got your identity back. Try reusing this signature on the Sign in page.`,
       });
       await refresh();
     } catch (e) {
@@ -131,6 +138,14 @@ export default function Polls() {
                 );
               })}
             </ul>
+            {trace?.pollId === p.id && (
+              <div className="trace">
+                <p className="muted" style={{ margin: 0, fontSize: 14 }}>
+                  What your session key signed for this vote:
+                </p>
+                <SignedBytes callerRealm={REALMS.poll} action={trace.action} seq={trace.seq} sig={trace.sig} />
+              </div>
+            )}
             {note?.pollId === p.id && (
               <p
                 className={`notice ${note.kind === "err" ? "err" : ""}`}
@@ -143,6 +158,7 @@ export default function Polls() {
           </section>
         );
       })}
+      <RelayerStrip />
     </div>
   );
 }

@@ -6,7 +6,32 @@ import { CHAIN_ID, REALMS, SESSION_SECONDS } from "./config";
 import { actionMessage, b64url, fromHex, loginNonce, toHex } from "./encoding";
 
 export type Pending = { sk: string; pub: string; exp: number; state: string };
-export type Active = { sk: string; pub: string; exp: number; identity: string; hash: string; height: number; gasUsed: number };
+export type Active = {
+  sk: string;
+  pub: string;
+  exp: number;
+  identity: string;
+  hash: string;
+  height: number;
+  gasUsed: number;
+  /** The ID token used at sign-in. It is already public in the login
+   *  transaction; kept in this tab for the inspector and the replay demo. */
+  token?: string;
+};
+
+/** The last action this tab signed and sent, for the "reuse it" demo. */
+export type LastAction = { realm: string; fn: string; args: string[]; action: string; seq: number; sig: string };
+
+const LAST = "totient.last";
+
+export function saveLast(a: LastAction) {
+  sessionStorage.setItem(`${LAST}.${a.fn}`, JSON.stringify(a));
+}
+
+/** The last action this tab sent through function fn (e.g. "Vote"). */
+export function loadLast(fn: string): LastAction | null {
+  return read<LastAction>(`${LAST}.${fn}`);
+}
 
 const PENDING = "totient.pending";
 const ACTIVE = "totient.session";
@@ -57,6 +82,7 @@ export function loadActive(): Active | null {
 
 export function signOut() {
   sessionStorage.removeItem(ACTIVE);
+  for (const fn of ["Vote", "Sign"]) sessionStorage.removeItem(`${LAST}.${fn}`);
   sessionStorage.removeItem(PENDING);
 }
 

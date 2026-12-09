@@ -20,8 +20,12 @@ which verifies Google's RS256 signature on chain and opens the session.
 | Route | What it does |
 | --- | --- |
 | `/` | Landing page: how it works, the checks, the attacks, the trust model |
-| `/app` | Google sign-in, session status, optional Adena wallet link |
-| `/poll` | Demo poll: vote with the session key, live results |
+| `/app` | Google sign-in, every rule the realm checked with its value, what the chain knows about you, attack buttons, optional Adena wallet link |
+| `/poll` | Demo poll: vote with the session key, see the exact bytes it signed, live results |
+| `/guestbook`, `GET/POST /api/guestbook` | Example importer realm: sign with the session key or a linked wallet |
+| `/features` | Every feature, each linked to where it can be seen working |
+| `POST /api/break` | "Try to break it": replay your token, reuse a vote signature, or spend it in another realm; the chain's refusal is shown |
+| `GET /api/me`, `GET /api/relayer` | Everything the chain holds about a session's identity; the relayer's address and balance |
 | `POST /api/login` | Relayer: prechecks the token, then calls `v1.Login` |
 | `POST /api/vote` | Relayer: checks session, sequence, signature, poll state and double votes, then calls `poll.Vote` |
 | `GET /api/session?pub=` | Reads a session from the login realm |
