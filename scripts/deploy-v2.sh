@@ -79,9 +79,19 @@ deploy() { # path dir
 	exit 1
 }
 
-for p in "gno.land/p/$NS/jwt" "gno.land/r/$NS/totient/keys/v2" gno.land/p/nt/markdown/sanitize/v0; do
-	if [ "$(status "$p")" != "live" ]; then
-		echo "$p is not live yet: run ./scripts/deploy-keys-v2.sh first"
+# A package counts as present if its metadata says live, or, for packages
+# that carry no status in their metadata, if the node serves its files.
+present() {
+	local st
+	st="$(status "$1")"
+	[ "$st" = "live" ] && return 0
+	[ -z "$st" ] && gnokey query vm/qfile -data "$1" -remote "$REMOTE" 2>/dev/null | grep -q '\.gno' && return 0
+	return 1
+}
+
+[ "${CHECK_DEPS:-1}" = 0 ] || for p in "gno.land/p/$NS/jwt" "gno.land/r/$NS/totient/keys/v2" gno.land/p/nt/markdown/sanitize/v0; do
+	if ! present "$p"; then
+		echo "$p is not live yet (status: \"$(status "$p")\"): run ./scripts/deploy-keys-v2.sh first, or CHECK_DEPS=0 to skip this check"
 		exit 1
 	fi
 done
