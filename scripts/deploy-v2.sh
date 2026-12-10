@@ -58,9 +58,20 @@ status() {
 	done
 }
 
+rpc_ok() { # a package every chain has: if the node can't serve it, stop
+	gnokey query vm/qfile -data gno.land/p/nt/avl/v0 -remote "$REMOTE" 2>/dev/null | grep -q '\.gno'
+}
+
 deploy() { # path dir
 	local st stage
+	if ! rpc_ok; then
+		echo "== the RPC node ($REMOTE) is not answering; nothing was sent. Run this script again later."
+		exit 1
+	fi
 	st="$(status "$1")"
+	if [ -z "$st" ] && gnokey query vm/qfile -data "$1" -remote "$REMOTE" 2>/dev/null | grep -q '\.gno'; then
+		st="live"
+	fi
 	if [ "$st" = "live" ]; then
 		echo "== $1 is already live"
 		return
