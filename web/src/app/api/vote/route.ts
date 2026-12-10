@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { REALMS } from "@/lib/config";
 import { realmReason } from "@/lib/errors";
-import { allow, clientIp } from "@/lib/ratelimit";
-import { relayCall } from "@/lib/relayer";
+import { admitRequest, admitSpend } from "@/lib/guard";
+import { relayCall, relayerInfo } from "@/lib/relayer";
 import { parseVote, precheckVote, VoteRejected } from "@/lib/vote";
 
 const VOTE_GAS = 20_000_000; // measured 9.0M on a gno v1.8.1-rc.1 node
@@ -12,13 +12,13 @@ function fail(status: number, error: string) {
 }
 
 export async function POST(req: Request) {
-  const ip = clientIp(req.headers);
-  if (!allow(`vote:${ip}`, 10, 60_000) || !allow("vote:all", 600, 3600_000)) return fail(429, "too many votes, try again in a minute");
+  const a = await admitRequest(req, "vote", 10);
+  if ("res" in a) return a.res;
   let v;
   try {
-    v = parseVote(await req.json());
+    v = parseVote(a.body);
   } catch (e) {
-    return fail(400, e instanceof VoteRejected ? e.message : "body must be JSON");
+    return fail(400, e instanceof VoteRejected ? e.message : "bad vote");
   }
   try {
     await precheckVote(v);
@@ -26,6 +26,17 @@ export async function POST(req: Request) {
     if (e instanceof VoteRejected) return fail(e.status, e.message);
     return fail(502, "could not read the chain");
   }
+  const stop = await admitSpend({
+    route: "vote",
+    subject: v.sessionPub,
+    perSubject: 20,
+    subjectWindowSec: 3600,
+    globalPerHour: 600,
+    gas: VOTE_GAS,
+    balance: async () => (await relayerInfo()).balance,
+    onceKey: `act:${v.sessionPub}:${v.seq}`,
+  });
+  if (stop) return stop;
   try {
     const r = await relayCall(REALMS.poll, "Vote", [String(v.pollId), String(v.option), v.sessionPub, String(v.seq), v.sig], VOTE_GAS);
     return NextResponse.json({ ok: true, hash: r.hash, height: r.height, gasUsed: r.gasUsed });

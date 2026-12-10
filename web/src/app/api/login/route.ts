@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { REALMS } from "@/lib/config";
 import { keyStatus, readSession } from "@/lib/chain";
 import { realmReason } from "@/lib/errors";
-import { allow, clientIp } from "@/lib/ratelimit";
-import { relayCall } from "@/lib/relayer";
+import { admitRequest, admitSpend, put, sha256hex } from "@/lib/guard";
+import { relayCall, relayerInfo } from "@/lib/relayer";
 import { parseEval } from "@/lib/evalparse";
 import { LoginRejected, precheckLogin } from "@/lib/verify";
 
@@ -14,17 +14,9 @@ function fail(status: number, error: string) {
 }
 
 export async function POST(req: Request) {
-  const ip = clientIp(req.headers);
-  if (!allow(`login:${ip}`, 6, 60_000) || !allow("login:all", 120, 3600_000)) {
-    return fail(429, "too many sign-ins, try again in a minute");
-  }
-  let body: { token?: unknown; sessionPub?: unknown; sessionExpiry?: unknown };
-  try {
-    body = await req.json();
-  } catch {
-    return fail(400, "body must be JSON");
-  }
-  const { token, sessionPub, sessionExpiry } = body;
+  const a = await admitRequest(req, "login", 6);
+  if ("res" in a) return a.res;
+  const { token, sessionPub, sessionExpiry } = a.body;
   if (typeof token !== "string" || typeof sessionPub !== "string" || typeof sessionExpiry !== "number") {
     return fail(400, "token, sessionPub and sessionExpiry are required");
   }
@@ -45,8 +37,24 @@ export async function POST(req: Request) {
     return fail(502, "could not read the chain");
   }
 
+  // A Google account gets 10 sign-ins a day; sub is hashed so the counter
+  // store never holds it.
+  const stop = await admitSpend({
+    route: "login",
+    subject: sha256hex(checked.sub),
+    perSubject: 10,
+    subjectWindowSec: 86400,
+    globalPerHour: 120,
+    gas: LOGIN_GAS,
+    balance: async () => (await relayerInfo()).balance,
+    onceKey: `login:${sessionPub}`,
+  });
+  if (stop) return stop;
   try {
     const r = await relayCall(REALMS.login, "Login", [token, sessionPub, String(sessionExpiry)], LOGIN_GAS);
+    // Remember which token opened this session, so the replay demo can only
+    // ever resend this exact token.
+    await put(`tok:${sessionPub}`, sha256hex(token), Math.max(60, sessionExpiry - Math.floor(Date.now() / 1000))).catch(() => undefined);
     const identity = String(parseEval(r.data)[0]?.value ?? "");
     return NextResponse.json({ ok: true, identity, hash: r.hash, height: r.height, gasUsed: r.gasUsed, sessionExpiry });
   } catch (e) {

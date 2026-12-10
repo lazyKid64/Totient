@@ -1,9 +1,18 @@
 import { NextResponse } from "next/server";
 import { relayerInfo } from "@/lib/relayer";
+import { DAILY_GAS, DURABLE, FLOOR, gasToday } from "@/lib/guard";
 
 export async function GET() {
   try {
-    return NextResponse.json({ ok: true, ...(await relayerInfo()) });
+    const info = await relayerInfo();
+    const spent = await gasToday().catch(() => -1);
+    return NextResponse.json({
+      ok: true,
+      ...info,
+      low: info.balance < FLOOR * 4,
+      paused: info.balance < FLOOR,
+      limits: { durable: DURABLE, dailyGas: DAILY_GAS, gasToday: spent },
+    });
   } catch (e) {
     const msg = (e as Error).message ?? "";
     return NextResponse.json(

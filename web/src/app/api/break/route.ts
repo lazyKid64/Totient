@@ -4,8 +4,8 @@ import { CHAIN_ID, REALMS } from "@/lib/config";
 import { readSession } from "@/lib/chain";
 import { actionMessage, fromHex, voteAction } from "@/lib/encoding";
 import { realmReason } from "@/lib/errors";
-import { allow, clientIp } from "@/lib/ratelimit";
-import { relayAttempt } from "@/lib/relayer";
+import { admitRequest, admitSpend, get, sha256hex } from "@/lib/guard";
+import { relayAttempt, relayerInfo } from "@/lib/relayer";
 import { parseVote, VoteRejected } from "@/lib/vote";
 import { PUB_RE, TOKEN_RE } from "@/lib/verify";
 
@@ -22,14 +22,9 @@ function fail(status: number, error: string) {
 }
 
 export async function POST(req: Request) {
-  const ip = clientIp(req.headers);
-  if (!allow(`break:${ip}`, 4, 60_000) || !allow("break:all", 120, 3600_000)) return fail(429, "too many attempts, try again in a minute");
-  let b: Record<string, unknown>;
-  try {
-    b = await req.json();
-  } catch {
-    return fail(400, "body must be JSON");
-  }
+  const a = await admitRequest(req, "break", 4);
+  if ("res" in a) return a.res;
+  const b = a.body;
 
   let call: { realm: string; fn: string; args: string[]; gas: number };
   try {
@@ -39,6 +34,10 @@ export async function POST(req: Request) {
       if (typeof sessionPub !== "string" || !PUB_RE.test(sessionPub)) return fail(400, "bad session key");
       if (!Number.isSafeInteger(sessionExpiry)) return fail(400, "bad session expiry");
       if (!(await readSession(sessionPub))) return fail(409, "this session is not signed in, so there is nothing to replay");
+      // Only the token that actually opened this session can be replayed, so
+      // this route cannot be used to relay other tokens' logins.
+      if ((await get(`tok:${sessionPub}`)) !== sha256hex(token))
+        return fail(409, "only the token this session signed in with (in this browser) can be replayed");
       call = { realm: REALMS.login, fn: "Login", args: [token, sessionPub, String(sessionExpiry)], gas: 40_000_000 };
     } else if (b.kind === "reuse") {
       const v = parseVote(b);
@@ -72,6 +71,16 @@ export async function POST(req: Request) {
     return fail(502, "could not read the chain");
   }
 
+  const stop = await admitSpend({
+    route: "break",
+    subject: String(b.sessionPub ?? ""),
+    perSubject: 6,
+    subjectWindowSec: 3600,
+    globalPerHour: 60,
+    gas: call.gas,
+    balance: async () => (await relayerInfo()).balance,
+  });
+  if (stop) return stop;
   try {
     const r = await relayAttempt(call.realm, call.fn, call.args, call.gas);
     return NextResponse.json({

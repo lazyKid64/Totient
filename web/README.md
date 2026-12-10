@@ -7,13 +7,30 @@ which verifies Google's RS256 signature on chain and opens the session.
 
 - **Privacy:** the app asks Google for the `openid` scope only, so the token
   holds no email, name or photo. The on-chain identity is a hash of issuer,
-  client ID and Google's opaque account number.
-- **Keys:** the session key's private half stays in the tab (`sessionStorage`).
-  The relayer's mnemonic is a server-only secret (`RELAYER_MNEMONIC`).
+  client ID and Google's account number (`sub`), which is public in the login
+  transaction: identities are pseudonymous, not anonymous.
+- **Keys:** the session key is a non-extractable WebCrypto Ed25519 key in
+  IndexedDB (a `sessionStorage` key only where the browser lacks it). The
+  relayer's mnemonic is a server-only secret (`RELAYER_MNEMONIC`); set it for
+  Production only, and give Preview deployments a separate, nearly empty key.
+- **Headers:** a Content Security Policy on every page (`connect-src 'self'`,
+  the landing script allowed by hash), plus nosniff, no-referrer, frame
+  denial, COOP and HSTS.
 - **Relayer safety:** before paying gas it checks the token against Google's
   keys, the nonce binding, the session window, the key's status on chain and
-  whether the session key is already in use. Calls are rate-limited per IP and
-  sent one at a time so the account sequence never collides.
+  whether the session key is already in use. Every paid route then passes
+  `src/lib/guard.ts`: same-origin and body-size checks, per-IP, per-identity
+  and global limits, a minimum relayer balance and a daily gas budget, all
+  kept in Redis (Upstash) so they hold across serverless instances, and
+  refusing to pay if Redis is unreachable. A Redis lock keeps the relayer's
+  account sequence from colliding across instances.
+
+| Variable | Purpose |
+| --- | --- |
+| `RELAYER_MNEMONIC` | relayer key (server-only secret) |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis for durable limits (added by Vercel's Upstash integration; `UPSTASH_REDIS_REST_URL`/`_TOKEN` also work). Without them, limits are in memory. |
+| `RELAYER_DAILY_GAS` | daily gas budget, default 3,000,000,000 (3 GNOT) |
+| `RELAYER_FLOOR` | balance in ugnot below which the relayer stops paying, default 5,000,000 |
 
 ## Pages and API
 

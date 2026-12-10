@@ -2,6 +2,7 @@ import "server-only";
 import { GnoWallet } from "@gnolang/gno-js-client";
 import { TransactionEndpoint } from "@gnolang/tm2-js-client";
 import { getProvider } from "./chain";
+import { withRelayerLock } from "./guard";
 
 // The relayer signs and pays for MsgCall transactions on behalf of users who
 // have no wallet. Its mnemonic comes only from the server environment
@@ -38,7 +39,8 @@ export type RelayOutcome = RelayResult & { ok: boolean; log: string };
 
 /** Submits one MsgCall and waits for the block, reporting a refused
  *  transaction instead of throwing (for the "try to break it" demos). Calls
- *  run one at a time so the relayer's account sequence never collides. */
+ *  run one at a time, in this process and (through a Redis lock) across
+ *  server instances, so the relayer's account sequence never collides. */
 export function relayAttempt(pkgPath: string, fn: string, args: string[], gasWanted: number): Promise<RelayOutcome> {
   const run = async (): Promise<RelayOutcome> => {
     const w = await getWallet();
@@ -65,7 +67,8 @@ export function relayAttempt(pkgPath: string, fn: string, args: string[], gasWan
       data: raw ? Buffer.from(raw, "base64").toString("utf8") : "",
     };
   };
-  const next = queue.then(run, run);
+  const locked = () => withRelayerLock(run);
+  const next = queue.then(locked, locked);
   queue = next.catch(() => undefined);
   return next;
 }

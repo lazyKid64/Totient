@@ -4,8 +4,8 @@ import { CHAIN_ID, REALMS } from "@/lib/config";
 import { readGuestbook, readSession } from "@/lib/chain";
 import { actionMessage, fromHex } from "@/lib/encoding";
 import { realmReason } from "@/lib/errors";
-import { allow, clientIp } from "@/lib/ratelimit";
-import { relayCall } from "@/lib/relayer";
+import { admitRequest, admitSpend } from "@/lib/guard";
+import { relayCall, relayerInfo } from "@/lib/relayer";
 import { PUB_RE } from "@/lib/verify";
 import { cleanMessage, signAction } from "@/lib/guestbook";
 
@@ -25,15 +25,9 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const ip = clientIp(req.headers);
-  if (!allow(`guestbook:${ip}`, 6, 60_000) || !allow("guestbook:all", 300, 3600_000))
-    return fail(429, "too many entries, try again in a minute");
-  let b: Record<string, unknown>;
-  try {
-    b = await req.json();
-  } catch {
-    return fail(400, "body must be JSON");
-  }
+  const a = await admitRequest(req, "guestbook", 6);
+  if ("res" in a) return a.res;
+  const b = a.body;
   const message = cleanMessage(b.message);
   const { sessionPub, seq, sig } = b;
   if (!message) return fail(400, "message must be 1 to 140 bytes with no control characters");
@@ -50,6 +44,17 @@ export async function POST(req: Request) {
   } catch {
     return fail(502, "could not read the chain");
   }
+  const stop = await admitSpend({
+    route: "guestbook",
+    subject: sessionPub,
+    perSubject: 10,
+    subjectWindowSec: 3600,
+    globalPerHour: 300,
+    gas: SIGN_GAS,
+    balance: async () => (await relayerInfo()).balance,
+    onceKey: `act:${sessionPub}:${seq}`,
+  });
+  if (stop) return stop;
   try {
     const r = await relayCall(REALMS.guestbook, "Sign", [message, sessionPub, String(seq), sig], SIGN_GAS);
     return NextResponse.json({ ok: true, hash: r.hash, height: r.height, gasUsed: r.gasUsed });
