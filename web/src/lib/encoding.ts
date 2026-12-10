@@ -58,7 +58,9 @@ export function loginNonce(chainId: string, realm: string, sessionPub: Uint8Arra
 
 /** The bytes a session key signs for Authorize. callerRealm is "" for a direct call. */
 export function actionMessage(chainId: string, loginRealm: string, callerRealm: string, action: string, seq: number | bigint): Uint8Array {
-  return concat([field("totient/v1/action"), field(chainId), field(loginRealm), field(callerRealm), field(action), field(u64(seq))]);
+  // Each login realm version signs under its own tag.
+  const tag = loginRealm.endsWith("/v1") ? "totient/v1/action" : "totient/v2/action";
+  return concat([field(tag), field(chainId), field(loginRealm), field(callerRealm), field(action), field(u64(seq))]);
 }
 
 /** The on-chain identity of a Google account for one client ID (hex). */

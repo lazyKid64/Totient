@@ -34,7 +34,6 @@ func advance(d int64) {
 	testing.SetContext(ctx)
 }
 
-
 func mustPanic(t *testing.T, want string, f func()) {
 	t.Helper()
 	r := revive(f)

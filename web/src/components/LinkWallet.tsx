@@ -1,11 +1,16 @@
 "use client";
 
 // Optional: link a gno.land wallet (Adena) to this Google identity on chain.
-// The session key signs "totient:link:<wallet address>" and the wallet itself
-// sends LinkAddress, so a link needs both the wallet and a fresh sign-in.
+//
+// v2: the browser starts a fresh Google sign-in whose nonce names the wallet
+// address; on return the wallet itself sends totient/v2.LinkWallet with that
+// token. A stolen session key cannot link anything.
+// v1: the session key signs "totient:link:<wallet>" and the wallet sends
+// LinkAddress.
 import { useState } from "react";
-import { REALMS } from "@/lib/config";
-import { type Active, signAction } from "@/lib/session";
+import { googleAuthUrl } from "@/lib/oauth";
+import { REALMS, VERSION } from "@/lib/config";
+import { type Active, newPending, nonceFor, signAction } from "@/lib/session";
 
 type AdenaResponse = { status?: string; data?: { address?: string; hash?: string }; message?: string };
 type Adena = {
@@ -14,21 +19,53 @@ type Adena = {
   DoContract(tx: unknown): Promise<AdenaResponse>;
 };
 
+function getAdena(): Adena {
+  const adena = (window as unknown as { adena?: Adena }).adena;
+  if (!adena) throw new Error("Adena wallet not found in this browser.");
+  return adena;
+}
+
+async function walletAddress(adena: Adena): Promise<string> {
+  await adena.AddEstablish("Totient");
+  const acct = await adena.GetAccount();
+  const addr = acct?.data?.address;
+  if (!addr || !/^g1[0-9a-z]{38}$/.test(addr)) throw new Error("Adena did not return an address.");
+  return addr;
+}
+
+/** v2, after Google returns: the wallet sends LinkWallet with the token. */
+export async function finishLink(wallet: string, token: string, pub: string, exp: number): Promise<string> {
+  const adena = getAdena();
+  const addr = await walletAddress(adena);
+  if (addr !== wallet) throw new Error(`Adena is on ${addr}, but this sign-in was made for ${wallet}. Switch accounts and try again.`);
+  const res = await adena.DoContract({
+    messages: [
+      {
+        type: "/vm.m_call",
+        value: { caller: addr, send: "", pkg_path: REALMS.login, func: "LinkWallet", args: [token, pub, String(exp)] },
+      },
+    ],
+    gasFee: 60000,
+    gasWanted: 50000000,
+  });
+  if (res?.status !== "success") throw new Error(res?.message ?? "The wallet did not send the transaction.");
+  return `Linked ${addr.slice(0, 10)}…${addr.slice(-6)} to this Google identity for 90 days.`;
+}
+
 export default function LinkWallet({ session }: { session: Active }) {
   const [state, setState] = useState<{ kind: "idle" | "busy" | "ok" | "err"; text?: string }>({ kind: "idle" });
 
   const link = async () => {
-    const adena = (window as unknown as { adena?: Adena }).adena;
-    if (!adena) {
-      setState({ kind: "err", text: "Adena wallet not found in this browser." });
-      return;
-    }
     setState({ kind: "busy", text: "Waiting for Adena…" });
     try {
-      await adena.AddEstablish("Totient");
-      const acct = await adena.GetAccount();
-      const addr = acct?.data?.address;
-      if (!addr || !/^g1[0-9a-z]{38}$/.test(addr)) throw new Error("Adena did not return an address.");
+      const adena = getAdena();
+      const addr = await walletAddress(adena);
+      if (VERSION === "v2") {
+        setState({ kind: "busy", text: "Opening Google: sign in once more to approve this wallet…" });
+        const p = await newPending(addr);
+        window.location.assign(googleAuthUrl(`${window.location.origin}/app`, nonceFor(p), p.state));
+        return;
+      }
       const q = await fetch(`/api/session?pub=${session.pub}`).then((r) => r.json());
       if (!q?.ok || !q.session) throw new Error("Your session is not on chain any more. Sign in again.");
       const seq: number = q.session.nextSeq;
@@ -57,6 +94,7 @@ export default function LinkWallet({ session }: { session: Active }) {
       </h2>
       <p className="muted" style={{ fontSize: 14, margin: "0 0 14px" }}>
         Realms can then look up which Google identity owns a gno.land address. Your wallet sends the transaction and pays its gas.
+        {VERSION === "v2" && " You sign in with Google once more, for this wallet only, so a stolen session key can never link a wallet."}
       </p>
       <button className="btn" onClick={() => void link()} disabled={state.kind === "busy"}>
         Link with Adena

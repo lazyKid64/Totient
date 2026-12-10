@@ -6,7 +6,7 @@ import { ed25519 } from "@noble/curves/ed25519.js";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { GnoJSONRPCProvider, GnoWallet } from "@gnolang/gno-js-client";
 import { TransactionEndpoint } from "@gnolang/tm2-js-client";
-import { CLIENT_ID, REALMS } from "@/lib/config";
+import { CLIENT_ID, LINK_SUFFIX, REALMS, VERSION } from "@/lib/config";
 import { actionMessage, fromHex, identityOf, loginNonce, toHex, voteAction } from "@/lib/encoding";
 
 const WEB = process.env.E2E_WEB ?? "http://127.0.0.1:3100";
@@ -42,14 +42,14 @@ async function vote(body: Record<string, unknown>) {
   return { status: r.status, body: await r.json() };
 }
 
-function token(pub: string, exp: number, sub = "110169484474386276334") {
+function token(pub: string, exp: number, sub = "110169484474386276334", realm: string = REALMS.login) {
   return new SignJWT({
     iss: "https://accounts.google.com",
     aud: CLIENT_ID,
     sub,
     iat: now() - 10,
     exp: now() + 3000,
-    nonce: loginNonce(CHAIN, REALMS.login, fromHex(pub), exp),
+    nonce: loginNonce(CHAIN, realm, fromHex(pub), exp),
   })
     .setProtectedHeader({ alg: "RS256", kid: "e2e-k1", typ: "JWT" })
     .sign(priv);
@@ -134,21 +134,24 @@ describe("web relayer against a real node", () => {
     expect(twice.body.error).toMatch(/already voted/);
   }, 60_000);
 
-  it("links a wallet with a session signature", async () => {
+  it("links a wallet", async () => {
     const s = alice!;
     const addr = await wallet.getAddress();
-    const q = await (await fetch(`${WEB}/api/session?pub=${s.pub}`)).json();
-    const seq = q.session.nextSeq;
-    const sig = sign(s.sk, "", `totient:link:${addr}`, seq);
-    const r = await wallet.callMethod(
-      REALMS.login,
-      "LinkAddress",
-      [s.pub, String(seq), sig],
-      TransactionEndpoint.BROADCAST_TX_COMMIT,
-      undefined,
-      undefined,
-      fee,
-    );
+    let fn = "LinkAddress";
+    let args: string[];
+    if (VERSION === "v2") {
+      // v2: a fresh Google token whose nonce names the wallet, sent by the wallet.
+      const k = session();
+      const t = await token(k.pub, k.exp, "110169484474386276334", REALMS.login + LINK_SUFFIX + addr);
+      // A session signature alone (the v1 way) no longer links anything.
+      fn = "LinkWallet";
+      args = [t, k.pub, String(k.exp)];
+    } else {
+      const q = await (await fetch(`${WEB}/api/session?pub=${s.pub}`)).json();
+      const seq = q.session.nextSeq;
+      args = [s.pub, String(seq), sign(s.sk, "", `totient:link:${addr}`, seq)];
+    }
+    const r = await wallet.callMethod(REALMS.login, fn, args, TransactionEndpoint.BROADCAST_TX_COMMIT, undefined, undefined, fee);
     expect(r.deliver_tx.ResponseBase.Error).toBeFalsy();
     const p = await GnoJSONRPCProvider.create(RPC);
     const out = await p.evaluateExpression(REALMS.login, `IdentityOf("${addr}")`);
@@ -275,4 +278,25 @@ describe("web relayer against a real node", () => {
     expect((await fetch(`${WEB}/api/session?pub=xyz`)).status).toBe(400);
     expect((await login("x.y.z", "00", 1)).status).toBe(400);
   });
+
+  it.runIf(VERSION === "v2")(
+    "ends a session on chain with Logout",
+    async () => {
+      const s = session();
+      const t = await token(s.pub, s.exp, "104857600000000000099");
+      expect((await login(t, s.pub, s.exp)).status).toBe(200);
+      const seq = (await (await fetch(`${WEB}/api/session?pub=${s.pub}`)).json()).session.nextSeq;
+      const out = async (sig: string) =>
+        fetch(`${WEB}/api/logout`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-forwarded-for": `10.0.3.${Math.floor(Math.random() * 250)}` },
+          body: JSON.stringify({ sessionPub: s.pub, seq, sig }),
+        });
+      expect((await out(sign(s.sk, "", "totient:logouT", seq))).status).toBe(400);
+      const ok = await (await out(sign(s.sk, "", "totient:logout", seq))).json();
+      expect(ok).toMatchObject({ ok: true });
+      expect((await (await fetch(`${WEB}/api/session?pub=${s.pub}`)).json()).session).toBeFalsy();
+    },
+    60_000,
+  );
 });

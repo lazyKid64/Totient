@@ -2,20 +2,20 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { CHAIN_ID, REALMS, realmUrl } from "@/lib/config";
+import { CHAIN_ID, REALMS, realmUrl, VERSION } from "@/lib/config";
 import { googleAuthUrl, parseReturn, peek } from "@/lib/oauth";
 import BreakIt from "@/components/BreakIt";
-import LinkWallet from "@/components/LinkWallet";
+import LinkWallet, { finishLink } from "@/components/LinkWallet";
 import LoginChecks from "@/components/LoginChecks";
 import MyAccount from "@/components/MyAccount";
 import RelayerStrip from "@/components/RelayerStrip";
-import { type Active, keyKind, loadActive, newPending, nonceFor, saveActive, signOut, takePending } from "@/lib/session";
+import { type Active, keyKind, loadActive, logoutOnChain, newPending, nonceFor, saveActive, signOut, takePending } from "@/lib/session";
 
 type Phase =
   | { kind: "loading" }
   | { kind: "idle" }
   | { kind: "working"; step: number; claims?: Record<string, unknown> }
-  | { kind: "in"; session: Active; claims?: Record<string, unknown>; onChain?: boolean }
+  | { kind: "in"; session: Active; claims?: Record<string, unknown>; onChain?: boolean; notice?: string }
   | { kind: "error"; message: string };
 
 const STEPS = [
@@ -71,6 +71,17 @@ export default function SignIn() {
       return;
     }
     const claims = peek(idToken)?.payload;
+    if (pending.link) {
+      // A wallet-link sign-in: the wallet sends the token itself.
+      const a = loadActive();
+      try {
+        const notice = await finishLink(pending.link, idToken, pending.pub, pending.exp);
+        setPhase(a ? { kind: "in", session: a, onChain: true, notice } : { kind: "error", message: notice + " Sign in to continue." });
+      } catch (e) {
+        setPhase({ kind: "error", message: (e as Error).message });
+      }
+      return;
+    }
     setPhase({ kind: "working", step: 2, claims });
     const res = await fetch("/api/login", {
       method: "POST",
@@ -221,6 +232,22 @@ export default function SignIn() {
                 <Link className="btn primary" href="/poll">
                   Vote in the demo poll
                 </Link>
+                {VERSION === "v2" && (
+                  <button
+                    className="btn"
+                    onClick={() => {
+                      const s = phase.session;
+                      void logoutOnChain(s)
+                        .then(() => {
+                          signOut();
+                          setPhase({ kind: "idle" });
+                        })
+                        .catch((e: Error) => setPhase({ kind: "in", session: s, onChain: true, notice: e.message }));
+                    }}
+                  >
+                    Sign out on chain
+                  </button>
+                )}
                 <button
                   className="btn"
                   onClick={() => {
@@ -231,6 +258,11 @@ export default function SignIn() {
                   Forget this session
                 </button>
               </div>
+              {phase.notice && (
+                <p className="notice" role="status" style={{ marginTop: 16 }}>
+                  {phase.notice}
+                </p>
+              )}
               <LinkWallet session={phase.session} />
             </>
           )}

@@ -1,6 +1,6 @@
 import "server-only";
 import { GnoJSONRPCProvider } from "@gnolang/gno-js-client";
-import { REALMS, RPC_URL } from "./config";
+import { REALMS, RPC_URL, VERSION } from "./config";
 import { goString, parseEval } from "./evalparse";
 
 let provider: Promise<GnoJSONRPCProvider> | null = null;
@@ -113,6 +113,12 @@ export type GuestbookView = { count: number; entries: { id: string; message: str
 export async function readGuestbook(): Promise<GuestbookView> {
   const p = await getProvider();
   const count = Number(parseEval(await p.evaluateExpression(REALMS.guestbook, "Count()"))[0]?.value ?? 0);
+  if (VERSION === "v2") {
+    // guestbook/v2 lists entries as JSON, newest first.
+    const raw = String(parseEval(await p.evaluateExpression(REALMS.guestbook, "JSON(0, 100)"))[0]?.value ?? "[]");
+    const list = JSON.parse(raw) as { identity: string; message: string }[];
+    return { count, entries: list.map((e) => ({ id: e.identity.slice(0, 12), message: e.message })) };
+  }
   const md = await p.getRenderOutput(REALMS.guestbook, "");
   const entries = [];
   for (const line of md.split("\n")) {

@@ -9,13 +9,26 @@ export const RPC_URL = process.env.NEXT_PUBLIC_RPC_URL ?? "https://rpc.onyx.test
 export const GNOWEB_URL = process.env.NEXT_PUBLIC_GNOWEB_URL ?? "https://onyx.testnets.gno.land";
 
 const NS = "gno.land/r/nym-totient000/totient";
-export const REALMS = {
-  login: `${NS}/v1`,
-  keys: `${NS}/keys`,
-  poll: `${NS}/poll`,
-  lab: `${NS}/lab`,
-  guestbook: `${NS}/guestbook`,
+
+/** Which generation of realms the app uses. v2 (2-of-3 key registry, wallet
+ *  links bound to a fresh sign-in, logout, pruning, events) replaces v1 once
+ *  its keys have passed their public delay; v1 stays live on chain. */
+const DEFAULT_VERSION = "v1";
+export const VERSION: "v1" | "v2" = (process.env.NEXT_PUBLIC_TOTIENT_VERSION ?? DEFAULT_VERSION) === "v2" ? "v2" : "v1";
+
+const BY_VERSION = {
+  v1: { login: `${NS}/v1`, keys: `${NS}/keys`, poll: `${NS}/poll`, guestbook: `${NS}/guestbook` },
+  v2: { login: `${NS}/v2`, keys: `${NS}/keys/v2`, poll: `${NS}/poll/v2`, guestbook: `${NS}/guestbook/v2` },
 } as const;
+
+export const REALMS = {
+  ...BY_VERSION[VERSION],
+  // The Attack Lab is stateless demo code and stays on its first version.
+  lab: `${NS}/lab`,
+} as const;
+
+/** Marks the realm field of a v2 wallet-link nonce (totient/v2 LinkSuffix). */
+export const LINK_SUFFIX = "#link:";
 
 /** gnoweb page of a realm, e.g. realmUrl(REALMS.poll). */
 export function realmUrl(path: string): string {
