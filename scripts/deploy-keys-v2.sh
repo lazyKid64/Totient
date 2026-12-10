@@ -67,9 +67,16 @@ tx() {
 	exit 1
 }
 
+# status prints live, inert or absent. A busy RPC node can time out, so it
+# asks again (up to 6 times) rather than mistaking no answer for "not live".
 status() {
-	gnokey query vm/qpkgmeta_json -data "$1" -remote "$REMOTE" 2>/dev/null |
-		sed -n 's/.*"status":"\([a-z]*\)".*/\1/p'
+	local s
+	for _ in 1 2 3 4 5 6; do
+		s="$(gnokey query vm/qpkgmeta_json -data "$1" -remote "$REMOTE" 2>/dev/null |
+			sed -n 's/.*"status":"\([a-z]*\)".*/\1/p')"
+		[ -n "$s" ] && { echo "$s"; return; }
+		sleep 5
+	done
 }
 
 [ "${CHECK_DEPS:-1}" = 0 ] || for dep in gno.land/p/nt/avl/v0 gno.land/p/nt/markdown/sanitize/v0 "gno.land/p/$NS/rs256"; do
