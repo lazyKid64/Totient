@@ -1,0 +1,119 @@
+package jwt
+
+// Differential fuzz tests for Totient's JWT parsing primitives, run in plain
+// Go against Go's own encoding/json and encoding/base64. run.sh copies the
+// parser's .gno files here as .go files, so the code under test is
+// byte-for-byte the code deployed on chain.
+
+import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json"
+	"math"
+	"testing"
+	"unicode/utf8"
+)
+
+var errNewline = base64.CorruptInputError(-1)
+
+func FuzzDecodeSegment(f *testing.F) {
+	for _, s := range []string{"", "eyJhbGciOiJSUzI1NiJ9", "AQAB", "AQA", "AQ", "A", "A=", "_-_-", "AB==", "AR"} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, s string) {
+		got, err := decodeSegment(s)
+		want, werr := base64.RawURLEncoding.Strict().DecodeString(s)
+		// The chain must accept exactly the canonical unpadded base64url
+		// strings that Go's strict decoder accepts, with the same bytes. (Go
+		// skips CR and LF even in strict mode; the chain refuses them.)
+		if werr == nil && bytes.ContainsAny([]byte(s), "\r\n") {
+			werr = errNewline
+		}
+		if (err == nil) != (werr == nil) {
+			t.Fatalf("decodeSegment(%q): err=%v, Go strict err=%v", s, err, werr)
+		}
+		if err == nil && !bytes.Equal(got, want) {
+			t.Fatalf("decodeSegment(%q) = %x, want %x", s, got, want)
+		}
+		if err == nil && encodeSegment(got) != s {
+			t.Fatalf("encodeSegment does not round-trip %q", s)
+		}
+	})
+}
+
+func FuzzParseObject(f *testing.F) {
+	for _, s := range []string{
+		`{}`, `{"a":1}`, `{"alg":"RS256","kid":"k","typ":"JWT"}`, `{"a":"é😀"}`,
+		`{"a":1,"a":2}`, `{"a":{"b":{"c":{"d":{}}}}}`, `{"a":[1,2,{"b":null}]}`, `{"a":-0}`, `{"a":1e3}`,
+		`{"a":"\ud800"}`, `{"a":9223372036854775808}`, `{"a":true,"b":false,"c":null}`, ` {"a":1} `, `{"a":1}x`,
+	} {
+		f.Add([]byte(s))
+	}
+	f.Fuzz(func(t *testing.T, b []byte) {
+		got, err := parseObject(b)
+		if err != nil {
+			return // refusing is always safe; the property below is about acceptance
+		}
+		// Anything the chain accepts must be valid JSON to Go as well, with
+		// valid UTF-8, one object, and the same scalar values.
+		if !utf8.Valid(b) {
+			t.Fatalf("accepted invalid UTF-8: %q", b)
+		}
+		var std map[string]any
+		dec := json.NewDecoder(bytes.NewReader(b))
+		dec.UseNumber()
+		if err := dec.Decode(&std); err != nil {
+			t.Fatalf("accepted what Go rejects (%v): %q", err, b)
+		}
+		if dec.More() {
+			t.Fatalf("accepted trailing data: %q", b)
+		}
+		if len(std) != len(got) {
+			t.Fatalf("member count %d, Go %d: %q", len(got), len(std), b)
+		}
+		for k, v := range got {
+			sv, ok := std[k]
+			if !ok {
+				t.Fatalf("key %q not seen by Go: %q", k, b)
+			}
+			switch v.Kind {
+			case KindString:
+				if s, ok := sv.(string); !ok || s != v.Str {
+					t.Fatalf("string %q: %q vs Go %#v", k, v.Str, sv)
+				}
+			case KindInt:
+				n, ok := sv.(json.Number)
+				i, err := n.Int64()
+				if !ok || err != nil || i != v.Int {
+					t.Fatalf("int %q: %d vs Go %#v", k, v.Int, sv)
+				}
+			case KindNumber:
+				n, ok := sv.(json.Number)
+				if !ok {
+					t.Fatalf("number %q vs Go %#v", k, sv)
+				}
+				if _, err := n.Int64(); err == nil {
+					if fl, _ := n.Float64(); fl == math.Trunc(fl) && !bytes.ContainsAny([]byte(n), ".eE") {
+						t.Fatalf("integer %q classed as non-int: %s", k, n)
+					}
+				}
+			case KindBool:
+				if bv, ok := sv.(bool); !ok || bv != v.Bool {
+					t.Fatalf("bool %q vs Go %#v", k, sv)
+				}
+			case KindNull:
+				if sv != nil {
+					t.Fatalf("null %q vs Go %#v", k, sv)
+				}
+			case KindObject:
+				if _, ok := sv.(map[string]any); !ok {
+					t.Fatalf("object %q vs Go %#v", k, sv)
+				}
+			case KindArray:
+				if _, ok := sv.([]any); !ok {
+					t.Fatalf("array %q vs Go %#v", k, sv)
+				}
+			}
+		}
+	})
+}

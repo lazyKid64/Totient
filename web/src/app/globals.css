@@ -337,3 +337,11 @@ a:focus-visible {
   color: var(--soft);
   margin: 0;
 }
+.kv.limits {
+  gap: 14px 24px;
+}
+.kv.limits dd {
+  font-family: inherit;
+  color: var(--soft);
+  line-height: 1.55;
+}

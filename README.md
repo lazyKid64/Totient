@@ -5,6 +5,17 @@
 - **Try it:** the web app in [`web/`](web/) (sign in, vote, run the Attack Lab).
 - **Build on it:** [docs/INTEGRATE.md](docs/INTEGRATE.md) and the 60-line example realm [`guestbook`](gno/r/nym-totient000/totient/guestbook/guestbook.gno).
 - **Deploy it:** [docs/DEPLOY.md](docs/DEPLOY.md).
+- **Security:** [SECURITY.md](SECURITY.md) lists every review finding and its fix.
+
+## v2: the hardened realms
+
+A security review (see [SECURITY.md](SECURITY.md)) led to a second generation of realms. Deployed Gno code can't be edited, so they ship at new paths, and v1 stays live:
+
+- **`keys/v2`:** 2 of 3 attesters on fresh keys. Changes to the attesters or admin wait 48 h in public, and the admin hand-over is two-step. Approvals count only current attesters, revocation is permanent, keys that already served can be renewed, and any attester can pause the registry in an emergency.
+- **`totient/v2`:** linking a wallet needs a fresh Google sign-in whose nonce names that wallet, so a stolen session key can't take over an account. Links expire after 90 days and can be undone. It adds `Logout`, pruning of expired sessions and nonces, `nbf`/`iat` checks, and a chain event for every change. Identities are the same as in v1.
+- **`poll/v2`, `guestbook/v2`:** markdown-safe pages (`p/nt/markdown/sanitize`), refusal of disguising characters, events, paging.
+
+The web app switches between generations with `NEXT_PUBLIC_TOTIENT_VERSION`; it moves to v2 once the v2 registry's keys pass their 24-hour public delay. To deploy v2, run `scripts/deploy-keys-v2.sh`, then `scripts/deploy-v2.sh`.
 
 ## Live on onyx-1
 
@@ -53,6 +64,9 @@ The token proves the Google account. The nonce ties that proof to one session ke
 | Demo poll | `gno.land/r/nym-totient000/totient/poll` | One vote per Google account, signed by the session key |
 | Attack Lab | `gno.land/r/nym-totient000/totient/lab` | 15 forged or malformed tokens plus an honest control, each run through the login realm's own `Verify`; results are recorded on chain |
 | Example importer | `gno.land/r/nym-totient000/totient/guestbook` | The integration guide's example: session-key and linked-wallet paths |
+| Key registry v2 | `gno.land/r/nym-totient000/totient/keys/v2` | 2 of 3, current-set counting, permanent revocation, renewal, pause, 48 h governance delay, events |
+| Login realm v2 | `gno.land/r/nym-totient000/totient/v2` | `Login`, `Authorize`, `Logout`, `LinkWallet`, `Unlink`, `Prune`, `IdentityOf`, `AddressOf`, `LinkOf`, `SessionOf`, `VerifyWithModulus` |
+| Poll and guestbook v2 | `…/poll/v2`, `…/guestbook/v2` | The v1 apps on `totient/v2`, with sanitized pages and events |
 | Gas probe | `gno.land/r/nym-totient000/totient/probe` | One RSA-2048 verify per call, to measure gas on onyx-1 |
 | Web app | `web/` | Next.js: landing, Google sign-in (openid scope only), poll, wallet link, Attack Lab, Trust and Gas pages, relayer API. See [web/README.md](web/README.md) |
 
@@ -94,17 +108,18 @@ Because rule 9 compares the whole block instead of parsing it, the Bleichenbache
 | Front-runner | Copy a pending `Login` transaction | They can only open the session for the victim's key, which they do not hold |
 | Relayer | Change a vote or spend a signature elsewhere | The session key signs the action, the calling realm and the sequence (rule 18). A relayer can refuse to send, but cannot alter |
 | Cross-context replay | Reuse a token or signature on another chain, another login realm or another importing realm | The chain, the realm and the calling realm are all inside the signed bytes (rules 14 and 18) |
-| Key registry abuse | Register a fake "Google" key | Threshold of attesters, 24 h public delay with veto, revocation and 30-day expiry (rules 19-20) |
+| Key registry abuse | Register a fake "Google" key | Threshold of attesters, 24 h public delay with veto, revocation and 30-day expiry (rules 19-20). v2: 2 of 3 fresh keys, 48 h notice for attester or admin changes, emergency pause |
+| Session-key thief | Use a session key taken from the browser (for example by XSS) | It expires within an hour, and the key is non-extractable in the browser. In v2 a session can't link a wallet: that needs a fresh Google sign-in made for that wallet |
 | Lab misuse | Use an Attack Lab token to log in | The lab's key is never registered, so its tokens fail rule 5 at `Login` |
 
 ### Trust model
 
-The chain cannot fetch Google's key set (JWKS) by itself, so attesters post the keys. That is the one trusted step. Everything after it is checked on chain by code anyone can read. On this testnet deployment the attester set is the deployer alone; the planned set is 2 of 3. The `/trust` page in the web app shows the registry's live state from `keys.JSON()`.
+The chain cannot fetch Google's key set (JWKS) by itself, so attesters post the keys. That is the one trusted step. Everything after it is checked on chain by code anyone can read. The v1 registry's attester set is the deployer alone; `keys/v2` starts at 2 of 3 fresh keys, and the exposed hackathon deployer key is refused in every role. The `/trust` page in the web app shows the registry's live state from `keys.JSON()`, along with the known limits and roadmap.
 
 ### Honest limits
 
 - An identity is something realms check. It is not a chain account. Users without a wallet go through a relayer for gas.
-- The Google `sub` is inside the token, and the token is public in the login transaction, so identities are linkable to `sub`. The app asks for the `openid` scope only, so no email, name or photo is ever in the token.
+- The Google `sub` is inside the token, and the token is public in the login transaction. Google uses the same `sub` for every app, so identities are pseudonymous, not anonymous. The app asks for the `openid` scope only, so no email, name or photo is ever in the token. Hiding `sub` needs a zero-knowledge proof of the token (as zkLogin and Keyless do), which is on the roadmap.
 - If enough attesters collude, they can register a forged key. The quorum, the public delay, vetoes and expiry limit the damage.
 - One identity per Google account is not proof of personhood.
 
@@ -120,6 +135,16 @@ Measured on a gno v1.8.1-rc.1 node, the version onyx-1 runs, by `tools/run_flow_
 | `lab.TryAttack` (one attack, recorded) | 19.7M to 22.6M |
 | `keys.ProposeKey` | 10,640,817 |
 
+v1 and v2 side by side, measured by the end-to-end test (`E2E_GAS=<file> E2E_VERSION=v2 scripts/web-e2e.sh`) on a local node of the same gno version:
+
+| Transaction | v1 | v2 |
+| --- | --- | --- |
+| Login | 22,377,847 | 24,308,233 (adds events, expiry index and pruning) |
+| Vote | 10,016,598 | 10,292,887 |
+| Guestbook Sign | 9,077,500 | 10,232,292 |
+| Link a wallet | 8,278,212 (`LinkAddress`, session signature) | 25,364,988 (`LinkWallet`, a full RS256 check) |
+| Logout | none | 9,527,705 |
+
 On onyx-1 itself (2026-12-09), the gas probe verified a real RS256 signature for **5,105,715 gas**, about 0.17% of a 3-billion-gas block, within 31 gas of the local estimate:
 
 | Step on onyx-1 | Gas used | Local estimate |
@@ -127,6 +152,17 @@ On onyx-1 itself (2026-12-09), the gas probe verified a real RS256 signature for
 | addpkg `p/nym-totient000/rs256` (block 1733620) | 11,854,675 | 9,259,700 |
 | `ProbeRS256`: verify a real RS256 signature | 5,105,715 | 5,105,746 |
 | `ProbeTampered`: one byte changed, rejected | 4,409,820 | 4,409,882 |
+
+## How it compares
+
+| Approach | What proves the user | On-chain trust | Privacy | Needs |
+| --- | --- | --- | --- | --- |
+| **Totient** | Google's RS256 signature on an ID token, checked in a Gno realm | 2 of 3 attesters post Google's keys, with a 24 h public delay | Pseudonymous (`sub` is public) | A Google account; no wallet |
+| ZK OAuth (Sui zkLogin, Aptos Keyless) | A zero-knowledge proof about the ID token | Validators or governance publish the provider's keys | `sub` hidden behind a salt | A prover service and a circuit |
+| Email DKIM proofs | A mail server's DKIM RSA signature on an email | DNS-published DKIM keys, posted on chain | The email domain or address is revealed | An email sent from the account |
+| Passkeys (WebAuthn) | A device's P-256 signature | None beyond the chain | No link to a real-world account | A passkey per device; no recovery through Google |
+
+Google's sign-in keys rotate about weekly and are published only over HTTPS, not in DNS, so some party has to attest them on chain. Totient makes that step a public, delayed, vetoable 2-of-3 process, and checks everything else on chain.
 
 ## Try it locally with your own Google account
 
@@ -138,7 +174,13 @@ You need a `gno` CLI built from gno v1.8.1-rc.1 (see [docs/DEPLOY.md](docs/DEPLO
 
 ```bash
 # Gno unit tests: every package and realm (gnowork.toml resolves the chain paths)
-for d in gno/p/nym-totient000/* gno/r/nym-totient000/totient/*; do (cd "$d" && gno test .); done
+for d in gno/p/nym-totient000/* gno/r/nym-totient000/totient/* gno/r/nym-totient000/totient/*/v2; do (cd "$d" && gno test .); done
+
+# Differential fuzzing of the deployed JWT parsers against Go's own decoders
+FUZZTIME=5m tools/fuzz/run.sh
+
+# Is every Google key registered and current in keys/v2? (exits 1 if not)
+cd web && node scripts/keeper.mjs; cd ..
 
 # Full flow on a real in-memory gno.land node: deploy all, login, replay refused,
 # vote, reused signature refused, Attack Lab, guestbook (needs a gno checkout)
@@ -148,10 +190,11 @@ python3 tools/run_flow_integration.py ~/src/gno
 cd web && npm ci && npm run check
 
 # Web end to end: gnodev + the built app + the relayer, against a local test key
-./scripts/web-e2e.sh
+./scripts/web-e2e.sh                 # v1 realms
+E2E_VERSION=v2 ./scripts/web-e2e.sh  # v2 realms
 ```
 
-Fixtures are generated, never hand-edited: `tools/gen_rs256_tests.py` (Wycheproof and own-key forgeries), `tools/gen_jwt_tests.py`, `tools/gen_v1_tests.py` (login, poll and guestbook), `tools/gen_lab.py` (Attack Lab) and `tools/gen_web_vectors.py` (cross-checks the TypeScript encoders against the Gno ones).
+Fixtures are generated, never hand-edited: `tools/gen_rs256_tests.py` (Wycheproof and own-key forgeries), `tools/gen_jwt_tests.py`, `tools/gen_v1_tests.py` and `tools/gen_v2_tests.py` (login, poll and guestbook), `tools/gen_lab.py` (Attack Lab) and `tools/gen_web_vectors.py` (cross-checks the TypeScript encoders against the Gno ones).
 
 ## Repository layout
 

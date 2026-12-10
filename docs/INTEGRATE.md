@@ -97,7 +97,21 @@ A new link replaces the old one on both sides, so one Google account maps to at 
 - It proves "one Google account". It does not prove one human, since a person can own several Google accounts. Use it for sign-in, one-per-account limits and reputation, not for sybil-proof voting with money at stake.
 - Trust comes from the key registry (`totient/keys`). Google's keys are added after a public 24-hour delay, can be vetoed by attesters, and expire. Read the [trust page](https://github.com/lazyKid64/Totient#trust-model) for the full model.
 
-## 6. Test your realm
+## 6. Using v2
+
+`r/nym-totient000/totient/v2` keeps the same identities and the same `Authorize` shape. What changes for an importer:
+
+- **Import path:** `gno.land/r/nym-totient000/totient/v2`. It trusts `totient/keys/v2` (2 of 3 attesters, 48-hour governance delay, emergency pause).
+- **Action tag:** sign `field("totient/v2/action") | …`, otherwise the same bytes as above. `v2.ActionMessage(...)` returns them.
+- **Linking a wallet:** `LinkWallet(token, sessionPubHex, sessionExpiry)` must be sent by the wallet itself, with a fresh Google token whose nonce was made for the realm string `gno.land/r/nym-totient000/totient/v2#link:<wallet>`. A session key alone can no longer link a wallet. It also starts a session for that key. Links last 90 days; the wallet calls `Unlink` to remove its link, and `LinkOf(identity)` reads it.
+- **Expiry-aware reads:** `IdentityOf(wallet)` and `AddressOf(identity)` return empty once a link expires. `SessionOf(pub)` returns a session's identity, expiry and next sequence number.
+- **Ending a session:** `Logout(sessionPubHex, seq, sigHex)`, signed like any action with the action string `totient:logout`, ends a session before it expires.
+- **Testing:** `VerifyWithModulus(token, modulus, chainID, loginRealm, sessionPub, sessionExpiry, now)` runs every login rule against a modulus you supply and returns why a token fails. It changes nothing and is not an authentication API.
+- **Events:** every change emits a chain event (`Login`, `Authorize`, `Logout`, `WalletLinked`, `WalletUnlinked`), so indexers need no polling.
+
+`guestbook/v2` is the reference importer. `tools/gen_v2_tests.py` makes its fixtures.
+
+## 7. Test your realm
 
 Copy the guestbook test. It registers a test RSA key in `keys`, logs in with tokens signed by that key, and signs actions for your realm. `tools/gen_v1_tests.py` shows how to make the fixtures (real RS256 tokens and ed25519 signatures). Set the test time with `testing.SetContext` and remember that `gno test` runs on chain ID `dev`, so fixtures must be signed for `dev`.
 

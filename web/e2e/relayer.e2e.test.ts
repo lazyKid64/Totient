@@ -1,6 +1,7 @@
 // End-to-end: the real web server and relayer against a real gno.land node
 // (gnodev). Run with scripts/web-e2e.sh, which starts both and sets the env.
 import { beforeAll, describe, expect, it } from "vitest";
+import { appendFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
@@ -23,6 +24,10 @@ let alice: { sk: Uint8Array; pub: string; exp: number } | null = null;
 let aliceToken = "";
 const fee = { gas_wanted: BigInt(50_000_000), gas_fee: "100000ugnot" };
 const now = () => Math.floor(Date.now() / 1000);
+// E2E_GAS=<file> appends the gas each relayed call used (for the README's table).
+const gas = (what: string, used: unknown) => {
+  if (process.env.E2E_GAS) appendFileSync(process.env.E2E_GAS, `${VERSION} ${what}: ${used}\n`);
+};
 
 function session() {
   const sk = ed25519.utils.randomSecretKey();
@@ -97,6 +102,7 @@ describe("web relayer against a real node", () => {
     const r = await login(t, s.pub, s.exp);
     expect(r.body).toMatchObject({ ok: true });
     expect(r.body.identity).toBe(identityOf("https://accounts.google.com", CLIENT_ID, "110169484474386276334"));
+    gas("Login", r.body.gasUsed);
     expect(r.body.gasUsed).toBeGreaterThan(1_000_000);
     expect(r.body.gasUsed).toBeLessThan(30_000_000);
 
@@ -124,6 +130,7 @@ describe("web relayer against a real node", () => {
 
     const ok = await vote({ pollId: 1, option: 0, sessionPub: s.pub, seq: 0, sig: sign(s.sk, REALMS.poll, voteAction(1, 0), 0) });
     expect(ok.body).toMatchObject({ ok: true });
+    gas("Vote", ok.body.gasUsed);
     expect(ok.body.gasUsed).toBeLessThan(20_000_000);
     const after = (await (await fetch(`${WEB}/api/polls`)).json()).polls[0];
     expect(after.counts).toEqual([1, 0]);
@@ -152,6 +159,7 @@ describe("web relayer against a real node", () => {
       args = [s.pub, String(seq), sign(s.sk, "", `totient:link:${addr}`, seq)];
     }
     const r = await wallet.callMethod(REALMS.login, fn, args, TransactionEndpoint.BROADCAST_TX_COMMIT, undefined, undefined, fee);
+    gas(fn, r.deliver_tx.GasUsed);
     expect(r.deliver_tx.ResponseBase.Error).toBeFalsy();
     const p = await GnoJSONRPCProvider.create(RPC);
     const out = await p.evaluateExpression(REALMS.login, `IdentityOf("${addr}")`);
@@ -170,6 +178,7 @@ describe("web relayer against a real node", () => {
       await post({ message: " hello | <gno> ", sessionPub: s.pub, seq, sig: sign(s.sk, REALMS.guestbook, "guestbook:hello | <gno>", seq) })
     ).json();
     expect(r).toMatchObject({ ok: true });
+    gas("Guestbook Sign", r.gasUsed);
     expect(r.gasUsed).toBeLessThan(20_000_000);
     const gb = await (await fetch(`${WEB}/api/guestbook`)).json();
     expect(gb).toMatchObject({ ok: true, count: 1, entries: [{ message: "hello | <gno>" }] });
@@ -294,6 +303,7 @@ describe("web relayer against a real node", () => {
         });
       expect((await out(sign(s.sk, "", "totient:logouT", seq))).status).toBe(400);
       const ok = await (await out(sign(s.sk, "", "totient:logout", seq))).json();
+      gas("Logout", ok.gasUsed);
       expect(ok).toMatchObject({ ok: true });
       expect((await (await fetch(`${WEB}/api/session?pub=${s.pub}`)).json()).session).toBeFalsy();
     },

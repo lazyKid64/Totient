@@ -38,6 +38,17 @@ Deploys the login realm `r/nym-totient000/totient/v1`, the demo poll, the Attack
 
 Both scripts upload only the package sources (test files stay local), skip whatever is already live, and retry a transaction if the node briefly reports a stale account sequence. gnokey asks for your key's password once per transaction. Both were run end to end against a local gnodev node with a test key before use.
 
+## 5. Deploy v2
+
+Create four new keys on your own machine with `gnokey add` (an admin and three attesters) and fund two attesters. The exposed hackathon deployer address is refused in every role. Then:
+
+```bash
+ADMIN=g1... ATTESTERS=g1a,g1b,g1c ATT_KEYS="attester1 attester2" ./scripts/deploy-keys-v2.sh deployer
+./scripts/deploy-v2.sh deployer
+```
+
+The first deploys `totient/keys/v2` with your addresses and has two attesters approve every current Google key, which starts each key's 24-hour public delay. The second deploys `totient/v2`, `poll/v2` and `guestbook/v2` and opens the first v2 poll. After the delay, set `NEXT_PUBLIC_TOTIENT_VERSION=v2` for the web app. `node web/scripts/keeper.mjs` (also run every 6 hours by GitHub Actions) reports when a key needs proposing or renewing.
+
 ## The Day-1 probe
 
 `./scripts/day1-probe.sh deployer` deploys `rs256` and a probe realm, then calls `ProbeRS256` (must return `ok`) and `ProbeTampered` (must return `rejected: …`). It ran on onyx-1 on 2026-12-09: 5,105,715 gas for a real RS256 verification.
