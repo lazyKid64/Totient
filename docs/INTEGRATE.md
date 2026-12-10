@@ -1,6 +1,6 @@
 # Integrate Totient into your realm
 
-Totient tells your realm **which Google account** is acting, checked on chain. Your realm never sees an ID token, an email or a name. It gets one opaque string per Google account (the *identity*) and can trust it, because the login realm verified the RS256 signature, the nonce, the audience, the expiry and every other rule before it handed that identity out.
+Totient tells your realm **which Google account** is acting, checked on chain. Your realm never sees an ID token, an email or a name. It gets one stable string per Google account (the *identity*) and can trust it, because the login realm verified the RS256 signature, the nonce, the audience, the expiry and every other rule before it handed that identity out.
 
 There are two ways to ask. Use one or both.
 

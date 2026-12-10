@@ -1,13 +1,17 @@
-// The browser's session key. It lives in sessionStorage (this tab only) and
-// never leaves the browser: only its public half goes to Google (inside the
-// nonce) and to the chain.
+// The browser's session key. It is a non-extractable WebCrypto Ed25519 key
+// kept in IndexedDB: page script can ask the browser to sign with it, but no
+// script can read it out, so even injected code cannot copy it elsewhere.
+// Only its public half leaves the browser (inside Google's nonce, and to the
+// chain). Browsers without WebCrypto Ed25519 fall back to a key held in this
+// tab's sessionStorage.
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { CHAIN_ID, REALMS, SESSION_SECONDS } from "./config";
 import { actionMessage, b64url, fromHex, loginNonce, toHex } from "./encoding";
 
-export type Pending = { sk: string; pub: string; exp: number; state: string };
+export type Pending = { sk?: string; pub: string; exp: number; state: string };
 export type Active = {
-  sk: string;
+  /** Only for the sessionStorage fallback; absent for WebCrypto keys. */
+  sk?: string;
   pub: string;
   exp: number;
   identity: string;
@@ -47,16 +51,80 @@ function read<T>(k: string): T | null {
   }
 }
 
-export function newPending(): Pending {
-  const sk = ed25519.utils.randomSecretKey();
-  const p: Pending = {
-    sk: toHex(sk),
-    pub: toHex(ed25519.getPublicKey(sk)),
-    exp: now() + SESSION_SECONDS,
-    state: b64url(crypto.getRandomValues(new Uint8Array(16))),
-  };
+// IndexedDB store of non-extractable keys: pub (hex) -> { key, exp }.
+const DB = "totient-keys";
+const STORE = "keys";
+
+function idb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+
+async function store<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
+  const db = await idb();
+  try {
+    return await new Promise<T | undefined>((resolve, reject) => {
+      const tx = db.transaction(STORE, mode);
+      const req = f(tx.objectStore(STORE));
+      tx.oncomplete = () => resolve(req ? req.result : undefined);
+      tx.onerror = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+type Stored = { key: CryptoKey; exp: number };
+
+/** Drops keys whose sessions have ended. */
+async function pruneKeys() {
+  const t = now();
+  await store("readwrite", (s) => {
+    const c = s.openCursor();
+    c.onsuccess = () => {
+      const cur = c.result;
+      if (!cur) return;
+      if ((cur.value as Stored).exp <= t) cur.delete();
+      cur.continue();
+    };
+  });
+}
+
+/** A non-extractable Ed25519 key pair, or null if the browser lacks one. */
+async function webCryptoKey(): Promise<CryptoKeyPair | null> {
+  try {
+    const k = (await crypto.subtle.generateKey({ name: "Ed25519" }, false, ["sign", "verify"])) as CryptoKeyPair;
+    return k.privateKey.extractable ? null : k;
+  } catch {
+    return null;
+  }
+}
+
+export async function newPending(): Promise<Pending> {
+  const exp = now() + SESSION_SECONDS;
+  const state = b64url(crypto.getRandomValues(new Uint8Array(16)));
+  let p: Pending;
+  const kp = await webCryptoKey();
+  if (kp) {
+    const pub = toHex(new Uint8Array(await crypto.subtle.exportKey("raw", kp.publicKey)));
+    await pruneKeys().catch(() => undefined);
+    await store("readwrite", (s) => s.put({ key: kp.privateKey, exp } satisfies Stored, pub));
+    p = { pub, exp, state };
+  } else {
+    const sk = ed25519.utils.randomSecretKey();
+    p = { sk: toHex(sk), pub: toHex(ed25519.getPublicKey(sk)), exp, state };
+  }
   sessionStorage.setItem(PENDING, JSON.stringify(p));
   return p;
+}
+
+/** How this session's key is held, for display. */
+export function keyKind(a: { sk?: string }): string {
+  return a.sk ? "in this tab (browser lacks WebCrypto Ed25519)" : "non-extractable WebCrypto key";
 }
 
 export function takePending(): Pending | null {
@@ -81,12 +149,18 @@ export function loadActive(): Active | null {
 }
 
 export function signOut() {
+  const a = read<Active>(ACTIVE);
+  if (a && !a.sk) void store("readwrite", (s) => s.delete(a.pub)).catch(() => undefined);
   sessionStorage.removeItem(ACTIVE);
   for (const fn of ["Vote", "Sign"]) sessionStorage.removeItem(`${LAST}.${fn}`);
   sessionStorage.removeItem(PENDING);
 }
 
 /** Signs an action for Authorize, as called from callerRealm ("" = direct). */
-export function signAction(a: Active, callerRealm: string, action: string, seq: number): string {
-  return toHex(ed25519.sign(actionMessage(CHAIN_ID, REALMS.login, callerRealm, action, seq), fromHex(a.sk)));
+export async function signAction(a: Active, callerRealm: string, action: string, seq: number): Promise<string> {
+  const msg = actionMessage(CHAIN_ID, REALMS.login, callerRealm, action, seq);
+  if (a.sk) return toHex(ed25519.sign(msg, fromHex(a.sk)));
+  const stored = await store<Stored>("readonly", (s) => s.get(a.pub) as IDBRequest<Stored>);
+  if (!stored) throw new Error("This session's key is gone from this browser. Please sign in again.");
+  return toHex(new Uint8Array(await crypto.subtle.sign("Ed25519", stored.key, msg as BufferSource)));
 }

@@ -32,7 +32,7 @@ export default function LinkWallet({ session }: { session: Active }) {
       const q = await fetch(`/api/session?pub=${session.pub}`).then((r) => r.json());
       if (!q?.ok || !q.session) throw new Error("Your session is not on chain any more. Sign in again.");
       const seq: number = q.session.nextSeq;
-      const sig = signAction(session, "", `totient:link:${addr}`, seq);
+      const sig = await signAction(session, "", `totient:link:${addr}`, seq);
       const res = await adena.DoContract({
         messages: [
           {

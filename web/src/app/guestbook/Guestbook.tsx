@@ -75,7 +75,7 @@ export default function Guestbook() {
       if (!q?.ok || !q.session) throw new Error("Your session is not on chain any more. Sign in again.");
       const seq: number = q.session.nextSeq;
       const action = guestAction(message);
-      const sig = signAction(s, REALMS.guestbook, action, seq);
+      const sig = await signAction(s, REALMS.guestbook, action, seq);
       setTrace({ action, seq, sig });
       const r = await fetch("/api/guestbook", {
         method: "POST",

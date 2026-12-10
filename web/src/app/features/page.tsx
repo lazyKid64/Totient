@@ -69,9 +69,9 @@ const FEATURES: Feature[] = [
     see: [{ label: "See who pays", href: "/poll" }],
   },
   {
-    title: "Private by default",
+    title: "No personal data on chain",
     what: "Totient asks Google for the openid scope only, so the token has no email, name or photo.",
-    how: "Your identity on chain is a hash of the issuer, the client ID and Google's account number.",
+    how: "Google's account number (sub) is public in the login transaction, so identities are pseudonymous, not anonymous. Hiding it needs a zero-knowledge proof, which is on the roadmap.",
     see: [{ label: "Decode your token", href: "/app" }],
   },
   {

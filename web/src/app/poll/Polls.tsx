@@ -59,7 +59,7 @@ export default function Polls() {
       if (!q?.ok || !q.session) throw new Error("Your session is not on chain any more. Sign in again.");
       const seq: number = q.session.nextSeq;
       const action = voteAction(p.id, option);
-      const sig = signAction(s, REALMS.poll, action, seq);
+      const sig = await signAction(s, REALMS.poll, action, seq);
       setTrace({ pollId: p.id, action, seq, sig });
       const r = await fetch("/api/vote", {
         method: "POST",

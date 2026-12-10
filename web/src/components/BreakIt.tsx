@@ -55,7 +55,7 @@ export default function BreakIt({ session }: { session: Active }) {
       return;
     }
     const seq: number = q.session.nextSeq;
-    const sig = signAction(session, REALMS.poll, "guestbook:" + CROSS_MESSAGE, seq);
+    const sig = await signAction(session, REALMS.poll, "guestbook:" + CROSS_MESSAGE, seq);
     setCross({ seq, sig });
     await send("cross", { message: CROSS_MESSAGE, sessionPub: session.pub, seq, sig });
   };

@@ -9,7 +9,7 @@ import LinkWallet from "@/components/LinkWallet";
 import LoginChecks from "@/components/LoginChecks";
 import MyAccount from "@/components/MyAccount";
 import RelayerStrip from "@/components/RelayerStrip";
-import { type Active, loadActive, newPending, nonceFor, saveActive, signOut, takePending } from "@/lib/session";
+import { type Active, keyKind, loadActive, newPending, nonceFor, saveActive, signOut, takePending } from "@/lib/session";
 
 type Phase =
   | { kind: "loading" }
@@ -83,7 +83,7 @@ export default function SignIn() {
       return;
     }
     const session: Active = {
-      sk: pending.sk,
+      ...(pending.sk ? { sk: pending.sk } : {}),
       pub: pending.pub,
       exp: pending.exp,
       identity: body.identity,
@@ -130,9 +130,9 @@ export default function SignIn() {
     };
   }, [finish]);
 
-  const start = () => {
-    const p = newPending();
+  const start = async () => {
     setPhase({ kind: "working", step: 1 });
+    const p = await newPending();
     window.location.assign(googleAuthUrl(`${window.location.origin}/app`, nonceFor(p), p.state));
   };
 
@@ -153,7 +153,7 @@ export default function SignIn() {
 
           {phase.kind === "idle" && (
             <>
-              <button className="btn primary" onClick={start}>
+              <button className="btn primary" onClick={() => void start()}>
                 <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
                   <path
                     fill="#4285F4"
@@ -172,8 +172,9 @@ export default function SignIn() {
                 Continue with Google
               </button>
               <p className="muted" style={{ fontSize: 13, marginTop: 16 }}>
-                Totient asks Google for <span className="mono">openid</span> only. The token has no email, name or photo, so nothing
-                personal goes on chain.
+                Totient asks Google for <span className="mono">openid</span> only, so no email, name or photo goes on chain. Google&apos;s
+                account number for you (<span className="mono">sub</span>) is public in the login transaction: your identity is a pseudonym,
+                not anonymous.
               </p>
             </>
           )}
@@ -188,6 +189,8 @@ export default function SignIn() {
                 <dd title={phase.session.identity}>{short(phase.session.identity, 12)}</dd>
                 <dt>Session key</dt>
                 <dd title={phase.session.pub}>{short(phase.session.pub, 12)}</dd>
+                <dt>Key held as</dt>
+                <dd>{keyKind(phase.session)}</dd>
                 <dt>Expires in</dt>
                 <dd>
                   <Countdown until={phase.session.exp} />

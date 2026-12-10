@@ -1,7 +1,8 @@
 // Google sign-in with the OpenID Connect implicit flow, scope "openid" only.
 // With no email or profile scope, Google's ID token carries no email, name or
-// photo: just an opaque account number (sub). The token goes on chain, so
-// this keeps personal data off chain.
+// photo: just Google's account number (sub). The token goes on chain, so no
+// personal data does, but sub is public and the same for every app the user
+// signs in to: identities are pseudonymous, not anonymous.
 import { CLIENT_ID } from "./config";
 
 export function googleAuthUrl(redirectUri: string, nonce: string, state: string): string {

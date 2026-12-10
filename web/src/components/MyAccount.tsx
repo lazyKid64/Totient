@@ -68,8 +68,13 @@ export default function MyAccount({ session }: { session: Active }) {
           <dd>{me.voted.length ? me.voted.join("; ") : <Link href="/poll">no poll yet</Link>}</dd>
           <dt>Guestbook</dt>
           <dd>{me.guestbook ? `“${me.guestbook}”` : <Link href="/guestbook">not signed yet</Link>}</dd>
-          <dt>Stored nowhere</dt>
-          <dd className="ok">no email, no name, no photo: only the hash above</dd>
+          <dt>Never on chain</dt>
+          <dd className="ok">your email, name and photo</dd>
+          <dt>Public on chain</dt>
+          <dd>
+            Google&apos;s account number for you (<span className="mono">sub</span>) in the login transaction, so this identity is a
+            pseudonym, not anonymous
+          </dd>
         </dl>
       )}
       <p className="muted" style={{ fontSize: 13, margin: "16px 0 0" }}>

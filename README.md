@@ -78,7 +78,7 @@ Every rule fails with its own error, and the error names the rule number. Each o
 | 14 | `nonce` equals H(chain ID, login realm, session key, session expiry) | `jwt.CheckClaims` |
 | 15 | Session ends within the next hour and not after the token | `v1.Login` |
 | 16 | Each token logs in once (used nonces are kept until the token expires) | `v1.Login` |
-| 17 | Identity = H(issuer, client ID, sub), stable and opaque | `jwt.Identity` |
+| 17 | Identity = H(issuer, client ID, sub), stable; sub itself is public in the login tx | `jwt.Identity` |
 | 18 | Actions: live session, next sequence number, ed25519 over (chain, login realm, calling realm, action, seq) | `v1.Authorize` |
 | 19 | A key is usable only with threshold approvals, after its public delay, and while not vetoed, revoked or expired | `keys` |
 | 20 | Attester set and threshold changes are admin-only: 1 to 9 distinct attesters | `keys.SetAttesters` |
