@@ -39,6 +39,7 @@ No finding allows forging a login, replaying a token or a signature into another
 
 - **Public `sub`:** a design without zero-knowledge proofs puts the token on chain. The fix is a ZK proof of the token, as zkLogin and Keyless do, and it is on the roadmap.
 - **Attested keys:** the chain cannot fetch Google's keys, so people attest them. The long-term fix is validator consensus on the keys, as in Aptos AIP-67.
+- **Testnet key handling:** the testnet `keys/v2` admin and attester keys (deployed in block 1763396) are distinct from the exposed deployer, but they were made on one PC, and their recovery words passed through a private chat. They are fine for a testnet demo, not for value. On mainnet, each attester would make its key offline on its own device, and the admin would be a multisig.
 - **XSS can still sign:** a non-extractable key cannot be copied, but injected script can sign with it while the page is open. Sessions last at most an hour, and since finding 1 a session cannot take over an account.
 - **Sybil resistance:** one identity per Google account is not proof of personhood.
 
