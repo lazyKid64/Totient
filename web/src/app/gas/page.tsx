@@ -10,7 +10,7 @@ const GAS: [string, string, string][] = [
   ["RS256 verification of a real signature", "onyx-1, block 1,733,645", "5,105,715"],
   ["Same signature, one byte changed (refused)", "onyx-1, block 1,733,648", "4,409,820"],
   ["Login: parse, RS256, claims, nonce, session", "gno v1.8.1-rc.1 node", "25,432,667"],
-  ["Vote: ed25519 session signature, one per account", "gno v1.8.1-rc.1 node", "10,027,676"],
+  ["Vote: ed25519 session signature, one per account", "onyx-1, block 1,762,995", "10,016,633"],
   ["Attack Lab: one attack, recorded", "gno v1.8.1-rc.1 node", "19.7M – 22.6M"],
 ];
 

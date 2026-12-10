@@ -152,6 +152,7 @@ On onyx-1 itself (2026-12-09), the gas probe verified a real RS256 signature for
 | addpkg `p/nym-totient000/rs256` (block 1733620) | 11,854,675 | 9,259,700 |
 | `ProbeRS256`: verify a real RS256 signature | 5,105,715 | 5,105,746 |
 | `ProbeTampered`: one byte changed, rejected | 4,409,820 | 4,409,882 |
+| `poll.Vote` from a real Google sign-in (block 1762995) | 10,016,633 | 10,016,598 |
 
 ## How it compares
 
