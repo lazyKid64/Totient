@@ -16,7 +16,14 @@ export async function GET() {
   } catch (e) {
     const msg = (e as Error).message ?? "";
     return NextResponse.json(
-      { ok: false, error: msg.includes("RELAYER_MNEMONIC") ? "relayer not configured" : "could not read the chain" },
+      {
+        ok: false,
+        error: msg.includes("relayer key is invalid")
+          ? "relayer key is invalid"
+          : msg.includes("RELAYER_MNEMONIC")
+            ? "relayer not configured"
+            : "could not read the chain",
+      },
       { status: 503 },
     );
   }

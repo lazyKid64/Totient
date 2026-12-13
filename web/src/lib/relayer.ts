@@ -16,7 +16,15 @@ function getWallet(): Promise<GnoWallet> {
     const m = process.env.RELAYER_MNEMONIC;
     if (!m) throw new Error("relayer is not configured (RELAYER_MNEMONIC is unset)");
     wallet = (async () => {
-      const w = await GnoWallet.fromMnemonic(m.trim(), { accountIndex: Number(process.env.RELAYER_ACCOUNT_INDEX ?? 0) });
+      let w: GnoWallet;
+      try {
+        w = await GnoWallet.fromMnemonic(m.trim().split(/\s+/).join(" "), {
+          accountIndex: Number(process.env.RELAYER_ACCOUNT_INDEX ?? 0),
+        });
+      } catch {
+        // Never echo the phrase; only say that it was refused.
+        throw new Error("relayer key is invalid (RELAYER_MNEMONIC is not a valid phrase)");
+      }
       w.connect(await getProvider());
       return w;
     })().catch((e) => {
