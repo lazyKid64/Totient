@@ -13,7 +13,7 @@ const NS = "gno.land/r/nym-totient000/totient";
 /** Which generation of realms the app uses. v2 (2-of-3 key registry, wallet
  *  links bound to a fresh sign-in, logout, pruning, events) replaces v1 once
  *  its keys have passed their public delay; v1 stays live on chain. */
-const DEFAULT_VERSION = "v1";
+const DEFAULT_VERSION = "v2";
 export const VERSION: "v1" | "v2" = (process.env.NEXT_PUBLIC_TOTIENT_VERSION ?? DEFAULT_VERSION) === "v2" ? "v2" : "v1";
 
 const BY_VERSION = {
