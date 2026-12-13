@@ -57,9 +57,14 @@ export function loginNonce(chainId: string, realm: string, sessionPub: Uint8Arra
 }
 
 /** The bytes a session key signs for Authorize. callerRealm is "" for a direct call. */
+/** The domain tag a login realm version signs actions under. */
+export function actionTag(loginRealm: string): string {
+  return loginRealm.endsWith("/v1") ? "totient/v1/action" : "totient/v2/action";
+}
+
 export function actionMessage(chainId: string, loginRealm: string, callerRealm: string, action: string, seq: number | bigint): Uint8Array {
   // Each login realm version signs under its own tag.
-  const tag = loginRealm.endsWith("/v1") ? "totient/v1/action" : "totient/v2/action";
+  const tag = actionTag(loginRealm);
   return concat([field(tag), field(chainId), field(loginRealm), field(callerRealm), field(action), field(u64(seq))]);
 }
 

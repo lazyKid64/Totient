@@ -1,14 +1,14 @@
 "use client";
 
 import { CHAIN_ID, REALMS } from "@/lib/config";
-import { actionMessage, toHex } from "@/lib/encoding";
+import { actionMessage, actionTag, toHex } from "@/lib/encoding";
 
 /** Shows exactly what a session key signs for Authorize: each field of the
  *  message, the raw bytes, and the signature. */
 export default function SignedBytes({ callerRealm, action, seq, sig }: { callerRealm: string; action: string; seq: number; sig?: string }) {
   const msg = actionMessage(CHAIN_ID, REALMS.login, callerRealm, action, seq);
   const fields: [string, string, string][] = [
-    ["domain", "totient/v1/action", "keeps this signature from meaning anything else"],
+    ["domain", actionTag(REALMS.login), "keeps this signature from meaning anything else"],
     ["chain", CHAIN_ID, "useless on any other chain"],
     ["login realm", REALMS.login, "only this login realm accepts it"],
     ["calling realm", callerRealm || "(none: a wallet calling directly)", "only this realm can spend it"],
