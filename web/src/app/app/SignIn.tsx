@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CHAIN_ID, REALMS, realmUrl, VERSION } from "@/lib/config";
 import { googleAuthUrl, parseReturn, peek } from "@/lib/oauth";
 import BreakIt from "@/components/BreakIt";
+import ChainPreview from "@/components/ChainPreview";
 import LinkWallet, { finishLink } from "@/components/LinkWallet";
 import LoginChecks from "@/components/LoginChecks";
 import MyAccount from "@/components/MyAccount";
@@ -149,11 +150,14 @@ export default function SignIn() {
 
   return (
     <>
-      <div style={{ display: "grid", gap: 24, gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", alignItems: "stretch" }}>
-        <section className="card fade" aria-live="polite">
-          <h1 className="hd" style={{ fontSize: 34, margin: "0 0 8px" }}>
-            {phase.kind === "in" ? "You're signed in on chain" : "Sign in with Google"}
-          </h1>
+      <div className="signin-grid">
+        <section className="card fade signin-main" aria-live="polite">
+          {phase.kind !== "in" && (
+            <p className="kicker">
+              <i aria-hidden="true" /> Verified inside a Gno realm on {CHAIN_ID}
+            </p>
+          )}
+          <h1 className="hd signin-title">{phase.kind === "in" ? "You're signed in on chain" : "Sign in with Google"}</h1>
           <p className="muted" style={{ margin: "0 0 24px" }}>
             {phase.kind === "in"
               ? "This tab holds a session key that the realm accepts until it expires. No wallet was needed."
@@ -182,6 +186,17 @@ export default function SignIn() {
                 </svg>
                 Continue with Google
               </button>
+              <ul className="facts" aria-label="At a glance">
+                <li>
+                  <b>0</b> wallets or seed phrases
+                </li>
+                <li>
+                  <b>1</b> transaction to sign in
+                </li>
+                <li>
+                  <b>2048</b>-bit RSA, checked on chain
+                </li>
+              </ul>
               <p className="muted" style={{ fontSize: 13, marginTop: 16 }}>
                 Totient asks Google for <span className="mono">openid</span> only, so no email, name or photo goes on chain. Google&apos;s
                 account number for you (<span className="mono">sub</span>) is public in the login transaction: your identity is a pseudonym,
@@ -279,31 +294,7 @@ export default function SignIn() {
           )}
         </section>
 
-        {phase.kind === "in" ? (
-          <MyAccount session={phase.session} />
-        ) : (
-          <aside className="card fade" style={{ animationDelay: "80ms" }}>
-            <h2 className="hd" style={{ fontSize: 20, margin: "0 0 12px" }}>
-              What the chain sees
-            </h2>
-            {"claims" in phase && phase.claims ? (
-              <dl className="kv">
-                {Object.entries(phase.claims).map(([k, v]) => (
-                  <div key={k} style={{ display: "contents" }}>
-                    <dt>{k}</dt>
-                    <dd>{typeof v === "string" ? short(v, 22) : String(v)}</dd>
-                  </div>
-                ))}
-              </dl>
-            ) : (
-              <p className="muted" style={{ margin: 0 }}>
-                After you sign in, every rule the realm checks appears here with the value it checked: the token&apos;s shape, Google&apos;s
-                key, the RS256 signature, issuer, audience, times, the nonce that binds your session key, replay protection and your
-                identity hash.
-              </p>
-            )}
-          </aside>
-        )}
+        {phase.kind === "in" ? <MyAccount session={phase.session} /> : <ChainPreview running={phase.kind === "working"} />}
       </div>
       {phase.kind === "in" && (
         <>
