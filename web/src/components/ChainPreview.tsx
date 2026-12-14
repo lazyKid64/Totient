@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CHAIN_ID } from "@/lib/config";
+import { BorderBeam } from "@/components/ui/border-beam";
 
 // The signed-out "What the chain sees" panel: live figures from the chain,
 // the path a sign-in takes, and the login realm's rules playing through on a
@@ -93,69 +94,71 @@ export default function ChainPreview({ running }: { running?: boolean }) {
   const done = at >= RULES.length;
 
   return (
-    <aside className="card fade cp" style={{ animationDelay: "80ms" }} aria-labelledby="cp-title">
-      <div className="cp-head">
-        <h2 id="cp-title" className="hd">
-          What the chain sees
-        </h2>
-        <span className="cp-live" aria-live="off">
-          <i className={stats ? "on" : ""} aria-hidden="true" />
-          {stats ? `${stats.chain} · block ${stats.block.toLocaleString("en-US")}` : `${CHAIN_ID} · connecting…`}
-        </span>
-      </div>
-
-      <ol className="cp-flow" aria-label="The path a sign-in takes">
-        {FLOW.map((f, i) => (
-          <li key={f} className={Math.floor(hop / 3) === i ? "on" : ""}>
-            {f}
-          </li>
-        ))}
-      </ol>
-
-      <p className="cp-tok mono" aria-hidden="true">
-        <span className={"h" + (lit("header") ? " lit" : "")}>{SAMPLE.header}</span>.
-        <span className={"p" + (lit("payload") ? " lit" : "")}>{SAMPLE.payload}</span>.
-        <span className={"s" + (lit("sig") ? " lit" : "")}>{SAMPLE.sig}</span>
-      </p>
-
-      <ol className="cp-rules" aria-label="Rules the login realm checks">
-        {RULES.map((r, i) => (
-          <li key={r.n} className={i < at ? "ok" : i === at ? "now" : ""}>
-            <span className="st" aria-hidden="true">
-              {i < at ? "✓" : i === at ? "" : "·"}
-            </span>
-            <span className="n">{r.n}</span>
-            <span>{r.t}</span>
-          </li>
-        ))}
-      </ol>
-
-      <p className="cp-foot muted">
-        {running
-          ? "Checking your token on chain now…"
-          : done
-            ? "All passed on a sample token. Sign in to run them on yours, inside one transaction."
-            : "Running the login realm's rules on a sample token…"}
-      </p>
-
-      <dl className="cp-stats">
-        <div>
-          <dt>Google keys active</dt>
-          <dd>{stats ? stats.activeKeys : "–"}</dd>
+    <BorderBeam className="fade grid min-w-0 rounded-2xl" speed={6} delay={-3} length={12} style={{ animationDelay: "80ms" }}>
+      <aside className="card cp" aria-labelledby="cp-title">
+        <div className="cp-head">
+          <h2 id="cp-title" className="hd">
+            What the chain sees
+          </h2>
+          <span className="cp-live" aria-live="off">
+            <i className={stats ? "on" : ""} aria-hidden="true" />
+            {stats ? `${stats.chain} · block ${stats.block.toLocaleString("en-US")}` : `${CHAIN_ID} · connecting…`}
+          </span>
         </div>
-        <div>
-          <dt>Attester quorum</dt>
-          <dd>{stats ? `${stats.threshold} of ${stats.attesters}` : "–"}</dd>
-        </div>
-        <div>
-          <dt>Votes on chain</dt>
-          <dd>{stats ? stats.votes.toLocaleString("en-US") : "–"}</dd>
-        </div>
-        <div>
-          <dt>Relayer</dt>
-          <dd className={relayer === false ? "bad" : relayer ? "ok" : ""}>{relayer === null ? "–" : relayer ? "online" : "offline"}</dd>
-        </div>
-      </dl>
-    </aside>
+
+        <ol className="cp-flow" aria-label="The path a sign-in takes">
+          {FLOW.map((f, i) => (
+            <li key={f} className={Math.floor(hop / 3) === i ? "on" : ""}>
+              {f}
+            </li>
+          ))}
+        </ol>
+
+        <p className="cp-tok mono" aria-hidden="true">
+          <span className={"h" + (lit("header") ? " lit" : "")}>{SAMPLE.header}</span>.
+          <span className={"p" + (lit("payload") ? " lit" : "")}>{SAMPLE.payload}</span>.
+          <span className={"s" + (lit("sig") ? " lit" : "")}>{SAMPLE.sig}</span>
+        </p>
+
+        <ol className="cp-rules" aria-label="Rules the login realm checks">
+          {RULES.map((r, i) => (
+            <li key={r.n} className={i < at ? "ok" : i === at ? "now" : ""}>
+              <span className="st" aria-hidden="true">
+                {i < at ? "✓" : i === at ? "" : "·"}
+              </span>
+              <span className="n">{r.n}</span>
+              <span>{r.t}</span>
+            </li>
+          ))}
+        </ol>
+
+        <p className="cp-foot muted">
+          {running
+            ? "Checking your token on chain now…"
+            : done
+              ? "All passed on a sample token. Sign in to run them on yours, inside one transaction."
+              : "Running the login realm's rules on a sample token…"}
+        </p>
+
+        <dl className="cp-stats">
+          <div>
+            <dt>Google keys active</dt>
+            <dd>{stats ? stats.activeKeys : "–"}</dd>
+          </div>
+          <div>
+            <dt>Attester quorum</dt>
+            <dd>{stats ? `${stats.threshold} of ${stats.attesters}` : "–"}</dd>
+          </div>
+          <div>
+            <dt>Votes on chain</dt>
+            <dd>{stats ? stats.votes.toLocaleString("en-US") : "–"}</dd>
+          </div>
+          <div>
+            <dt>Relayer</dt>
+            <dd className={relayer === false ? "bad" : relayer ? "ok" : ""}>{relayer === null ? "–" : relayer ? "online" : "offline"}</dd>
+          </div>
+        </dl>
+      </aside>
+    </BorderBeam>
   );
 }

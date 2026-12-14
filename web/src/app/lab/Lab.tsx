@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { BorderBeam } from "@/components/ui/border-beam";
 
 type Attack = { id: number; name: string; what: string; expect: string; last: string; height: number; runs: number; ok: boolean | null };
 type LabView = { chain: string; runs: number; forgeries: number; attacks: Attack[] };
@@ -57,67 +58,70 @@ export default function Lab() {
           big={`${refused} / ${attacks.length}`}
           label="attacks refused on chain for the expected reason"
           good={refused === attacks.length}
+          delay={0}
         />
-        <Stat big={String(lab.forgeries)} label="forgeries accepted, ever" good={lab.forgeries === 0} />
-        <Stat big={String(lab.runs)} label={`runs recorded on ${lab.chain}`} />
+        <Stat big={String(lab.forgeries)} label="forgeries accepted, ever" good={lab.forgeries === 0} delay={-2} />
+        <Stat big={String(lab.runs)} label={`runs recorded on ${lab.chain}`} delay={-4} />
       </div>
-      <div className="card" style={{ padding: 0, overflowX: "auto" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
-          <thead>
-            <tr style={{ textAlign: "left", color: "var(--muted)", fontSize: 12 }}>
-              <th style={th}>#</th>
-              <th style={th}>Attack</th>
-              <th style={th}>Chain&apos;s answer</th>
-              <th style={{ ...th, textAlign: "right" }}>Run</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[control, ...attacks].map((a) => {
-              const f = fresh[a.id];
-              const answer = typeof f === "object" ? f.result : a.runs > 0 ? a.last : "not run yet";
-              const good = a.id === 0 ? answer === "accepted" : answer.startsWith("rejected:");
-              return (
-                <tr key={a.id} style={{ borderTop: "1px solid var(--line)" }}>
-                  <td style={{ ...td, color: "var(--muted)" }} className="mono">
-                    {a.id}
-                  </td>
-                  <td style={td}>
-                    <div style={{ fontWeight: 600 }}>{a.name}</div>
-                    <div className="muted" style={{ fontSize: 13 }}>
-                      {a.what}
-                    </div>
-                  </td>
-                  <td style={td}>
-                    <div className={`mono ${answer === "not run yet" ? "muted" : good ? "ok" : "bad"}`} style={{ fontSize: 12.5 }}>
-                      {answer}
-                    </div>
-                    {typeof f === "object" && (
-                      <div className="muted" style={{ fontSize: 12 }}>
-                        block {f.height.toLocaleString()} · {f.gasUsed.toLocaleString()} gas
+      <BorderBeam className="grid min-w-0 rounded-2xl" speed={8} delay={-1.5} length={10}>
+        <div className="card" style={{ padding: 0, overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+            <thead>
+              <tr style={{ textAlign: "left", color: "var(--muted)", fontSize: 12 }}>
+                <th style={th}>#</th>
+                <th style={th}>Attack</th>
+                <th style={th}>Chain&apos;s answer</th>
+                <th style={{ ...th, textAlign: "right" }}>Run</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[control, ...attacks].map((a) => {
+                const f = fresh[a.id];
+                const answer = typeof f === "object" ? f.result : a.runs > 0 ? a.last : "not run yet";
+                const good = a.id === 0 ? answer === "accepted" : answer.startsWith("rejected:");
+                return (
+                  <tr key={a.id} style={{ borderTop: "1px solid var(--line)" }}>
+                    <td style={{ ...td, color: "var(--muted)" }} className="mono">
+                      {a.id}
+                    </td>
+                    <td style={td}>
+                      <div style={{ fontWeight: 600 }}>{a.name}</div>
+                      <div className="muted" style={{ fontSize: 13 }}>
+                        {a.what}
                       </div>
-                    )}
-                    {typeof f === "string" && (
-                      <div className="bad" style={{ fontSize: 12 }}>
-                        {f}
+                    </td>
+                    <td style={td}>
+                      <div className={`mono ${answer === "not run yet" ? "muted" : good ? "ok" : "bad"}`} style={{ fontSize: 12.5 }}>
+                        {answer}
                       </div>
-                    )}
-                    {typeof f !== "object" && a.runs > 0 && (
-                      <div className="muted" style={{ fontSize: 12 }}>
-                        last run in block {a.height.toLocaleString()} · {a.runs} run{a.runs === 1 ? "" : "s"}
-                      </div>
-                    )}
-                  </td>
-                  <td style={{ ...td, textAlign: "right" }}>
-                    <button className="btn" style={{ padding: "6px 14px" }} disabled={busy !== null} onClick={() => void run(a.id)}>
-                      {busy === a.id ? "…" : "Run"}
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                      {typeof f === "object" && (
+                        <div className="muted" style={{ fontSize: 12 }}>
+                          block {f.height.toLocaleString()} · {f.gasUsed.toLocaleString()} gas
+                        </div>
+                      )}
+                      {typeof f === "string" && (
+                        <div className="bad" style={{ fontSize: 12 }}>
+                          {f}
+                        </div>
+                      )}
+                      {typeof f !== "object" && a.runs > 0 && (
+                        <div className="muted" style={{ fontSize: 12 }}>
+                          last run in block {a.height.toLocaleString()} · {a.runs} run{a.runs === 1 ? "" : "s"}
+                        </div>
+                      )}
+                    </td>
+                    <td style={{ ...td, textAlign: "right" }}>
+                      <button className="btn" style={{ padding: "6px 14px" }} disabled={busy !== null} onClick={() => void run(a.id)}>
+                        {busy === a.id ? "…" : "Run"}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </BorderBeam>
       <p className="muted" style={{ fontSize: 13, margin: 0 }}>
         Row 0 is an honest token, a control: it must pass, or the lab would prove nothing. Attacks are evaluated at the moment they were
         crafted, so the expiry rules test each token&apos;s own timestamps.
@@ -129,15 +133,17 @@ export default function Lab() {
 const th: React.CSSProperties = { padding: "14px 18px", fontWeight: 600 };
 const td: React.CSSProperties = { padding: "14px 18px", verticalAlign: "top" };
 
-function Stat({ big, label, good }: { big: string; label: string; good?: boolean }) {
+function Stat({ big, label, good, delay = 0 }: { big: string; label: string; good?: boolean; delay?: number }) {
   return (
-    <div className="card" style={{ padding: 18 }}>
-      <p className={`mono ${good ? "ok" : ""}`} style={{ margin: 0, fontSize: 28 }}>
-        {big}
-      </p>
-      <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-        {label}
-      </p>
-    </div>
+    <BorderBeam className="grid min-w-0 rounded-2xl" speed={6} delay={delay} length={14}>
+      <div className="card" style={{ padding: 18 }}>
+        <p className={`mono ${good ? "ok" : ""}`} style={{ margin: 0, fontSize: 28 }}>
+          {big}
+        </p>
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+          {label}
+        </p>
+      </div>
+    </BorderBeam>
   );
 }

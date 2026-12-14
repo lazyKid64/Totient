@@ -1,5 +1,6 @@
 import AppBar from "@/components/AppBar";
 import FlowBackground from "@/components/FlowBackground";
+import { BorderBeam } from "@/components/ui/border-beam";
 
 export const metadata = { title: "Gas and limits · Totient" };
 
@@ -50,28 +51,30 @@ export default function GasPage() {
             too. Parsing the token is pure Gno. Every number below is measured, not estimated.
           </p>
         </div>
-        <section className="card" style={{ padding: 0, overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
-            <thead>
-              <tr style={{ textAlign: "left", color: "var(--muted)", fontSize: 12 }}>
-                <th style={th}>Transaction</th>
-                <th style={th}>Measured on</th>
-                <th style={{ ...th, textAlign: "right" }}>Gas used</th>
-              </tr>
-            </thead>
-            <tbody>
-              {GAS.map(([what, where, gas]) => (
-                <tr key={what} style={{ borderTop: "1px solid var(--line)" }}>
-                  <td style={td}>{what}</td>
-                  <td style={{ ...td, color: "var(--muted)" }}>{where}</td>
-                  <td style={{ ...td, textAlign: "right" }} className="mono">
-                    {gas}
-                  </td>
+        <BorderBeam className="grid min-w-0 rounded-2xl" speed={7} length={11}>
+          <section className="card" style={{ padding: 0, overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+              <thead>
+                <tr style={{ textAlign: "left", color: "var(--muted)", fontSize: 12 }}>
+                  <th style={th}>Transaction</th>
+                  <th style={th}>Measured on</th>
+                  <th style={{ ...th, textAlign: "right" }}>Gas used</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
+              </thead>
+              <tbody>
+                {GAS.map(([what, where, gas]) => (
+                  <tr key={what} style={{ borderTop: "1px solid var(--line)" }}>
+                    <td style={td}>{what}</td>
+                    <td style={{ ...td, color: "var(--muted)" }}>{where}</td>
+                    <td style={{ ...td, textAlign: "right" }} className="mono">
+                      {gas}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        </BorderBeam>
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>
           A login fits well inside one transaction: onyx-1 blocks hold 3 billion gas, and a login uses under 1% of that.
         </p>
@@ -79,15 +82,17 @@ export default function GasPage() {
           Honest limits
         </h2>
         <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))" }}>
-          {LIMITS.map(([t, d]) => (
-            <section key={t} className="card" style={{ padding: 20 }}>
-              <h3 className="hd" style={{ fontSize: 17, margin: "0 0 6px" }}>
-                {t}
-              </h3>
-              <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-                {d}
-              </p>
-            </section>
+          {LIMITS.map(([t, d], i) => (
+            <BorderBeam key={t} className="grid min-w-0 rounded-2xl" speed={7} delay={-i * 1.15} length={12}>
+              <section className="card" style={{ padding: 20 }}>
+                <h3 className="hd" style={{ fontSize: 17, margin: "0 0 6px" }}>
+                  {t}
+                </h3>
+                <p className="muted" style={{ margin: 0, fontSize: 14 }}>
+                  {d}
+                </p>
+              </section>
+            </BorderBeam>
           ))}
         </div>
       </main>

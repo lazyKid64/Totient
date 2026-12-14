@@ -7,6 +7,7 @@ import { voteAction } from "@/lib/encoding";
 import { type Active, loadActive, saveLast, signAction } from "@/lib/session";
 import RelayerStrip from "@/components/RelayerStrip";
 import SignedBytes from "@/components/SignedBytes";
+import { BorderBeam } from "@/components/ui/border-beam";
 
 type Poll = { id: number; question: string; options: string[]; counts: number[]; closes: number; open: boolean };
 type Note = { pollId: number; kind: "ok" | "err"; text: string };
@@ -98,64 +99,66 @@ export default function Polls() {
       {polls.map((p) => {
         const total = p.counts.reduce((a, b) => a + b, 0);
         return (
-          <section key={p.id} className="card fade" aria-labelledby={`poll-${p.id}`}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", alignItems: "baseline" }}>
-              <h2 id={`poll-${p.id}`} className="hd" style={{ fontSize: 24, margin: 0 }}>
-                {p.question}
-              </h2>
-              <span className="pill">
-                {p.open ? "open" : "closed"} · {total} vote{total === 1 ? "" : "s"}
-              </span>
-            </div>
-            <ul style={{ listStyle: "none", padding: 0, margin: "20px 0 0", display: "grid", gap: 12 }}>
-              {p.options.map((o, i) => {
-                const pct = total ? Math.round((p.counts[i] / total) * 100) : 0;
-                return (
-                  <li key={o} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 12, alignItems: "center" }}>
-                    <div>
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, marginBottom: 6 }}>
-                        <span>{o}</span>
-                        <span className="mono muted">
-                          {p.counts[i]} · {pct}%
-                        </span>
-                      </div>
-                      <div style={{ height: 6, borderRadius: 3, background: "var(--line)" }} aria-hidden="true">
-                        <div
-                          style={{ width: `${pct}%`, height: "100%", borderRadius: 3, background: "var(--ink)", transition: "width .4s" }}
-                        />
-                      </div>
-                    </div>
-                    <button
-                      className="btn"
-                      style={{ padding: "8px 16px" }}
-                      disabled={!session || !p.open || busy !== null}
-                      onClick={() => void vote(p, i)}
-                      aria-label={`Vote for ${o}`}
-                    >
-                      {busy === p.id ? "…" : "Vote"}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            {trace?.pollId === p.id && (
-              <div className="trace">
-                <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-                  What your session key signed for this vote:
-                </p>
-                <SignedBytes callerRealm={REALMS.poll} action={trace.action} seq={trace.seq} sig={trace.sig} />
+          <BorderBeam key={p.id} className="fade grid min-w-0 rounded-2xl" speed={6} delay={-p.id * 1.7} length={12}>
+            <section className="card" aria-labelledby={`poll-${p.id}`}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", alignItems: "baseline" }}>
+                <h2 id={`poll-${p.id}`} className="hd" style={{ fontSize: 24, margin: 0 }}>
+                  {p.question}
+                </h2>
+                <span className="pill">
+                  {p.open ? "open" : "closed"} · {total} vote{total === 1 ? "" : "s"}
+                </span>
               </div>
-            )}
-            {note?.pollId === p.id && (
-              <p
-                className={`notice ${note.kind === "err" ? "err" : ""}`}
-                role={note.kind === "err" ? "alert" : "status"}
-                style={{ marginTop: 16 }}
-              >
-                {note.text}
-              </p>
-            )}
-          </section>
+              <ul style={{ listStyle: "none", padding: 0, margin: "20px 0 0", display: "grid", gap: 12 }}>
+                {p.options.map((o, i) => {
+                  const pct = total ? Math.round((p.counts[i] / total) * 100) : 0;
+                  return (
+                    <li key={o} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 12, alignItems: "center" }}>
+                      <div>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, marginBottom: 6 }}>
+                          <span>{o}</span>
+                          <span className="mono muted">
+                            {p.counts[i]} · {pct}%
+                          </span>
+                        </div>
+                        <div style={{ height: 6, borderRadius: 3, background: "var(--line)" }} aria-hidden="true">
+                          <div
+                            style={{ width: `${pct}%`, height: "100%", borderRadius: 3, background: "var(--ink)", transition: "width .4s" }}
+                          />
+                        </div>
+                      </div>
+                      <button
+                        className="btn"
+                        style={{ padding: "8px 16px" }}
+                        disabled={!session || !p.open || busy !== null}
+                        onClick={() => void vote(p, i)}
+                        aria-label={`Vote for ${o}`}
+                      >
+                        {busy === p.id ? "…" : "Vote"}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {trace?.pollId === p.id && (
+                <div className="trace">
+                  <p className="muted" style={{ margin: 0, fontSize: 14 }}>
+                    What your session key signed for this vote:
+                  </p>
+                  <SignedBytes callerRealm={REALMS.poll} action={trace.action} seq={trace.seq} sig={trace.sig} />
+                </div>
+              )}
+              {note?.pollId === p.id && (
+                <p
+                  className={`notice ${note.kind === "err" ? "err" : ""}`}
+                  role={note.kind === "err" ? "alert" : "status"}
+                  style={{ marginTop: 16 }}
+                >
+                  {note.text}
+                </p>
+              )}
+            </section>
+          </BorderBeam>
         );
       })}
       <RelayerStrip />

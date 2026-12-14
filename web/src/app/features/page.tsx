@@ -1,6 +1,7 @@
 import Link from "next/link";
 import AppBar from "@/components/AppBar";
 import FlowBackground from "@/components/FlowBackground";
+import { BorderBeam } from "@/components/ui/border-beam";
 import { CHAIN_ID, REALMS, realmUrl } from "@/lib/config";
 
 export const metadata = { title: "Everything Totient does · Totient" };
@@ -106,34 +107,36 @@ export default function FeaturesPage() {
           Each feature below links to the place where you can see it working on {CHAIN_ID}, with real values from the chain.
         </p>
         <div className="grid2" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))", gridAutoRows: "1fr" }}>
-          {FEATURES.map((f) => (
-            <section key={f.title} className="card feature">
-              <h2 className="hd">{f.title}</h2>
-              <p>{f.what}</p>
-              <p className="muted" style={{ fontSize: 14 }}>
-                {f.how}
-              </p>
-              <p className="links">
-                {f.see.map((s) =>
-                  s.external ? (
-                    <a
-                      key={s.label}
-                      className="btn"
-                      style={{ padding: "6px 14px", fontSize: 13 }}
-                      href={s.href}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {s.label} ↗
-                    </a>
-                  ) : (
-                    <Link key={s.label} className="btn" style={{ padding: "6px 14px", fontSize: 13 }} href={s.href}>
-                      {s.label}
-                    </Link>
-                  ),
-                )}
-              </p>
-            </section>
+          {FEATURES.map((f, i) => (
+            <BorderBeam key={f.title} className="grid min-w-0 rounded-2xl" speed={7} delay={-i * 0.9} length={12}>
+              <section className="card feature">
+                <h2 className="hd">{f.title}</h2>
+                <p>{f.what}</p>
+                <p className="muted" style={{ fontSize: 14 }}>
+                  {f.how}
+                </p>
+                <p className="links">
+                  {f.see.map((s) =>
+                    s.external ? (
+                      <a
+                        key={s.label}
+                        className="btn"
+                        style={{ padding: "6px 14px", fontSize: 13 }}
+                        href={s.href}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {s.label} ↗
+                      </a>
+                    ) : (
+                      <Link key={s.label} className="btn" style={{ padding: "6px 14px", fontSize: 13 }} href={s.href}>
+                        {s.label}
+                      </Link>
+                    ),
+                  )}
+                </p>
+              </section>
+            </BorderBeam>
           ))}
         </div>
       </main>

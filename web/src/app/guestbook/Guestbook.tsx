@@ -7,6 +7,7 @@ import { cleanMessage, signAction as guestAction } from "@/lib/guestbook";
 import { type Active, loadActive, saveLast, signAction } from "@/lib/session";
 import RelayerStrip from "@/components/RelayerStrip";
 import SignedBytes from "@/components/SignedBytes";
+import { BorderBeam } from "@/components/ui/border-beam";
 
 type Entry = { id: string; message: string };
 type Note = { kind: "ok" | "err"; text: string };
@@ -127,139 +128,142 @@ export default function Guestbook() {
   return (
     <>
       <div className="grid2">
-        <section className="card fade" aria-labelledby="gb-sign">
-          <h2 id="gb-sign" className="hd" style={{ fontSize: 22, margin: "0 0 12px" }}>
-            Sign it
-          </h2>
-          {!session && (
-            <p className="notice">
-              <Link href="/app" style={{ textDecoration: "underline" }}>
-                Sign in with Google
-              </Link>{" "}
-              first. Entries are public either way.
-            </p>
-          )}
-          <label htmlFor="gb-msg" className="muted" style={{ fontSize: 14 }}>
-            Your message (one per Google account; signing again replaces it)
-          </label>
-          <input
-            id="gb-msg"
-            value={text}
-            maxLength={140}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="gm from a Google account, no wallet"
-            style={{
-              width: "100%",
-              margin: "8px 0 12px",
-              padding: "12px 14px",
-              borderRadius: 10,
-              border: "1px solid var(--line2)",
-              background: "#050505",
-              color: "var(--ink)",
-              font: "inherit",
-            }}
-          />
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <button className="btn primary" disabled={!session || busy} onClick={() => void sign()}>
-              {busy ? "Signing…" : "Sign with my Google session"}
-            </button>
-            <button className="btn" disabled={busy} onClick={() => void signWithWallet()}>
-              Sign with my linked wallet
-            </button>
-          </div>
-          {trace && (
-            <div className="trace">
-              <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-                What your session key signed. The calling realm is the guestbook, so this signature is useless in the poll or anywhere else:
-              </p>
-              <SignedBytes callerRealm={REALMS.guestbook} action={trace.action} seq={trace.seq} sig={trace.sig} />
-            </div>
-          )}
-          {note && (
-            <p
-              className={`notice ${note.kind === "err" ? "err" : ""}`}
-              role={note.kind === "err" ? "alert" : "status"}
-              style={{ marginTop: 12 }}
-            >
-              {note.text}
-            </p>
-          )}
-        </section>
-
-        <section
-          className="card fade"
-          aria-labelledby="gb-entries"
-          style={{ animationDelay: "80ms", display: "flex", flexDirection: "column" }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
-            <h2 id="gb-entries" className="hd" style={{ fontSize: 22, margin: "0 0 12px" }}>
-              Entries {entries ? `(${entries.count})` : ""}
+        <BorderBeam className="fade grid min-w-0 rounded-2xl" speed={6} length={12}>
+          <section className="card" aria-labelledby="gb-sign">
+            <h2 id="gb-sign" className="hd" style={{ fontSize: 22, margin: "0 0 12px" }}>
+              Sign it
             </h2>
-            <a
-              href={realmUrl(REALMS.guestbook)}
-              target="_blank"
-              rel="noreferrer"
-              className="muted"
-              style={{ fontSize: 13, textDecoration: "underline" }}
-            >
-              view on gnoweb
-            </a>
-          </div>
-          {!entries && <p className="muted">Reading the chain…</p>}
-          {entries?.entries.length === 0 && <p className="muted">No entries yet. Be the first.</p>}
-          <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 10 }}>
-            {entries?.entries.map((e) => (
-              <li key={e.id} style={{ borderTop: "1px solid var(--line)", paddingTop: 10 }}>
-                <span className="mono muted" style={{ fontSize: 12 }}>
-                  identity {e.id}…
-                </span>
-                <div style={{ overflowWrap: "anywhere" }}>{e.message}</div>
-              </li>
-            ))}
-          </ul>
-          <div style={{ marginTop: "auto", paddingTop: 24 }}>
-            <h3 className="hd" style={{ fontSize: 16, margin: "0 0 10px" }}>
-              What happens when you sign
-            </h3>
-            <ol className="steps" style={{ counterReset: "none" }}>
-              {[
-                "Your browser's session key signs \u201cguestbook:<message>\u201d with its next sequence number.",
-                "The relayer pays the gas and calls guestbook.Sign. It cannot change what you signed.",
-                "The guestbook asks the login realm, through Authorize, which Google account signed it.",
-                "The login realm checks the signature, the realm, the chain and the sequence, then returns your identity.",
-                "The guestbook stores one entry for that identity. No token, email or name ever reaches it.",
-              ].map((t, i) => (
-                <li key={i} className="done">
-                  <span className="dot" aria-hidden="true">
-                    {i + 1}
+            {!session && (
+              <p className="notice">
+                <Link href="/app" style={{ textDecoration: "underline" }}>
+                  Sign in with Google
+                </Link>{" "}
+                first. Entries are public either way.
+              </p>
+            )}
+            <label htmlFor="gb-msg" className="muted" style={{ fontSize: 14 }}>
+              Your message (one per Google account; signing again replaces it)
+            </label>
+            <input
+              id="gb-msg"
+              value={text}
+              maxLength={140}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="gm from a Google account, no wallet"
+              style={{
+                width: "100%",
+                margin: "8px 0 12px",
+                padding: "12px 14px",
+                borderRadius: 10,
+                border: "1px solid var(--line2)",
+                background: "#050505",
+                color: "var(--ink)",
+                font: "inherit",
+              }}
+            />
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+              <button className="btn primary" disabled={!session || busy} onClick={() => void sign()}>
+                {busy ? "Signing…" : "Sign with my Google session"}
+              </button>
+              <button className="btn" disabled={busy} onClick={() => void signWithWallet()}>
+                Sign with my linked wallet
+              </button>
+            </div>
+            {trace && (
+              <div className="trace">
+                <p className="muted" style={{ margin: 0, fontSize: 14 }}>
+                  What your session key signed. The calling realm is the guestbook, so this signature is useless in the poll or anywhere
+                  else:
+                </p>
+                <SignedBytes callerRealm={REALMS.guestbook} action={trace.action} seq={trace.seq} sig={trace.sig} />
+              </div>
+            )}
+            {note && (
+              <p
+                className={`notice ${note.kind === "err" ? "err" : ""}`}
+                role={note.kind === "err" ? "alert" : "status"}
+                style={{ marginTop: 12 }}
+              >
+                {note.text}
+              </p>
+            )}
+          </section>
+        </BorderBeam>
+
+        <BorderBeam className="fade grid min-w-0 rounded-2xl" speed={6} delay={-3} length={12} style={{ animationDelay: "80ms" }}>
+          <section className="card" aria-labelledby="gb-entries" style={{ display: "flex", flexDirection: "column" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
+              <h2 id="gb-entries" className="hd" style={{ fontSize: 22, margin: "0 0 12px" }}>
+                Entries {entries ? `(${entries.count})` : ""}
+              </h2>
+              <a
+                href={realmUrl(REALMS.guestbook)}
+                target="_blank"
+                rel="noreferrer"
+                className="muted"
+                style={{ fontSize: 13, textDecoration: "underline" }}
+              >
+                view on gnoweb
+              </a>
+            </div>
+            {!entries && <p className="muted">Reading the chain…</p>}
+            {entries?.entries.length === 0 && <p className="muted">No entries yet. Be the first.</p>}
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 10 }}>
+              {entries?.entries.map((e) => (
+                <li key={e.id} style={{ borderTop: "1px solid var(--line)", paddingTop: 10 }}>
+                  <span className="mono muted" style={{ fontSize: 12 }}>
+                    identity {e.id}…
                   </span>
-                  <span>{t}</span>
+                  <div style={{ overflowWrap: "anywhere" }}>{e.message}</div>
                 </li>
               ))}
-            </ol>
-          </div>
-        </section>
+            </ul>
+            <div style={{ marginTop: "auto", paddingTop: 24 }}>
+              <h3 className="hd" style={{ fontSize: 16, margin: "0 0 10px" }}>
+                What happens when you sign
+              </h3>
+              <ol className="steps" style={{ counterReset: "none" }}>
+                {[
+                  "Your browser's session key signs \u201cguestbook:<message>\u201d with its next sequence number.",
+                  "The relayer pays the gas and calls guestbook.Sign. It cannot change what you signed.",
+                  "The guestbook asks the login realm, through Authorize, which Google account signed it.",
+                  "The login realm checks the signature, the realm, the chain and the sequence, then returns your identity.",
+                  "The guestbook stores one entry for that identity. No token, email or name ever reaches it.",
+                ].map((t, i) => (
+                  <li key={i} className="done">
+                    <span className="dot" aria-hidden="true">
+                      {i + 1}
+                    </span>
+                    <span>{t}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+        </BorderBeam>
       </div>
-      <section className="card fade" aria-labelledby="gb-code" style={{ marginTop: 24 }}>
-        <h2 id="gb-code" className="hd" style={{ fontSize: 22, margin: "0 0 12px" }}>
-          The realm&apos;s whole integration
-        </h2>
-        <pre className="code">{CODE}</pre>
-        <p className="muted" style={{ fontSize: 13, margin: "10px 0 0" }}>
-          Full source and tests on{" "}
-          <a
-            href="https://github.com/lazyKid64/Totient/tree/main/gno/r/nym-totient000/totient/guestbook"
-            style={{ textDecoration: "underline" }}
-          >
-            GitHub
-          </a>
-          ; the guide is{" "}
-          <a href="https://github.com/lazyKid64/Totient/blob/main/docs/INTEGRATE.md" style={{ textDecoration: "underline" }}>
-            INTEGRATE.md
-          </a>
-          .
-        </p>
-      </section>
+      <BorderBeam className="fade grid min-w-0 rounded-2xl" speed={7} delay={-1.5} length={12} style={{ marginTop: 24 }}>
+        <section className="card" aria-labelledby="gb-code">
+          <h2 id="gb-code" className="hd" style={{ fontSize: 22, margin: "0 0 12px" }}>
+            The realm&apos;s whole integration
+          </h2>
+          <pre className="code">{CODE}</pre>
+          <p className="muted" style={{ fontSize: 13, margin: "10px 0 0" }}>
+            Full source and tests on{" "}
+            <a
+              href="https://github.com/lazyKid64/Totient/tree/main/gno/r/nym-totient000/totient/guestbook"
+              style={{ textDecoration: "underline" }}
+            >
+              GitHub
+            </a>
+            ; the guide is{" "}
+            <a href="https://github.com/lazyKid64/Totient/blob/main/docs/INTEGRATE.md" style={{ textDecoration: "underline" }}>
+              INTEGRATE.md
+            </a>
+            .
+          </p>
+        </section>
+      </BorderBeam>
       <RelayerStrip />
     </>
   );

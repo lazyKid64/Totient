@@ -4,6 +4,7 @@ import { useState } from "react";
 import { REALMS } from "@/lib/config";
 import { type Active, loadLast, signAction } from "@/lib/session";
 import SignedBytes from "./SignedBytes";
+import { BorderBeam } from "@/components/ui/border-beam";
 
 type Result = { kind: "ok" | "err"; text: string; detail?: string };
 type Attack = "replay" | "reuse" | "cross";
@@ -95,51 +96,60 @@ export default function BreakIt({ session }: { session: Active }) {
   ];
 
   return (
-    <section id="break" className="card fade" aria-labelledby="break-title" style={{ marginTop: 24, scrollMarginTop: 90 }}>
-      <h2 id="break-title" className="hd" style={{ fontSize: 22, margin: "0 0 6px" }}>
-        Try to break it
-      </h2>
-      <p className="muted" style={{ margin: "0 0 16px" }}>
-        Each button sends a real attack built from your own session to {REALMS.login.split("/").slice(-2).join("/")}. Watch the chain refuse
-        it, and why.
-      </p>
-      <div style={{ display: "grid", gap: 16 }}>
-        {rows.map((r) => (
-          <div key={r.id} style={{ borderTop: "1px solid var(--line)", paddingTop: 16 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
-              <div style={{ maxWidth: 560 }}>
-                <strong>{r.title}</strong>
-                <p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>
-                  {r.what} <span className="mono">({r.rule})</span>
+    <BorderBeam
+      id="break"
+      className="fade grid min-w-0 rounded-2xl"
+      speed={7}
+      delay={-1.5}
+      length={12}
+      style={{ marginTop: 24, scrollMarginTop: 90 }}
+    >
+      <section className="card" aria-labelledby="break-title">
+        <h2 id="break-title" className="hd" style={{ fontSize: 22, margin: "0 0 6px" }}>
+          Try to break it
+        </h2>
+        <p className="muted" style={{ margin: "0 0 16px" }}>
+          Each button sends a real attack built from your own session to {REALMS.login.split("/").slice(-2).join("/")}. Watch the chain
+          refuse it, and why.
+        </p>
+        <div style={{ display: "grid", gap: 16 }}>
+          {rows.map((r) => (
+            <div key={r.id} style={{ borderTop: "1px solid var(--line)", paddingTop: 16 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
+                <div style={{ maxWidth: 560 }}>
+                  <strong>{r.title}</strong>
+                  <p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>
+                    {r.what} <span className="mono">({r.rule})</span>
+                  </p>
+                </div>
+                <button className="btn" disabled={busy !== null || Boolean(r.disabled)} onClick={r.run}>
+                  {busy === r.id ? "Sending…" : "Try it"}
+                </button>
+              </div>
+              {r.disabled && (
+                <p className="muted" style={{ margin: "8px 0 0", fontSize: 13 }}>
+                  {r.disabled}
                 </p>
-              </div>
-              <button className="btn" disabled={busy !== null || Boolean(r.disabled)} onClick={r.run}>
-                {busy === r.id ? "Sending…" : "Try it"}
-              </button>
+              )}
+              {r.id === "cross" && cross && (
+                <div style={{ marginTop: 12 }}>
+                  <SignedBytes callerRealm={REALMS.poll} action={"guestbook:" + CROSS_MESSAGE} seq={cross.seq} sig={cross.sig} />
+                </div>
+              )}
+              {res[r.id] && (
+                <p className={`notice ${res[r.id]!.kind === "err" ? "err" : ""}`} role="status" style={{ marginTop: 12 }}>
+                  <span className={res[r.id]!.kind === "ok" ? "ok" : undefined}>{res[r.id]!.text}</span>
+                  {res[r.id]!.detail && (
+                    <span className="mono muted" style={{ display: "block", fontSize: 12, marginTop: 4 }}>
+                      {res[r.id]!.detail}
+                    </span>
+                  )}
+                </p>
+              )}
             </div>
-            {r.disabled && (
-              <p className="muted" style={{ margin: "8px 0 0", fontSize: 13 }}>
-                {r.disabled}
-              </p>
-            )}
-            {r.id === "cross" && cross && (
-              <div style={{ marginTop: 12 }}>
-                <SignedBytes callerRealm={REALMS.poll} action={"guestbook:" + CROSS_MESSAGE} seq={cross.seq} sig={cross.sig} />
-              </div>
-            )}
-            {res[r.id] && (
-              <p className={`notice ${res[r.id]!.kind === "err" ? "err" : ""}`} role="status" style={{ marginTop: 12 }}>
-                <span className={res[r.id]!.kind === "ok" ? "ok" : undefined}>{res[r.id]!.text}</span>
-                {res[r.id]!.detail && (
-                  <span className="mono muted" style={{ display: "block", fontSize: 12, marginTop: 4 }}>
-                    {res[r.id]!.detail}
-                  </span>
-                )}
-              </p>
-            )}
-          </div>
-        ))}
-      </div>
-    </section>
+          ))}
+        </div>
+      </section>
+    </BorderBeam>
   );
 }

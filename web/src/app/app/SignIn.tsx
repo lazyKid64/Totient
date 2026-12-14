@@ -10,6 +10,7 @@ import LinkWallet, { finishLink } from "@/components/LinkWallet";
 import LoginChecks from "@/components/LoginChecks";
 import MyAccount from "@/components/MyAccount";
 import RelayerStrip from "@/components/RelayerStrip";
+import { BorderBeam } from "@/components/ui/border-beam";
 import { type Active, keyKind, loadActive, logoutOnChain, newPending, nonceFor, saveActive, signOut, takePending } from "@/lib/session";
 
 type Phase =
@@ -151,169 +152,178 @@ export default function SignIn() {
   return (
     <>
       <div className="signin-grid">
-        <section className="card fade signin-main" aria-live="polite">
-          {phase.kind !== "in" && (
-            <p className="kicker">
-              <i aria-hidden="true" /> Verified inside a Gno realm on {CHAIN_ID}
-            </p>
-          )}
-          <h1 className="hd signin-title">{phase.kind === "in" ? "You're signed in on chain" : "Sign in with Google"}</h1>
-          <p className="muted" style={{ margin: "0 0 24px" }}>
-            {phase.kind === "in"
-              ? "This tab holds a session key that the realm accepts until it expires. No wallet was needed."
-              : "No wallet and no seed phrase. Google signs a token, and the Gno realm checks that signature itself."}
-          </p>
-
-          {phase.kind === "loading" && <p className="muted">Loading…</p>}
-
-          {phase.kind === "idle" && (
-            <>
-              <button className="btn primary" onClick={() => void start()}>
-                <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-                  <path
-                    fill="#4285F4"
-                    d="M45.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.8-2.1 5.1-4.4 6.7v5.6h7.1c4.2-3.8 6.6-9.5 6.6-16.3z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M24 46c5.9 0 10.9-2 14.5-5.3l-7.1-5.6c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.8C8.1 41.3 15.5 46 24 46z"
-                  />
-                  <path fill="#FBBC05" d="M11.8 28.2c-.4-1.3-.7-2.7-.7-4.2s.3-2.9.7-4.2V14H4.5C3 17 2 20.4 2 24s1 7 2.5 10l7.3-5.8z" />
-                  <path
-                    fill="#EA4335"
-                    d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.2 29.9 2 24 2 15.5 2 8.1 6.7 4.5 14l7.3 5.8c1.7-5.2 6.5-9 12.2-9z"
-                  />
-                </svg>
-                Continue with Google
-              </button>
-              <ul className="facts" aria-label="At a glance">
-                <li>
-                  <b>0</b> wallets or seed phrases
-                </li>
-                <li>
-                  <b>1</b> transaction to sign in
-                </li>
-                <li>
-                  <b>2048</b>-bit RSA, checked on chain
-                </li>
-              </ul>
-              <p className="muted" style={{ fontSize: 13, marginTop: 16 }}>
-                Totient asks Google for <span className="mono">openid</span> only, so no email, name or photo goes on chain. Google&apos;s
-                account number for you (<span className="mono">sub</span>) is public in the login transaction: your identity is a pseudonym,
-                not anonymous.
+        <BorderBeam className="fade grid min-w-0 rounded-2xl" speed={6} length={12}>
+          <section className="card signin-main" aria-live="polite">
+            {phase.kind !== "in" && (
+              <p className="kicker">
+                <i aria-hidden="true" /> Verified inside a Gno realm on {CHAIN_ID}
               </p>
-            </>
-          )}
+            )}
+            <h1 className="hd signin-title">{phase.kind === "in" ? "You're signed in on chain" : "Sign in with Google"}</h1>
+            <p className="muted" style={{ margin: "0 0 24px" }}>
+              {phase.kind === "in"
+                ? "This tab holds a session key that the realm accepts until it expires. No wallet was needed."
+                : "No wallet and no seed phrase. Google signs a token, and the Gno realm checks that signature itself."}
+            </p>
 
-          {phase.kind === "working" && <Steps at={phase.step} />}
+            {phase.kind === "loading" && <p className="muted">Loading…</p>}
 
-          {phase.kind === "in" && (
-            <>
-              <Steps at={4} />
-              <dl className="kv" style={{ marginTop: 24 }}>
-                <dt>Identity</dt>
-                <dd title={phase.session.identity}>{short(phase.session.identity, 12)}</dd>
-                <dt>Session key</dt>
-                <dd title={phase.session.pub}>{short(phase.session.pub, 12)}</dd>
-                <dt>Key held as</dt>
-                <dd>{keyKind(phase.session)}</dd>
-                <dt>Expires in</dt>
-                <dd>
-                  <Countdown until={phase.session.exp} />
-                </dd>
-                {phase.session.hash && (
-                  <>
-                    <dt>Login tx</dt>
-                    <dd title={phase.session.hash}>
-                      {short(phase.session.hash, 10)} · block {phase.session.height.toLocaleString()}
-                    </dd>
-                    <dt>Gas used</dt>
-                    <dd>{phase.session.gasUsed.toLocaleString()}</dd>
-                  </>
-                )}
-                <dt>On chain</dt>
-                <dd className={phase.onChain === false ? "bad" : "ok"}>
-                  {phase.onChain === undefined
-                    ? "checking…"
-                    : phase.onChain
-                      ? "session found in " + REALMS.login.split("/").slice(-2).join("/")
-                      : "not found"}
-                </dd>
-              </dl>
-              <div style={{ display: "flex", gap: 12, marginTop: 24, flexWrap: "wrap" }}>
-                <a className="btn" href={realmUrl(REALMS.login)} target="_blank" rel="noreferrer">
-                  View the realm
-                </a>
-                <Link className="btn primary" href="/poll">
-                  Vote in the demo poll
-                </Link>
-                {VERSION === "v2" && (
+            {phase.kind === "idle" && (
+              <>
+                <button className="btn primary" onClick={() => void start()}>
+                  <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                    <path
+                      fill="#4285F4"
+                      d="M45.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.8-2.1 5.1-4.4 6.7v5.6h7.1c4.2-3.8 6.6-9.5 6.6-16.3z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M24 46c5.9 0 10.9-2 14.5-5.3l-7.1-5.6c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.8C8.1 41.3 15.5 46 24 46z"
+                    />
+                    <path fill="#FBBC05" d="M11.8 28.2c-.4-1.3-.7-2.7-.7-4.2s.3-2.9.7-4.2V14H4.5C3 17 2 20.4 2 24s1 7 2.5 10l7.3-5.8z" />
+                    <path
+                      fill="#EA4335"
+                      d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.2 29.9 2 24 2 15.5 2 8.1 6.7 4.5 14l7.3 5.8c1.7-5.2 6.5-9 12.2-9z"
+                    />
+                  </svg>
+                  Continue with Google
+                </button>
+                <ul className="facts" aria-label="At a glance">
+                  <li>
+                    <b>0</b> wallets or seed phrases
+                  </li>
+                  <li>
+                    <b>1</b> transaction to sign in
+                  </li>
+                  <li>
+                    <b>2048</b>-bit RSA, checked on chain
+                  </li>
+                </ul>
+                <p className="muted" style={{ fontSize: 13, marginTop: 16 }}>
+                  Totient asks Google for <span className="mono">openid</span> only, so no email, name or photo goes on chain. Google&apos;s
+                  account number for you (<span className="mono">sub</span>) is public in the login transaction: your identity is a
+                  pseudonym, not anonymous.
+                </p>
+              </>
+            )}
+
+            {phase.kind === "working" && <Steps at={phase.step} />}
+
+            {phase.kind === "in" && (
+              <>
+                <Steps at={4} />
+                <dl className="kv" style={{ marginTop: 24 }}>
+                  <dt>Identity</dt>
+                  <dd title={phase.session.identity}>{short(phase.session.identity, 12)}</dd>
+                  <dt>Session key</dt>
+                  <dd title={phase.session.pub}>{short(phase.session.pub, 12)}</dd>
+                  <dt>Key held as</dt>
+                  <dd>{keyKind(phase.session)}</dd>
+                  <dt>Expires in</dt>
+                  <dd>
+                    <Countdown until={phase.session.exp} />
+                  </dd>
+                  {phase.session.hash && (
+                    <>
+                      <dt>Login tx</dt>
+                      <dd title={phase.session.hash}>
+                        {short(phase.session.hash, 10)} · block {phase.session.height.toLocaleString()}
+                      </dd>
+                      <dt>Gas used</dt>
+                      <dd>{phase.session.gasUsed.toLocaleString()}</dd>
+                    </>
+                  )}
+                  <dt>On chain</dt>
+                  <dd className={phase.onChain === false ? "bad" : "ok"}>
+                    {phase.onChain === undefined
+                      ? "checking…"
+                      : phase.onChain
+                        ? "session found in " + REALMS.login.split("/").slice(-2).join("/")
+                        : "not found"}
+                  </dd>
+                </dl>
+                <div style={{ display: "flex", gap: 12, marginTop: 24, flexWrap: "wrap" }}>
+                  <a className="btn" href={realmUrl(REALMS.login)} target="_blank" rel="noreferrer">
+                    View the realm
+                  </a>
+                  <Link className="btn primary" href="/poll">
+                    Vote in the demo poll
+                  </Link>
+                  {VERSION === "v2" && (
+                    <button
+                      className="btn"
+                      onClick={() => {
+                        const s = phase.session;
+                        void logoutOnChain(s)
+                          .then(() => {
+                            signOut();
+                            setPhase({ kind: "idle" });
+                          })
+                          .catch((e: Error) => setPhase({ kind: "in", session: s, onChain: true, notice: e.message }));
+                      }}
+                    >
+                      Sign out on chain
+                    </button>
+                  )}
                   <button
                     className="btn"
                     onClick={() => {
-                      const s = phase.session;
-                      void logoutOnChain(s)
-                        .then(() => {
-                          signOut();
-                          setPhase({ kind: "idle" });
-                        })
-                        .catch((e: Error) => setPhase({ kind: "in", session: s, onChain: true, notice: e.message }));
+                      signOut();
+                      setPhase({ kind: "idle" });
                     }}
                   >
-                    Sign out on chain
+                    Forget this session
                   </button>
+                </div>
+                {phase.notice && (
+                  <p className="notice" role="status" style={{ marginTop: 16 }}>
+                    {phase.notice}
+                  </p>
                 )}
-                <button
-                  className="btn"
-                  onClick={() => {
-                    signOut();
-                    setPhase({ kind: "idle" });
-                  }}
-                >
-                  Forget this session
-                </button>
-              </div>
-              {phase.notice && (
-                <p className="notice" role="status" style={{ marginTop: 16 }}>
-                  {phase.notice}
-                </p>
-              )}
-              <LinkWallet session={phase.session} />
-            </>
-          )}
+                <LinkWallet session={phase.session} />
+              </>
+            )}
 
-          {phase.kind === "error" && (
-            <>
-              <p className="notice err" role="alert">
-                {phase.message}
-              </p>
-              <button className="btn" style={{ marginTop: 16 }} onClick={() => setPhase({ kind: "idle" })}>
-                Try again
-              </button>
-            </>
-          )}
-        </section>
+            {phase.kind === "error" && (
+              <>
+                <p className="notice err" role="alert">
+                  {phase.message}
+                </p>
+                <button className="btn" style={{ marginTop: 16 }} onClick={() => setPhase({ kind: "idle" })}>
+                  Try again
+                </button>
+              </>
+            )}
+          </section>
+        </BorderBeam>
 
         {phase.kind === "in" ? <MyAccount session={phase.session} /> : <ChainPreview running={phase.kind === "working"} />}
       </div>
       {phase.kind === "in" && (
         <>
           {phase.session.token && (
-            <section className="card fade" aria-labelledby="checks-title" style={{ marginTop: 24 }}>
-              <h2 id="checks-title" className="hd" style={{ fontSize: 22, margin: "0 0 6px" }}>
-                What the chain checked
-              </h2>
-              <p className="muted" style={{ margin: "0 0 12px", fontSize: 14 }}>
-                Your login transaction passed every rule below inside the realm
-                {phase.session.height ? ` (block ${phase.session.height.toLocaleString()})` : ""}. Each value is recomputed here from public
-                data so you can see what was checked.
-              </p>
-              <LoginChecks token={phase.session.token} pub={phase.session.pub} exp={phase.session.exp} identity={phase.session.identity} />
-              <details className="checks" style={{ marginTop: 12, display: "block" }}>
-                <summary>The token Google gave this tab, decoded</summary>
-                <Claims token={phase.session.token} />
-              </details>
-            </section>
+            <BorderBeam className="fade grid min-w-0 rounded-2xl" speed={7} delay={-2} length={12} style={{ marginTop: 24 }}>
+              <section className="card" aria-labelledby="checks-title">
+                <h2 id="checks-title" className="hd" style={{ fontSize: 22, margin: "0 0 6px" }}>
+                  What the chain checked
+                </h2>
+                <p className="muted" style={{ margin: "0 0 12px", fontSize: 14 }}>
+                  Your login transaction passed every rule below inside the realm
+                  {phase.session.height ? ` (block ${phase.session.height.toLocaleString()})` : ""}. Each value is recomputed here from
+                  public data so you can see what was checked.
+                </p>
+                <LoginChecks
+                  token={phase.session.token}
+                  pub={phase.session.pub}
+                  exp={phase.session.exp}
+                  identity={phase.session.identity}
+                />
+                <details className="checks" style={{ marginTop: 12, display: "block" }}>
+                  <summary>The token Google gave this tab, decoded</summary>
+                  <Claims token={phase.session.token} />
+                </details>
+              </section>
+            </BorderBeam>
           )}
           <BreakIt session={phase.session} />
         </>
