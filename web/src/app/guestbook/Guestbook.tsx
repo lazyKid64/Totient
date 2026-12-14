@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { REALMS, realmUrl } from "@/lib/config";
 import { cleanMessage, signAction as guestAction } from "@/lib/guestbook";
-import { type Active, loadActive, saveLast, signAction } from "@/lib/session";
+import { type Active, loadActive, SESSION_EVENT, saveLast, signAction } from "@/lib/session";
 import RelayerStrip from "@/components/RelayerStrip";
 import SignedBytes from "@/components/SignedBytes";
 import { BorderBeam } from "@/components/ui/border-beam";
@@ -59,8 +59,11 @@ export default function Guestbook() {
       await refresh();
     };
     void init();
+    const sync = () => setSession(loadActive());
+    window.addEventListener(SESSION_EVENT, sync);
     return () => {
       cancelled = true;
+      window.removeEventListener(SESSION_EVENT, sync);
     };
   }, [refresh]);
 

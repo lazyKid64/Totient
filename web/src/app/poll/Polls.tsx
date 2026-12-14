@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { REALMS } from "@/lib/config";
 import { voteAction } from "@/lib/encoding";
-import { type Active, loadActive, saveLast, signAction } from "@/lib/session";
+import { type Active, loadActive, SESSION_EVENT, saveLast, signAction } from "@/lib/session";
 import RelayerStrip from "@/components/RelayerStrip";
 import SignedBytes from "@/components/SignedBytes";
 import { BorderBeam } from "@/components/ui/border-beam";
@@ -40,9 +40,12 @@ export default function Polls() {
       await refresh();
     };
     void init();
+    const sync = () => setSession(loadActive());
+    window.addEventListener(SESSION_EVENT, sync);
     const t = setInterval(() => void refresh(), 10_000);
     return () => {
       cancelled = true;
+      window.removeEventListener(SESSION_EVENT, sync);
       clearInterval(t);
     };
   }, [refresh]);

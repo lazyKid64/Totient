@@ -11,7 +11,7 @@ import LoginChecks from "@/components/LoginChecks";
 import MyAccount from "@/components/MyAccount";
 import RelayerStrip from "@/components/RelayerStrip";
 import { BorderBeam } from "@/components/ui/border-beam";
-import { type Active, keyKind, loadActive, logoutOnChain, newPending, nonceFor, saveActive, signOut, takePending } from "@/lib/session";
+import { type Active, keyKind, loadActive, logoutOnChain, newPending, nonceFor, SESSION_EVENT, saveActive, signOut, takePending } from "@/lib/session";
 
 type Phase =
   | { kind: "loading" }
@@ -144,8 +144,17 @@ export default function SignIn() {
         .catch(() => undefined);
     };
     void init();
+    const onSession = () => {
+      const cur = loadActive();
+      setPhase((prev) => {
+        if (!cur && prev.kind === "in") return { kind: "idle", notice: "Signed out." };
+        return prev;
+      });
+    };
+    window.addEventListener(SESSION_EVENT, onSession);
     return () => {
       cancelled = true;
+      window.removeEventListener(SESSION_EVENT, onSession);
     };
   }, [finish]);
 

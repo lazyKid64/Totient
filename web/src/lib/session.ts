@@ -146,8 +146,15 @@ export function nonceFor(p: Pending): string {
   return loginNonce(CHAIN_ID, realm, fromHex(p.pub), p.exp);
 }
 
+export const SESSION_EVENT = "totient:session";
+
+function notifySession() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(SESSION_EVENT));
+}
+
 export function saveActive(a: Active) {
   sessionStorage.setItem(ACTIVE, JSON.stringify(a));
+  notifySession();
 }
 
 export function loadActive(): Active | null {
@@ -163,6 +170,7 @@ export function signOut() {
   sessionStorage.removeItem(ACTIVE);
   for (const fn of ["Vote", "Sign"]) sessionStorage.removeItem(`${LAST}.${fn}`);
   sessionStorage.removeItem(PENDING);
+  notifySession();
 }
 
 /** Signs an action for Authorize, as called from callerRealm ("" = direct). */

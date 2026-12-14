@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CHAIN_ID, REALMS, realmUrl } from "@/lib/config";
+import { CHAIN_ID, REALMS, realmUrl, VERSION } from "@/lib/config";
+import { googleAuthUrl } from "@/lib/oauth";
+import { type Active, loadActive, logoutOnChain, newPending, nonceFor, SESSION_EVENT, signOut } from "@/lib/session";
 
 type DrawerKey = "features" | "protocol" | null;
 
@@ -93,6 +95,8 @@ export default function AppBar() {
   const pathname = usePathname();
   const [open, setOpen] = useState<DrawerKey>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [session, setSession] = useState<Active | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hoverStamp = useRef<{ key: DrawerKey; time: number }>({ key: null, time: 0 });
@@ -150,6 +154,43 @@ export default function AppBar() {
       document.removeEventListener("mousedown", onClick);
     };
   }, []);
+
+  useEffect(() => {
+    const sync = () => setSession(loadActive());
+    const t = setTimeout(sync, 0);
+    window.addEventListener(SESSION_EVENT, sync);
+    window.addEventListener("focus", sync);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener(SESSION_EVENT, sync);
+      window.removeEventListener("focus", sync);
+    };
+  }, [pathname]);
+
+  const handleAuth = async () => {
+    setOpen(null);
+    setMobileOpen(false);
+    if (session) {
+      setAuthBusy(true);
+      try {
+        if (VERSION === "v2") {
+          await logoutOnChain(session).catch(() => undefined);
+        }
+        signOut();
+        setSession(null);
+      } finally {
+        setAuthBusy(false);
+      }
+      return;
+    }
+    setAuthBusy(true);
+    try {
+      const p = await newPending();
+      window.location.assign(googleAuthUrl(`${window.location.origin}/app`, nonceFor(p), p.state));
+    } catch {
+      setAuthBusy(false);
+    }
+  };
 
   const drawerItems = open === "features" ? FEATURES_ITEMS : open === "protocol" ? PROTOCOL_ITEMS : null;
   const isFeaturesActive = pathname === "/poll" || pathname === "/guestbook" || pathname === "/features";
@@ -265,9 +306,14 @@ export default function AppBar() {
             <span className="gt-dot" aria-hidden="true" />
             <span>{CHAIN_ID}</span>
           </Link>
-          <Link href="/app" className="gt-cta gt-cta--emerald" onClick={() => setOpen(null)}>
-            Sign In
-          </Link>
+          <button
+            type="button"
+            className={`gt-cta ${session ? "gt-cta--signout" : "gt-cta--emerald"}`}
+            disabled={authBusy}
+            onClick={() => void handleAuth()}
+          >
+            {authBusy ? (session ? "Signing out…" : "Signing in…") : session ? "Sign Out" : "Sign In"}
+          </button>
           <button
             type="button"
             className="gt-burger"
@@ -324,9 +370,9 @@ export default function AppBar() {
       {mobileOpen && (
         <div className="gt-mobile">
           <div className="wrap gt-mobile__list">
-            <Link href="/app" onClick={() => setMobileOpen(false)}>
-              Sign In
-            </Link>
+            <button type="button" disabled={authBusy} onClick={() => void handleAuth()}>
+              {authBusy ? (session ? "Signing out…" : "Signing in…") : session ? "Sign Out" : "Sign In"}
+            </button>
             <Link href="/poll" onClick={() => setMobileOpen(false)}>
               Demo Poll
             </Link>
