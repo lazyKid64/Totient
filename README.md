@@ -53,8 +53,8 @@
 Built for the **Gnome Tavern Hackathon** and running live against the deployed `v2` realms on `onyx-1`:
 
 <p align="center">
-  <a href="https://totient-phi.vercel.app/app">
-    <img src="docs/screenshots/signin-rules.png" alt="Totient Sign-In and Live 17-Rule On-Chain Inspector" width="100%" />
+  <a href="https://totient-phi.vercel.app">
+    <img src="docs/screenshots/live-walkthrough.gif" alt="Live walkthrough of Totient on totient-phi.vercel.app against Gno.land onyx-1" width="100%" />
   </a>
 </p>
 
