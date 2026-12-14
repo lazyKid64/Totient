@@ -17,7 +17,7 @@ type Adena = {
   DoContract(tx: unknown): Promise<{ status?: string; message?: string }>;
 };
 
-const CODE = `import totient "gno.land/r/nym-totient000/totient/v1"
+const CODE = `import totient "gno.land/r/nym-totient000/totient/v2"
 
 func Sign(cur realm, message, sessionPubHex string, seq int64, sigHex string) string {
 	message = mustText(message)
@@ -149,7 +149,7 @@ export default function Guestbook() {
               value={text}
               maxLength={140}
               onChange={(e) => setText(e.target.value)}
-              placeholder="gm from a Google account, no wallet"
+              placeholder="gm from Google, no wallet"
               style={{
                 width: "100%",
                 margin: "8px 0 12px",
@@ -190,7 +190,7 @@ export default function Guestbook() {
           </section>
         </BorderBeam>
 
-        <BorderBeam className="fade grid min-w-0 rounded-2xl" speed={6} delay={-3} length={12} style={{ animationDelay: "80ms" }}>
+        <BorderBeam className="fade grid min-w-0 rounded-2xl" speed={6} delay={-3} length={12}>
           <section className="card" aria-labelledby="gb-entries" style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
               <h2 id="gb-entries" className="hd" style={{ fontSize: 22, margin: "0 0 12px" }}>
@@ -243,7 +243,7 @@ export default function Guestbook() {
         </BorderBeam>
       </div>
       <BorderBeam className="fade grid min-w-0 rounded-2xl" speed={7} delay={-1.5} length={12} style={{ marginTop: 24 }}>
-        <section className="card" aria-labelledby="gb-code">
+        <section className="card min-w-0" aria-labelledby="gb-code">
           <h2 id="gb-code" className="hd" style={{ fontSize: 22, margin: "0 0 12px" }}>
             The realm&apos;s whole integration
           </h2>

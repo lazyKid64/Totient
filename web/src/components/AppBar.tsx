@@ -95,6 +95,29 @@ export default function AppBar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hoverStamp = useRef<{ key: DrawerKey; time: number }>({ key: null, time: 0 });
+
+  const openFromHover = (key: DrawerKey, timeStamp: number) => {
+    clearTimer();
+    if (open !== key) {
+      hoverStamp.current = { key, time: timeStamp };
+    }
+    setOpen(key);
+  };
+
+  const toggleFromClick = (key: DrawerKey, detail: number, timeStamp: number) => {
+    clearTimer();
+    const justHovered =
+      detail > 0 &&
+      hoverStamp.current.key === key &&
+      timeStamp - hoverStamp.current.time < 450;
+    if (justHovered) {
+      hoverStamp.current = { key: null, time: 0 };
+      setOpen(key);
+      return;
+    }
+    setOpen((v) => (v === key ? null : key));
+  };
 
   const clearTimer = () => {
     if (closeTimer.current) {
@@ -157,11 +180,8 @@ export default function AppBar() {
             type="button"
             className={`gt-nav__item ${open === "features" || isFeaturesActive ? "is-active" : ""}`}
             aria-expanded={open === "features"}
-            onMouseEnter={() => {
-              clearTimer();
-              setOpen("features");
-            }}
-            onClick={() => setOpen((v) => (v === "features" ? null : "features"))}
+            onMouseEnter={(e) => openFromHover("features", e.timeStamp)}
+            onClick={(e) => toggleFromClick("features", e.detail, e.timeStamp)}
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />
@@ -207,11 +227,8 @@ export default function AppBar() {
             type="button"
             className={`gt-nav__item ${open === "protocol" || isProtocolActive ? "is-active" : ""}`}
             aria-expanded={open === "protocol"}
-            onMouseEnter={() => {
-              clearTimer();
-              setOpen("protocol");
-            }}
-            onClick={() => setOpen((v) => (v === "protocol" ? null : "protocol"))}
+            onMouseEnter={(e) => openFromHover("protocol", e.timeStamp)}
+            onClick={(e) => toggleFromClick("protocol", e.detail, e.timeStamp)}
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2V4Z" />

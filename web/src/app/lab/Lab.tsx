@@ -64,8 +64,8 @@ export default function Lab() {
         <Stat big={String(lab.runs)} label={`runs recorded on ${lab.chain}`} delay={-4} />
       </div>
       <BorderBeam className="grid min-w-0 rounded-2xl" speed={8} delay={-1.5} length={10}>
-        <div className="card" style={{ padding: 0, overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+        <div className="card min-w-0" style={{ padding: 0, overflowX: "auto" }}>
+          <table className="lab-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
             <thead>
               <tr style={{ textAlign: "left", color: "var(--muted)", fontSize: 12 }}>
                 <th style={th}>#</th>
@@ -81,16 +81,16 @@ export default function Lab() {
                 const good = a.id === 0 ? answer === "accepted" : answer.startsWith("rejected:");
                 return (
                   <tr key={a.id} style={{ borderTop: "1px solid var(--line)" }}>
-                    <td style={{ ...td, color: "var(--muted)" }} className="mono">
+                    <td data-col="num" style={{ ...td, color: "var(--muted)" }} className="mono">
                       {a.id}
                     </td>
-                    <td style={td}>
+                    <td data-col="attack" style={td}>
                       <div style={{ fontWeight: 600 }}>{a.name}</div>
                       <div className="muted" style={{ fontSize: 13 }}>
                         {a.what}
                       </div>
                     </td>
-                    <td style={td}>
+                    <td data-col="result" style={td}>
                       <div className={`mono ${answer === "not run yet" ? "muted" : good ? "ok" : "bad"}`} style={{ fontSize: 12.5 }}>
                         {answer}
                       </div>
@@ -110,8 +110,8 @@ export default function Lab() {
                         </div>
                       )}
                     </td>
-                    <td style={{ ...td, textAlign: "right" }}>
-                      <button className="btn" style={{ padding: "6px 14px" }} disabled={busy !== null} onClick={() => void run(a.id)}>
+                    <td data-col="action" style={{ ...td, textAlign: "right" }}>
+                      <button className="btn" style={{ padding: "8px 16px" }} disabled={busy !== null} onClick={() => void run(a.id)}>
                         {busy === a.id ? "…" : "Run"}
                       </button>
                     </td>

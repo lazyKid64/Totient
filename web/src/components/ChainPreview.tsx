@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CHAIN_ID } from "@/lib/config";
 import { BorderBeam } from "@/components/ui/border-beam";
 
@@ -65,25 +65,35 @@ export default function ChainPreview({ running }: { running?: boolean }) {
   }, []);
 
   // Play the rules through, hold, then start again. Reduced motion shows them done.
+  const stepRef = useRef({ i: -1, hold: 0 });
+  const stageToRule = [0, 3, 7, RULES.length];
+
+  const jumpToStage = (stage: number) => {
+    const nextRule = stageToRule[stage] ?? 0;
+    stepRef.current = { i: nextRule, hold: 0 };
+    setAt(nextRule);
+    setHop(stage * 3);
+  };
+
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const t = setTimeout(() => setAt(RULES.length), 0);
       return () => clearTimeout(t);
     }
-    let i = -1;
-    let hold = 0;
+    stepRef.current = { i: -1, hold: 0 };
     const t = setInterval(() => {
       if (document.hidden) return;
-      if (i >= RULES.length) {
-        if (++hold > 9) {
-          hold = 0;
-          i = -1;
+      const cur = stepRef.current;
+      if (cur.i >= RULES.length) {
+        if (++cur.hold > 9) {
+          cur.hold = 0;
+          cur.i = -1;
         }
       } else {
-        i++;
-        if (i === RULES.length) window.dispatchEvent(new Event("totient:pulse"));
+        cur.i++;
+        if (cur.i === RULES.length) window.dispatchEvent(new Event("totient:pulse"));
       }
-      setAt(i);
+      setAt(cur.i);
       setHop((h) => (h + 1) % (FLOW.length * 3));
     }, 380);
     return () => clearInterval(t);
@@ -94,7 +104,7 @@ export default function ChainPreview({ running }: { running?: boolean }) {
   const done = at >= RULES.length;
 
   return (
-    <BorderBeam className="fade grid min-w-0 rounded-2xl" speed={6} delay={-3} length={12} style={{ animationDelay: "80ms" }}>
+    <BorderBeam className="fade grid min-w-0 rounded-2xl" speed={6} delay={-3} length={12}>
       <aside className="card cp" aria-labelledby="cp-title">
         <div className="cp-head">
           <h2 id="cp-title" className="hd">
@@ -109,7 +119,14 @@ export default function ChainPreview({ running }: { running?: boolean }) {
         <ol className="cp-flow" aria-label="The path a sign-in takes">
           {FLOW.map((f, i) => (
             <li key={f} className={Math.floor(hop / 3) === i ? "on" : ""}>
-              {f}
+              <button
+                type="button"
+                className="cp-flow__btn"
+                aria-pressed={Math.floor(hop / 3) === i}
+                onClick={() => jumpToStage(i)}
+              >
+                {f}
+              </button>
             </li>
           ))}
         </ol>

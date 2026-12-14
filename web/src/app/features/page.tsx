@@ -121,7 +121,7 @@ export default function FeaturesPage() {
                       <a
                         key={s.label}
                         className="btn"
-                        style={{ padding: "6px 14px", fontSize: 13 }}
+                        style={{ padding: "9px 16px", fontSize: 13 }}
                         href={s.href}
                         target="_blank"
                         rel="noreferrer"
@@ -129,7 +129,7 @@ export default function FeaturesPage() {
                         {s.label} ↗
                       </a>
                     ) : (
-                      <Link key={s.label} className="btn" style={{ padding: "6px 14px", fontSize: 13 }} href={s.href}>
+                      <Link key={s.label} className="btn" style={{ padding: "9px 16px", fontSize: 13 }} href={s.href}>
                         {s.label}
                       </Link>
                     ),
