@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 260" width="1120" height="260">
+  <!-- Light Card Frame -->
+  <rect x="2" y="2" width="1116" height="256" rx="28" fill="#f4f4f5" stroke="#dcdce2" stroke-width="2" />
+
+  <!-- Official 5B Interlock Weave T·φ Mark (Light Variant) -->
+  <g transform="translate(88, 38) scale(0.36)">
+    <rect width="512" height="512" rx="112" fill="#ffffff" stroke="#dcdce2" stroke-width="10" />
+    <path d="M 106 92 H 346 V 132 H 276 V 300 H 236 V 132 H 106 Z" fill="#111113" />
+    <rect x="366" y="92" width="40" height="40" fill="#159960" />
+    <path d="M 216 202 H 195 A 69 69 0 0 0 195 340 H 317 A 69 69 0 0 0 317 202 H 296"
+          fill="none" stroke="#111113" stroke-width="40" stroke-linecap="butt" />
+    <rect x="236" y="380" width="40" height="40" fill="#111113" />
+  </g>
+
+  <!-- Custom Outlined Geometric Wordmark: TOTIENT -->
+  <g fill="#111113" transform="translate(-14, -30)">
+    <!-- T -->
+    <rect x="348" y="104" width="84" height="20" />
+    <rect x="379" y="104" width="22" height="112" />
+    <!-- O -->
+    <path fill-rule="evenodd" d="M 498 102 C 530 102 550 124 550 160 C 550 196 530 218 498 218 C 466 218 446 196 446 160 C 446 124 466 102 498 102 Z M 498 122 C 479 122 468 136 468 160 C 468 184 479 198 498 198 C 517 198 528 184 528 160 C 528 136 517 122 498 122 Z" />
+    <!-- T -->
+    <rect x="566" y="104" width="84" height="20" />
+    <rect x="597" y="104" width="22" height="112" />
+    <!-- I -->
+    <rect x="672" y="104" width="22" height="112" />
+    <!-- E -->
+    <rect x="722" y="104" width="22" height="112" />
+    <rect x="722" y="104" width="80" height="20" />
+    <rect x="722" y="150" width="68" height="19" />
+    <rect x="722" y="196" width="80" height="20" />
+    <!-- N -->
+    <rect x="828" y="104" width="22" height="112" />
+    <rect x="898" y="104" width="22" height="112" />
+    <polygon points="828,104 849,104 920,216 899,216" />
+    <!-- T -->
+    <rect x="942" y="104" width="84" height="20" />
+    <rect x="973" y="104" width="22" height="112" />
+  </g>
+
+  <!-- Minimal Mint Verification Accent Dot -->
+  <rect x="1024" y="74" width="14" height="14" fill="#159960" />
+</svg>
