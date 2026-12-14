@@ -122,7 +122,7 @@ func TestLifecycle(cur realm, t *testing.T) {
 	advance(keys.Lifetime)
 	wantErr(t, "k1", keys.ErrExpiredKey)
 	j := keys.JSON()
-	for _, w := range []string{`"threshold":2`, `"govDelay":172800`, `"renewals":1`, `"paused":false`} {
+	for _, w := range []string{`"threshold":2`, `"delay":10800`, `"govDelay":172800`, `"renewals":1`, `"paused":false`} {
 		if !strings.Contains(j, w) {
 			t.Fatalf("JSON lacks %s:\n%s", w, j)
 		}

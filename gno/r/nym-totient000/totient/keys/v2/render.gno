@@ -15,7 +15,7 @@ func Render(path string) string {
 	out := "# Totient key registry (v2)\n\n" +
 		"Google's RS256 keys, as posted by attesters. A key is usable only after " +
 		strconv.Itoa(threshold) + " of the " + strconv.Itoa(len(attesters)) +
-		" current attesters post the same modulus and a 24-hour public delay passes with no veto. " +
+		" current attesters post the same modulus and a 3-hour public delay passes with no veto. " +
 		"Revocation is permanent, and changes to the attesters or admin wait 48 hours in public.\n\n"
 	if paused {
 		out += "> **Paused** by `" + pausedBy.String() + "`: " + sanitize.InlineText(pauseReason) +

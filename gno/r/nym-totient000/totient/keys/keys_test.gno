@@ -90,7 +90,7 @@ func TestRegistryLifecycle(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(attB))
 	mustPanic(t, "different modulus", func() { keys.ProposeKey(cross(cur), "k1", modulus(0x22)) })
 
-	// 2 of 2: in delay until 24 hours pass.
+	// 2 of 2: in delay until 3 hours pass.
 	keys.ProposeKey(cross(cur), "k1", modulus(0x11))
 	if _, err := keys.Lookup("k1"); err != keys.ErrInDelay {
 		t.Fatalf("in delay: %v", err)
@@ -108,7 +108,7 @@ func TestRegistryLifecycle(cur realm, t *testing.T) {
 		t.Fatalf("active: %v", err)
 	}
 	j := keys.JSON()
-	for _, want := range []string{`"threshold":2`, `"kid":"k1","status":"active","approvals":2`, `"delay":86400`} {
+	for _, want := range []string{`"threshold":2`, `"kid":"k1","status":"active","approvals":2`, `"delay":10800`} {
 		if !strings.Contains(j, want) {
 			t.Fatalf("JSON lacks %s:\n%s", want, j)
 		}

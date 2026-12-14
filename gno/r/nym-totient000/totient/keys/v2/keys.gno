@@ -4,7 +4,7 @@
 //
 //   - Threshold of the CURRENT attesters posted the same modulus for its kid
 //     (approvals from removed attesters no longer count),
-//   - a public delay (24 hours) has passed since then, during which any
+//   - a public delay (3 hours) has passed since then, during which any
 //     attester can veto it once,
 //   - the (kid, modulus) pair was never revoked: revocation is permanent,
 //   - it is less than 30 days past activation (threshold attesters can renew
@@ -29,7 +29,7 @@ import (
 )
 
 const (
-	Delay        int64 = 24 * 60 * 60      // seconds between threshold and activation
+	Delay        int64 = 3 * 60 * 60       // seconds between threshold and activation
 	Lifetime     int64 = 30 * 24 * 60 * 60 // seconds a key stays active
 	GovDelay     int64 = 48 * 60 * 60      // seconds a governance change waits
 	MaxAttesters       = 9

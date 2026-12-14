@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys the stable core to onyx-1 and starts the key registry's 24-hour
+# Deploys the stable core to onyx-1 and starts the key registry's 3-hour
 # clock: the JWT parser and the key registry, then proposes Google's current
 # signing keys. The login realm and poll are deployed later.
 #
@@ -104,4 +104,4 @@ while read -r kid n <&3; do
 done 3<<<"$GOOGLE_KEYS"
 
 echo
-echo "== Done. Google's keys become usable 24 hours after they were proposed."
+echo "== Done. Google's keys become usable 3 hours after they were proposed."

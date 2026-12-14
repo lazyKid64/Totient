@@ -128,4 +128,4 @@ else
 fi
 
 echo
-echo "== Done. totient/v2, poll/v2 and guestbook/v2 are live on $CHAIN. Logins work once keys/v2's keys pass their 24-hour delay."
+echo "== Done. totient/v2, poll/v2 and guestbook/v2 are live on $CHAIN. Logins work once keys/v2's keys pass their 3-hour delay."

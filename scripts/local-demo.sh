@@ -2,7 +2,7 @@
 # Try the whole flow with your real Google account right now, on a local chain.
 #
 # It starts a local gno.land node (gnodev) with every Totient realm, registers
-# Google's current keys with the 24-hour delay set to 0 (this local copy
+# Google's current keys with the 3-hour delay set to 0 (this local copy
 # only), and serves the web app at http://localhost:3000. Sign in at
 # http://localhost:3000/app, then vote at /poll. Press Ctrl+C to stop.
 #
@@ -31,7 +31,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "== staging the realms (local copy: 24-hour key delay set to 0, admin = test1)"
+echo "== staging the realms (local copy: 3-hour key delay set to 0, admin = test1)"
 for d in p/nym-totient000/rs256 p/nym-totient000/jwt r/nym-totient000/totient/keys r/nym-totient000/totient/v1 \
 	r/nym-totient000/totient/poll r/nym-totient000/totient/lab r/nym-totient000/totient/guestbook; do
 	mkdir -p "$WORK/gno/$d"
@@ -46,7 +46,7 @@ for d in p/nt/avl/v0 p/nt/ufmt/v0; do
 done
 sed -i 's/g1klqw9tsk75psgmtxptw04wrdux9nlck8x3esgr/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/g' \
 	"$WORK/gno/r/nym-totient000/totient/keys/keys.gno" "$WORK/gno/r/nym-totient000/totient/poll/poll.gno"
-sed -i -E 's/Delay(\s+)int64 = 24 \* 60 \* 60/Delay\1int64 = 0/' "$WORK/gno/r/nym-totient000/totient/keys/keys.gno"
+sed -i -E 's/Delay(\s+)int64 = (24|3) \* 60 \* 60/Delay\1int64 = 0/' "$WORK/gno/r/nym-totient000/totient/keys/keys.gno"
 grep -q "Delay        int64 = 0" "$WORK/gno/r/nym-totient000/totient/keys/keys.gno"
 
 # Empty blocks every second keep the chain clock near real time; without them

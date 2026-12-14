@@ -95,7 +95,7 @@ A new link replaces the old one on both sides, so one Google account maps to at 
 
 - It is `sha256(field("totient/v1/id") | field(issuer) | field(clientID) | field(sub))` in hex. It is stable for one Google account and Totient's client ID, and reveals nothing about the account.
 - It proves "one Google account". It does not prove one human, since a person can own several Google accounts. Use it for sign-in, one-per-account limits and reputation, not for sybil-proof voting with money at stake.
-- Trust comes from the key registry (`totient/keys`). Google's keys are added after a public 24-hour delay, can be vetoed by attesters, and expire. Read the [trust page](https://github.com/lazyKid64/Totient#trust-model) for the full model.
+- Trust comes from the key registry (`totient/keys`). Google's keys are added after a public 3-hour delay, can be vetoed by attesters, and expire. Read the [trust page](https://github.com/lazyKid64/Totient#trust-model) for the full model.
 
 ## 6. Using v2
 

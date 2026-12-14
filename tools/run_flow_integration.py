@@ -7,7 +7,7 @@ Tokens carry real timestamps, so the txtar is generated fresh on every run:
 It deploys rs256, jwt, keys, v1 and poll, registers a test Google key, logs in
 with a signed ID token, votes through the poll with the session key, and checks
 that a replayed token and a second vote are refused. For the test only, the
-keys realm's 24 h delay is set to 0 and the admin addresses become test1.
+keys realm's 3 h delay is set to 0 and the admin addresses become test1.
 """
 import base64, hashlib, json, pathlib, re, struct, subprocess, sys, time
 from cryptography.hazmat.primitives.asymmetric import rsa, padding, ed25519
@@ -85,7 +85,7 @@ for d, path in PKGS:
         if d in ("keys", "poll"):
             text = text.replace(DEPLOYER, TEST1)
         if d == "keys":
-            text = re.sub(r"Delay(\s+)int64 = 24 \* 60 \* 60", r"Delay\1int64 = 0", text)
+            text = re.sub(r"Delay(\s+)int64 = (?:24|3) \* 60 \* 60", r"Delay\1int64 = 0", text)
         out += [f"-- {d}/{f.name} --", text.rstrip("\n")]
 
 dest = GNO / "gno.land/pkg/integration/testdata/totient_flow.txtar"

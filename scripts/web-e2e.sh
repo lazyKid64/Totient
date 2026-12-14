@@ -37,7 +37,7 @@ for d in p/nt/avl/v0 p/nt/ufmt/v0 p/nt/markdown/sanitize/v0; do
 done
 sed -i 's/g1klqw9tsk75psgmtxptw04wrdux9nlck8x3esgr/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/g' \
 	"$WORK/gno/r/nym-totient000/totient/keys/keys.gno" "$WORK/gno/r/nym-totient000/totient/poll/poll.gno"
-sed -i -E 's/Delay(\s+)int64 = 24 \* 60 \* 60/Delay\1int64 = 0/' "$WORK/gno/r/nym-totient000/totient/keys/keys.gno"
+sed -i -E 's/Delay(\s+)int64 = (24|3) \* 60 \* 60/Delay\1int64 = 0/' "$WORK/gno/r/nym-totient000/totient/keys/keys.gno"
 grep -q "Delay        int64 = 0" "$WORK/gno/r/nym-totient000/totient/keys/keys.gno"
 if [ "$E2E_VERSION" = v2 ]; then
 	K2="$WORK/gno/r/nym-totient000/totient/keys/v2"
@@ -50,7 +50,7 @@ var (
 	threshold         = 1
 )
 GNO
-	sed -i -E 's/Delay(\s+)int64 = 24 \* 60 \* 60 /Delay\1int64 = 0 /' "$K2/keys.gno"
+	sed -i -E 's/Delay(\s+)int64 = (24|3) \* 60 \* 60 /Delay\1int64 = 0 /' "$K2/keys.gno"
 	grep -q "Delay        int64 = 0 " "$K2/keys.gno"
 	sed -i 's/g1klqw9tsk75psgmtxptw04wrdux9nlck8x3esgr/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/g' "$WORK/gno/r/nym-totient000/totient/poll/v2/poll.gno"
 fi

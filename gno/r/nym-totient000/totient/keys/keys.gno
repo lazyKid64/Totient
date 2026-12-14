@@ -4,7 +4,7 @@
 //
 //   - Threshold attesters posted the same modulus for its kid (the deployer
 //     alone at first; the plan is 2 of 3 independent attesters),
-//   - a public delay (24 hours) has passed since the threshold was reached,
+//   - a public delay (3 hours) has passed since the threshold was reached,
 //     during which any attester can veto it,
 //   - it has not been revoked by Threshold attesters, and
 //   - it is less than 30 days past activation.
@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	Delay        int64 = 24 * 60 * 60      // seconds between threshold and activation
+	Delay        int64 = 3 * 60 * 60       // seconds between threshold and activation
 	Lifetime     int64 = 30 * 24 * 60 * 60 // seconds a key stays active
 	MaxAttesters       = 9
 	maxKidLen          = 128

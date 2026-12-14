@@ -34,7 +34,7 @@ export default function TrustPage() {
               </dd>
               <dt>Key attesters</dt>
               <dd>
-                The chain can&apos;t fetch Google&apos;s keys, so people attest them. v2 needs 2 of 3 attesters, a 24-hour public delay with
+                The chain can&apos;t fetch Google&apos;s keys, so people attest them. v2 needs 2 of 3 attesters, a 3-hour public delay with
                 vetoes, and 48 hours&apos; notice before the attester set or admin can change. Any one attester can pause the registry in an
                 emergency. Next: hand the admin to GovDAO, and in the long run have validators agree on the keys themselves (Aptos&apos;s
                 JWK consensus).

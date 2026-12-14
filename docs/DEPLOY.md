@@ -26,7 +26,7 @@ It asks for the deployer seed phrase (the account `g1klqw9tsk75psgmtxptw04wrdux9
 ./scripts/deploy-core.sh deployer
 ```
 
-Deploys `p/nym-totient000/rs256` (if missing), `p/nym-totient000/jwt` and `r/nym-totient000/totient/keys`, waiting for onyx-1's approvals oracle after each (new packages park as *inert* until it enables them, usually within minutes). Then it reads Google's current signing keys (`tools/jwkshex`, which needs Go) and proposes each one. A key becomes usable **24 hours** after it is proposed, so run this at least a day before a demo.
+Deploys `p/nym-totient000/rs256` (if missing), `p/nym-totient000/jwt` and `r/nym-totient000/totient/keys`, waiting for onyx-1's approvals oracle after each (new packages park as *inert* until it enables them, usually within minutes). Then it reads Google's current signing keys (`tools/jwkshex`, which needs Go) and proposes each one. A key becomes usable **3 hours** after it is proposed, so run this at least 3 hours before a demo.
 
 ## 4. Deploy the app realms
 
@@ -47,7 +47,7 @@ ADMIN=g1... ATTESTERS=g1a,g1b,g1c ATT_KEYS="attester1 attester2" ./scripts/deplo
 ./scripts/deploy-v2.sh deployer
 ```
 
-The first deploys `totient/keys/v2` with your addresses and has two attesters approve every current Google key, which starts each key's 24-hour public delay. The second deploys `totient/v2`, `poll/v2` and `guestbook/v2` and opens the first v2 poll. After the delay, set `NEXT_PUBLIC_TOTIENT_VERSION=v2` for the web app. `node web/scripts/keeper.mjs` (also run every 6 hours by GitHub Actions) reports when a key needs proposing or renewing.
+The first deploys `totient/keys/v2` with your addresses and has two attesters approve every current Google key, which starts each key's 3-hour public delay. The second deploys `totient/v2`, `poll/v2` and `guestbook/v2` and opens the first v2 poll. After the delay, set `NEXT_PUBLIC_TOTIENT_VERSION=v2` for the web app. `node web/scripts/keeper.mjs` (also run every 6 hours by GitHub Actions) reports when a key needs proposing or renewing.
 
 ## The Day-1 probe
 

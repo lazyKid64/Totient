@@ -12,7 +12,7 @@ func Render(path string) string {
 	out := "# Totient key registry\n\n" +
 		"Google's RS256 keys, as posted by attesters. A key is usable only after " +
 		strconv.Itoa(threshold) + " of " + strconv.Itoa(len(attesters)) +
-		" attesters post the same modulus and a 24-hour public delay passes with no veto.\n\n" +
+		" attesters post the same modulus and a 3-hour public delay passes with no veto.\n\n" +
 		"## Keys\n\n| kid | Status | Approvals | Active from | Expires |\n| --- | --- | --- | --- | --- |\n"
 	if keys.Size() == 0 {
 		out += "| none yet | | | | |\n"

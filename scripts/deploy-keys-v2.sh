@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deploys the v2 key registry to onyx-1 with fresh trust settings, then has
-# attesters propose Google's current signing keys, which starts their 24-hour
+# attesters propose Google's current signing keys, which starts their 3-hour
 # public delay.
 #
 #   ADMIN=g1... ATTESTERS=g1aaa,g1bbb,g1ccc ATT_KEYS="attester1 attester2" \
@@ -140,4 +140,4 @@ for who in $ATT_KEYS; do
 done
 
 echo
-echo "== Done. Google's keys become usable in $KEYS 24 hours after the second approval."
+echo "== Done. Google's keys become usable in $KEYS 3 hours after the second approval."
