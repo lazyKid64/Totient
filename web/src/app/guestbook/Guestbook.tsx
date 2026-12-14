@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { promptAlertFromError } from "@/lib/alert";
 import { REALMS, realmUrl } from "@/lib/config";
 import { cleanMessage, signAction as guestAction } from "@/lib/guestbook";
 import { type Active, loadActive, SESSION_EVENT, saveLast, signAction } from "@/lib/session";
@@ -71,7 +72,11 @@ export default function Guestbook() {
     const s = loadActive();
     const message = cleanMessage(text);
     if (!s) return setSession(null);
-    if (!message) return setNote({ kind: "err", text: "Write 1 to 140 bytes, on one line." });
+    if (!message) {
+      const msg = "Write 1 to 140 bytes, on one line.";
+      promptAlertFromError(msg, "Invalid message");
+      return setNote({ kind: "err", text: msg });
+    }
     setBusy(true);
     setNote(null);
     try {
@@ -92,7 +97,9 @@ export default function Guestbook() {
       setText("");
       await refresh();
     } catch (e) {
-      setNote({ kind: "err", text: (e as Error).message });
+      const msg = (e as Error).message;
+      setNote({ kind: "err", text: msg });
+      promptAlertFromError(msg, "Guestbook sign reverted");
     } finally {
       setBusy(false);
     }
@@ -101,8 +108,16 @@ export default function Guestbook() {
   const signWithWallet = async () => {
     const adena = (window as unknown as { adena?: Adena }).adena;
     const message = cleanMessage(text);
-    if (!adena) return setNote({ kind: "err", text: "Adena wallet not found in this browser." });
-    if (!message) return setNote({ kind: "err", text: "Write 1 to 140 bytes, on one line." });
+    if (!adena) {
+      const msg = "Adena wallet not found in this browser.";
+      promptAlertFromError(msg, "Adena wallet not found");
+      return setNote({ kind: "err", text: msg });
+    }
+    if (!message) {
+      const msg = "Write 1 to 140 bytes, on one line.";
+      promptAlertFromError(msg, "Invalid message");
+      return setNote({ kind: "err", text: msg });
+    }
     setBusy(true);
     setNote(null);
     setTrace(null);
@@ -122,7 +137,9 @@ export default function Guestbook() {
       setText("");
       await refresh();
     } catch (e) {
-      setNote({ kind: "err", text: (e as Error).message });
+      const msg = (e as Error).message;
+      setNote({ kind: "err", text: msg });
+      promptAlertFromError(msg, "Wallet signature reverted");
     } finally {
       setBusy(false);
     }

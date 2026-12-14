@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { promptAlertFromError } from "@/lib/alert";
 import { REALMS } from "@/lib/config";
 import { voteAction } from "@/lib/encoding";
 import { type Active, loadActive, SESSION_EVENT, saveLast, signAction } from "@/lib/session";
@@ -79,7 +80,9 @@ export default function Polls() {
       });
       await refresh();
     } catch (e) {
-      setNote({ pollId: p.id, kind: "err", text: (e as Error).message });
+      const msg = (e as Error).message;
+      setNote({ pollId: p.id, kind: "err", text: msg });
+      promptAlertFromError(msg, "Vote reverted");
     } finally {
       setBusy(null);
     }

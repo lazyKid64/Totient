@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { promptAlertFromError } from "@/lib/alert";
 import { BorderBeam } from "@/components/ui/border-beam";
 
 type Attack = { id: number; name: string; what: string; expect: string; last: string; height: number; runs: number; ok: boolean | null };
@@ -39,6 +40,9 @@ export default function Lab() {
     const b = await fetch("/api/lab", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) })
       .then((r) => r.json())
       .catch(() => null);
+    if (!b?.ok) {
+      promptAlertFromError(b?.error ?? "Could not reach the Attack Lab relayer.", "Attack Lab request failed");
+    }
     setFresh((f) => ({ ...f, [id]: b?.ok ? { result: b.result, gasUsed: b.gasUsed, height: b.height } : (b?.error ?? "request failed") }));
     setBusy(null);
     await refresh();

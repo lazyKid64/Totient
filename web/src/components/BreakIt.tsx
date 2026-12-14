@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { promptAlertFromError } from "@/lib/alert";
 import { REALMS } from "@/lib/config";
 import { type Active, loadLast, signAction } from "@/lib/session";
 import SignedBytes from "./SignedBytes";
@@ -27,8 +28,11 @@ export default function BreakIt({ session }: { session: Active }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ kind, ...body }),
       }).then((x) => x.json());
-      if (!r?.ok) setRes((s) => ({ ...s, [kind]: { kind: "err", text: r?.error ?? "request failed" } }));
-      else if (r.refused)
+      if (!r?.ok) {
+        const msg = r?.error ?? "request failed";
+        setRes((s) => ({ ...s, [kind]: { kind: "err", text: msg } }));
+        promptAlertFromError(msg, "Attack request failed");
+      } else if (r.refused)
         setRes((s) => ({
           ...s,
           [kind]: {
@@ -39,9 +43,15 @@ export default function BreakIt({ session }: { session: Active }) {
               : "Refused inside the transaction, so no state changed.",
           },
         }));
-      else setRes((s) => ({ ...s, [kind]: { kind: "err", text: "The chain accepted it. That should never happen: please report it." } }));
+      else {
+        const msg = "The chain accepted it. That should never happen: please report it.";
+        setRes((s) => ({ ...s, [kind]: { kind: "err", text: msg } }));
+        promptAlertFromError(msg, "Unexpected chain acceptance");
+      }
     } catch {
-      setRes((s) => ({ ...s, [kind]: { kind: "err", text: "Could not reach the relayer." } }));
+      const msg = "Could not reach the relayer.";
+      setRes((s) => ({ ...s, [kind]: { kind: "err", text: msg } }));
+      promptAlertFromError(msg, "Relayer error");
     } finally {
       setBusy(null);
     }
@@ -52,7 +62,9 @@ export default function BreakIt({ session }: { session: Active }) {
       .then((r) => r.json())
       .catch(() => null);
     if (!q?.ok || !q.session) {
-      setRes((s) => ({ ...s, cross: { kind: "err", text: "Your session is not on chain any more. Sign in again." } }));
+      const msg = "Your session is not on chain any more. Sign in again.";
+      setRes((s) => ({ ...s, cross: { kind: "err", text: msg } }));
+      promptAlertFromError(msg, "Session unavailable");
       return;
     }
     const seq: number = q.session.nextSeq;

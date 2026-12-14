@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { promptAlertFromError } from "@/lib/alert";
 import { CHAIN_ID, REALMS, realmUrl, VERSION } from "@/lib/config";
 import { googleAuthUrl, parseReturn, peek } from "@/lib/oauth";
 import BreakIt from "@/components/BreakIt";
@@ -70,7 +71,9 @@ export default function SignIn() {
   const finish = useCallback(async (idToken: string, state: string) => {
     const pending = takePending();
     if (!pending || pending.state !== state) {
-      setPhase({ kind: "error", message: "This sign-in did not start in this tab, so it was ignored. Please try again." });
+      const msg = "This sign-in did not start in this tab, so it was ignored. Please try again.";
+      promptAlertFromError(msg, "Sign-in blocked");
+      setPhase({ kind: "error", message: msg });
       return;
     }
     const claims = peek(idToken)?.payload;
@@ -81,7 +84,9 @@ export default function SignIn() {
         const notice = await finishLink(pending.link, idToken, pending.pub, pending.exp);
         setPhase(a ? { kind: "in", session: a, onChain: true, notice } : { kind: "idle", notice });
       } catch (e) {
-        setPhase({ kind: "error", message: (e as Error).message });
+        const msg = (e as Error).message;
+        promptAlertFromError(msg, "Wallet link failed");
+        setPhase({ kind: "error", message: msg });
       }
       return;
     }
@@ -93,7 +98,9 @@ export default function SignIn() {
     }).catch(() => null);
     const body = res ? await res.json().catch(() => null) : null;
     if (!body?.ok) {
-      setPhase({ kind: "error", message: body?.error ?? "Could not reach the relayer." });
+      const msg = body?.error ?? "Could not reach the relayer.";
+      promptAlertFromError(msg, "Sign-in reverted");
+      setPhase({ kind: "error", message: msg });
       return;
     }
     const session: Active = {
@@ -121,7 +128,9 @@ export default function SignIn() {
         history.replaceState(null, "", window.location.pathname);
         if ("error" in ret) {
           takePending();
-          setPhase({ kind: "error", message: ret.error === "access_denied" ? "Sign-in was cancelled." : `Google returned: ${ret.error}` });
+          const msg = ret.error === "access_denied" ? "Sign-in was cancelled." : `Google returned: ${ret.error}`;
+          promptAlertFromError(msg, "Sign-in cancelled");
+          setPhase({ kind: "error", message: msg });
         } else {
           void finish(ret.idToken, ret.state);
         }
@@ -280,7 +289,10 @@ export default function SignIn() {
                             signOut();
                             setPhase({ kind: "idle" });
                           })
-                          .catch((e: Error) => setPhase({ kind: "in", session: s, onChain: true, notice: e.message }));
+                          .catch((e: Error) => {
+                            promptAlertFromError(e, "On-chain sign out failed");
+                            setPhase({ kind: "in", session: s, onChain: true, notice: e.message });
+                          });
                       }}
                     >
                       Sign out on chain

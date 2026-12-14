@@ -8,6 +8,7 @@
 // v1: the session key signs "totient:link:<wallet>" and the wallet sends
 // LinkAddress.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { promptAlertFromError } from "@/lib/alert";
 import { googleAuthUrl } from "@/lib/oauth";
 import { REALMS, VERSION } from "@/lib/config";
 import { type Active, newPending, nonceFor, signAction } from "@/lib/session";
@@ -91,7 +92,9 @@ export default function LinkWallet({
       if (res?.status !== "success") throw new Error(res?.message ?? "The wallet did not send the transaction.");
       setState({ kind: "ok", text: `Linked ${addr.slice(0, 10)}…${addr.slice(-6)} to this Google identity.` });
     } catch (e) {
-      setState({ kind: "err", text: (e as Error).message });
+      const msg = (e as Error).message;
+      setState({ kind: "err", text: msg });
+      promptAlertFromError(msg, "Wallet link failed");
     }
   }, [session]);
 
