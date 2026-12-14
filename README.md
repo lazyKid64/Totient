@@ -1,9 +1,11 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="logo/totient-banner-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="logo/totient-banner-light.svg" />
-    <img alt="Totient — Google sign-in verified on chain for Gno.land" src="logo/totient-banner-dark.svg" width="100%" />
-  </picture>
+  <a href="https://totient-phi.vercel.app">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="logo/totient-banner-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="logo/totient-banner-light.svg" />
+      <img alt="Totient — Google sign-in verified on chain for Gno.land (Click to open live app)" src="logo/totient-banner-dark.svg" width="100%" />
+    </picture>
+  </a>
 </p>
 
 <p align="center">
@@ -54,31 +56,6 @@ Built for the **Gnome Tavern Hackathon** and running live against the deployed `
   <a href="https://totient-phi.vercel.app/app">
     <img src="docs/screenshots/signin-rules.png" alt="Totient Sign-In and Live 17-Rule On-Chain Inspector" width="100%" />
   </a>
-</p>
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="https://totient-phi.vercel.app">
-        <img src="docs/screenshots/landing-hero.png" alt="Totient Landing Page" width="100%" />
-      </a>
-      <p align="center"><sub><strong>Interactive Landing (<code>/</code>)</strong> — WebGL token light ribbons, 5-layer depth breakdown, live chain counters</sub></p>
-    </td>
-    <td width="50%" valign="top">
-      <a href="https://totient-phi.vercel.app/trust">
-        <img src="docs/screenshots/trust-registry.png" alt="Totient 2-of-3 Key Registry on onyx-1" width="100%" />
-      </a>
-      <p align="center"><sub><strong>Live Trust Registry (<code>/trust</code>)</strong> — 2-of-3 quorum, 24 h delay clock, active Google keys &amp; on-chain audit log</sub></p>
-    </td>
-  </tr>
-</table>
-
-<p align="center">
-  <a href="https://totient-phi.vercel.app/poll">
-    <img src="docs/screenshots/poll-demo.png" alt="Totient Walletless Demo Poll on onyx-1" width="100%" />
-  </a>
-  <br />
-  <sub><strong>Walletless Demo Poll (<code>/poll</code>)</strong> — One vote per Google account, signed by a non-extractable browser session key and verified on chain</sub>
 </p>
 
 ---
