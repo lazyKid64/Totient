@@ -1,12 +1,143 @@
+"use client";
+
 import Link from "next/link";
-import { CHAIN_ID } from "@/lib/config";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { CHAIN_ID, REALMS, realmUrl } from "@/lib/config";
+
+type DrawerKey = "features" | "protocol" | null;
+
+type DrawerItem = {
+  title: string;
+  desc: string;
+  href: string;
+  external?: boolean;
+  icon: React.ReactNode;
+};
+
+const FEATURES_ITEMS: DrawerItem[] = [
+  {
+    title: "Demo Poll",
+    desc: "One vote per Google account, verified on chain",
+    href: "/poll",
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <path d="M8 12l2.5 2.5L16 9" />
+      </svg>
+    ),
+  },
+  {
+    title: "Guestbook Realm",
+    desc: "60-line importer: session key & linked wallet",
+    href: "/guestbook",
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+        <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z" />
+        <path d="M8 8h8M8 12h6" />
+      </svg>
+    ),
+  },
+  {
+    title: "All 12 Features",
+    desc: "Every capability linked to live chain state",
+    href: "/features",
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+        <rect x="3" y="3" width="7" height="7" rx="1" />
+        <rect x="14" y="3" width="7" height="7" rx="1" />
+        <rect x="3" y="14" width="7" height="7" rx="1" />
+        <rect x="14" y="14" width="7" height="7" rx="1" />
+      </svg>
+    ),
+  },
+];
+
+const PROTOCOL_ITEMS: DrawerItem[] = [
+  {
+    title: "Gas & Limits",
+    desc: "5.11M gas RS256 benchmark & honest trade-offs",
+    href: "/gas",
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+        <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8Z" />
+      </svg>
+    ),
+  },
+  {
+    title: "Integrate Guide",
+    desc: "Add totient.Authorize to a Gno realm in 10 lines",
+    href: "https://github.com/lazyKid64/Totient/blob/main/docs/INTEGRATE.md",
+    external: true,
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+        <path d="m8 9-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12" />
+      </svg>
+    ),
+  },
+  {
+    title: "Inspect on gnoweb",
+    desc: `Live ${REALMS.login.replace(/^gno\.land\//, "")} source & state`,
+    href: realmUrl(REALMS.login),
+    external: true,
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+      </svg>
+    ),
+  },
+];
 
 export default function AppBar() {
+  const pathname = usePathname();
+  const [open, setOpen] = useState<DrawerKey>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearTimer = () => {
+    if (closeTimer.current) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+  };
+
+  const scheduleClose = () => {
+    clearTimer();
+    closeTimer.current = setTimeout(() => setOpen(null), 130);
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(null);
+        setMobileOpen(false);
+      }
+    };
+    const onClick = (e: MouseEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setOpen(null);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClick);
+    };
+  }, []);
+
+  const drawerItems = open === "features" ? FEATURES_ITEMS : open === "protocol" ? PROTOCOL_ITEMS : null;
+  const isFeaturesActive = pathname === "/poll" || pathname === "/guestbook" || pathname === "/features";
+  const isProtocolActive = pathname === "/gas";
+
   return (
-    <header className="bar">
-      <div className="wrap">
-        <Link href="/" className="brand hd" aria-label="Totient home">
-          <svg width="24" height="24" viewBox="64 64 384 384" fill="none" aria-hidden="true">
+    <header ref={headerRef} className="gt-bar" onMouseLeave={scheduleClose} onMouseEnter={clearTimer}>
+      <div className="wrap gt-bar__inner">
+        {/* Left Brand */}
+        <Link href="/" className="brand hd gt-brand" aria-label="Totient home" onClick={() => setOpen(null)}>
+          <svg width="22" height="22" viewBox="64 64 384 384" fill="none" aria-hidden="true">
             <path d="M 106 92 H 346 V 132 H 276 V 300 H 236 V 132 H 106 Z" fill="#f2f2f2" />
             <rect x="366" y="92" width="40" height="40" fill="#6fd3a0" />
             <path
@@ -17,19 +148,189 @@ export default function AppBar() {
             />
             <rect x="236" y="380" width="40" height="40" fill="#f2f2f2" />
           </svg>
-          Totient
+          <span>Totient</span>
         </Link>
-        <nav className="nav" aria-label="Main">
-          <Link href="/app">Sign in</Link>
-          <Link href="/poll">Poll</Link>
-          <Link href="/guestbook">Guestbook</Link>
-          <Link href="/lab">Attack Lab</Link>
-          <Link href="/trust">Trust</Link>
-          <Link href="/gas">Gas</Link>
-          <Link href="/features">Features</Link>
+
+        {/* Desktop Monospace Navigation with Hairline Dividers */}
+        <nav className="gt-nav" aria-label="Main">
+          <button
+            type="button"
+            className={`gt-nav__item ${open === "features" || isFeaturesActive ? "is-active" : ""}`}
+            aria-expanded={open === "features"}
+            onMouseEnter={() => {
+              clearTimer();
+              setOpen("features");
+            }}
+            onClick={() => setOpen((v) => (v === "features" ? null : "features"))}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />
+            </svg>
+            <span>Features</span>
+            <svg
+              className={`gt-chev ${open === "features" ? "is-open" : ""}`}
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+
+          <span className="gt-sep" aria-hidden="true" />
+
+          <Link href="/lab" className={`gt-nav__item ${pathname === "/lab" ? "is-active" : ""}`} onMouseEnter={() => setOpen(null)}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+              <path d="M12 8v4M12 16h.01" />
+            </svg>
+            <span>Attack Lab</span>
+          </Link>
+
+          <span className="gt-sep" aria-hidden="true" />
+
+          <Link href="/trust" className={`gt-nav__item ${pathname === "/trust" ? "is-active" : ""}`} onMouseEnter={() => setOpen(null)}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <circle cx="8" cy="15" r="4" />
+              <path d="m10.85 12.15 8.15-8.15M16 7l3 3M18 5l2 2" />
+            </svg>
+            <span>Trust</span>
+          </Link>
+
+          <span className="gt-sep" aria-hidden="true" />
+
+          <button
+            type="button"
+            className={`gt-nav__item ${open === "protocol" || isProtocolActive ? "is-active" : ""}`}
+            aria-expanded={open === "protocol"}
+            onMouseEnter={() => {
+              clearTimer();
+              setOpen("protocol");
+            }}
+            onClick={() => setOpen((v) => (v === "protocol" ? null : "protocol"))}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2V4Z" />
+              <path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7V4Z" />
+            </svg>
+            <span>Resources</span>
+            <svg
+              className={`gt-chev ${open === "protocol" ? "is-open" : ""}`}
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+
+          <span className="gt-sep" aria-hidden="true" />
+
+          <Link href="/poll" className={`gt-nav__item ${pathname === "/poll" ? "is-active" : ""}`} onMouseEnter={() => setOpen(null)}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M4 19h16M7 15V9M12 15V5M17 15v-3" />
+            </svg>
+            <span>Live Poll</span>
+          </Link>
         </nav>
-        <span className="pill">{CHAIN_ID} testnet</span>
+
+        {/* Right Rectangular Greptile-Style Action Pair */}
+        <div className="gt-actions">
+          <Link href="/trust" className="gt-cta gt-cta--dark" title={`Verified on ${CHAIN_ID} testnet`} onClick={() => setOpen(null)}>
+            <span className="gt-dot" aria-hidden="true" />
+            <span>{CHAIN_ID}</span>
+          </Link>
+          <Link href="/app" className="gt-cta gt-cta--emerald" onClick={() => setOpen(null)}>
+            Sign In
+          </Link>
+          <button
+            type="button"
+            className="gt-burger"
+            aria-label="Toggle navigation menu"
+            aria-expanded={mobileOpen}
+            onClick={() => setMobileOpen((v) => !v)}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+              {mobileOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+            </svg>
+          </button>
+        </div>
       </div>
+
+      {/* Greptile-Inspired 3-Column Dashed Architectural Sub-Drawer */}
+      {drawerItems && (
+        <div className="gt-drawer" role="region" aria-label={`${open} menu`}>
+          <div className="wrap gt-drawer__grid">
+            {drawerItems.map((item) =>
+              item.external ? (
+                <a
+                  key={item.title}
+                  href={item.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="gt-drawer__cell"
+                  onClick={() => setOpen(null)}
+                >
+                  <span className="gt-drawer__icon" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  <span className="gt-drawer__body">
+                    <span className="gt-drawer__title">{item.title} ↗</span>
+                    <span className="gt-drawer__desc">{item.desc}</span>
+                  </span>
+                </a>
+              ) : (
+                <Link key={item.title} href={item.href} className="gt-drawer__cell" onClick={() => setOpen(null)}>
+                  <span className="gt-drawer__icon" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  <span className="gt-drawer__body">
+                    <span className="gt-drawer__title">{item.title}</span>
+                    <span className="gt-drawer__desc">{item.desc}</span>
+                  </span>
+                </Link>
+              ),
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Collapsible Grid */}
+      {mobileOpen && (
+        <div className="gt-mobile">
+          <div className="wrap gt-mobile__list">
+            <Link href="/app" onClick={() => setMobileOpen(false)}>
+              Sign In
+            </Link>
+            <Link href="/poll" onClick={() => setMobileOpen(false)}>
+              Demo Poll
+            </Link>
+            <Link href="/guestbook" onClick={() => setMobileOpen(false)}>
+              Guestbook
+            </Link>
+            <Link href="/lab" onClick={() => setMobileOpen(false)}>
+              Attack Lab
+            </Link>
+            <Link href="/trust" onClick={() => setMobileOpen(false)}>
+              Trust ({CHAIN_ID})
+            </Link>
+            <Link href="/gas" onClick={() => setMobileOpen(false)}>
+              Gas &amp; Limits
+            </Link>
+            <Link href="/features" onClick={() => setMobileOpen(false)}>
+              All Features
+            </Link>
+          </div>
+        </div>
+      )}
     </header>
   );
 }
