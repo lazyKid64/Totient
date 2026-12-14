@@ -7,7 +7,7 @@
 // token. A stolen session key cannot link anything.
 // v1: the session key signs "totient:link:<wallet>" and the wallet sends
 // LinkAddress.
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { googleAuthUrl } from "@/lib/oauth";
 import { REALMS, VERSION } from "@/lib/config";
 import { type Active, newPending, nonceFor, signAction } from "@/lib/session";
@@ -52,10 +52,17 @@ export async function finishLink(wallet: string, token: string, pub: string, exp
   return `Linked ${addr.slice(0, 10)}…${addr.slice(-6)} to this Google identity for 90 days.`;
 }
 
-export default function LinkWallet({ session }: { session: Active }) {
+export default function LinkWallet({
+  session,
+  autoStart = false,
+}: {
+  session?: Active | null;
+  autoStart?: boolean;
+}) {
   const [state, setState] = useState<{ kind: "idle" | "busy" | "ok" | "err"; text?: string }>({ kind: "idle" });
+  const autoStarted = useRef(false);
 
-  const link = async () => {
+  const link = useCallback(async () => {
     setState({ kind: "busy", text: "Waiting for Adena…" });
     try {
       const adena = getAdena();
@@ -66,6 +73,7 @@ export default function LinkWallet({ session }: { session: Active }) {
         window.location.assign(googleAuthUrl(`${window.location.origin}/app`, nonceFor(p), p.state));
         return;
       }
+      if (!session) throw new Error("Sign in with Google first to link a wallet.");
       const q = await fetch(`/api/session?pub=${session.pub}`).then((r) => r.json());
       if (!q?.ok || !q.session) throw new Error("Your session is not on chain any more. Sign in again.");
       const seq: number = q.session.nextSeq;
@@ -85,19 +93,27 @@ export default function LinkWallet({ session }: { session: Active }) {
     } catch (e) {
       setState({ kind: "err", text: (e as Error).message });
     }
-  };
+  }, [session]);
+
+  useEffect(() => {
+    if (!autoStart || autoStarted.current) return;
+    autoStarted.current = true;
+    const t = setTimeout(() => void link(), 0);
+    return () => clearTimeout(t);
+  }, [autoStart, link]);
 
   return (
     <div style={{ marginTop: 24, borderTop: "1px solid var(--line)", paddingTop: 20 }}>
       <h2 className="hd" style={{ fontSize: 18, margin: "0 0 6px" }}>
-        Link a wallet (optional)
+        Link an Adena wallet {session ? "(optional)" : ""}
       </h2>
       <p className="muted" style={{ fontSize: 14, margin: "0 0 14px" }}>
-        Realms can then look up which Google identity owns a gno.land address. Your wallet sends the transaction and pays its gas.
-        {VERSION === "v2" && " You sign in with Google once more, for this wallet only, so a stolen session key can never link a wallet."}
+        Realms can then look up which Google identity owns a gno.land address. Your wallet sends{" "}
+        <span className="mono">LinkWallet</span> and pays its gas.
+        {VERSION === "v2" && " You approve with Google for this wallet only, so a stolen session key can never link a wallet."}
       </p>
       <button className="btn" onClick={() => void link()} disabled={state.kind === "busy"}>
-        Link with Adena
+        {state.kind === "busy" ? "Connecting Adena…" : "Link with Adena"}
       </button>
       {state.text && (
         <p
@@ -106,6 +122,14 @@ export default function LinkWallet({ session }: { session: Active }) {
           style={{ marginTop: 12 }}
         >
           {state.text}
+          {state.kind === "err" && state.text.includes("not found") && (
+            <>
+              {" "}
+              <a href="https://adena.app" target="_blank" rel="noreferrer" style={{ textDecoration: "underline", color: "var(--ink)" }}>
+                Install Adena ↗
+              </a>
+            </>
+          )}
         </p>
       )}
     </div>

@@ -15,7 +15,7 @@ import { type Active, keyKind, loadActive, logoutOnChain, newPending, nonceFor, 
 
 type Phase =
   | { kind: "loading" }
-  | { kind: "idle" }
+  | { kind: "idle"; notice?: string }
   | { kind: "working"; step: number; claims?: Record<string, unknown> }
   | { kind: "in"; session: Active; claims?: Record<string, unknown>; onChain?: boolean; notice?: string }
   | { kind: "error"; message: string };
@@ -65,6 +65,7 @@ function Countdown({ until }: { until: number }) {
 
 export default function SignIn() {
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
+  const [autoLink, setAutoLink] = useState(false);
 
   const finish = useCallback(async (idToken: string, state: string) => {
     const pending = takePending();
@@ -78,7 +79,7 @@ export default function SignIn() {
       const a = loadActive();
       try {
         const notice = await finishLink(pending.link, idToken, pending.pub, pending.exp);
-        setPhase(a ? { kind: "in", session: a, onChain: true, notice } : { kind: "error", message: notice + " Sign in to continue." });
+        setPhase(a ? { kind: "in", session: a, onChain: true, notice } : { kind: "idle", notice });
       } catch (e) {
         setPhase({ kind: "error", message: (e as Error).message });
       }
@@ -125,6 +126,11 @@ export default function SignIn() {
           void finish(ret.idToken, ret.state);
         }
         return;
+      }
+      const wantsLink = new URLSearchParams(window.location.search).get("link") === "adena";
+      if (wantsLink) {
+        history.replaceState(null, "", window.location.pathname);
+        setAutoLink(true);
       }
       const a = loadActive();
       if (!a) {
@@ -204,6 +210,12 @@ export default function SignIn() {
                   account number for you (<span className="mono">sub</span>) is public in the login transaction: your identity is a
                   pseudonym, not anonymous.
                 </p>
+                {phase.notice && (
+                  <p className="notice" role="status" style={{ marginTop: 14 }}>
+                    {phase.notice}
+                  </p>
+                )}
+                {VERSION === "v2" && <LinkWallet session={null} autoStart={autoLink} />}
               </>
             )}
 
@@ -280,7 +292,7 @@ export default function SignIn() {
                     {phase.notice}
                   </p>
                 )}
-                <LinkWallet session={phase.session} />
+                <LinkWallet session={phase.session} autoStart={autoLink} />
               </>
             )}
 
