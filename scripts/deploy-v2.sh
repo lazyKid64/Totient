@@ -27,6 +27,8 @@ gk() {
 	fi
 }
 POLL="gno.land/r/$NS/totient/poll/v2"
+KEY_ADDR="$(gnokey list 2>/dev/null | sed -n "s/^[0-9]*\. $KEY (.*addr: \(g1[0-9a-z]*\).*/\1/p" | head -1)"
+[ -n "$KEY_ADDR" ] || { echo "No gnokey key named '$KEY' (is GNOHOME set?)"; exit 1; }
 
 # tx runs one gnokey transaction and retries it up to twice: right after a
 # commit the node can still report the old account sequence, which makes the
@@ -83,6 +85,12 @@ deploy() { # path dir
 		for f in "$2"/*.gno; do
 			case "$f" in *_test.gno) ;; *) cp "$f" "$stage"/ ;; esac
 		done
+		if [ "$1" = "$POLL" ]; then
+			# The poll's admin is the paying key, whatever address the source names.
+			sed -i.bak "s/^\(\tadmin  *address = \)\"g1[0-9a-z]*\"/\1\"$KEY_ADDR\"/" "$stage"/poll.gno && rm -f "$stage"/poll.gno.bak
+			grep -q "address = \"$KEY_ADDR\"" "$stage"/poll.gno || { echo "   could not set the poll admin to $KEY_ADDR"; exit 1; }
+			echo "   poll admin: $KEY_ADDR"
+		fi
 		echo "   files: $(cd "$stage" && ls | tr '\n' ' ')"
 		tx maketx addpkg -pkgpath "$1" -pkgdir "$stage" \
 			-gas-fee "$ADD_FEE" -gas-wanted "$ADD_GAS" -max-deposit 100000000ugnot \
