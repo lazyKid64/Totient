@@ -12,7 +12,18 @@ import LoginChecks from "@/components/LoginChecks";
 import MyAccount from "@/components/MyAccount";
 import RelayerStrip from "@/components/RelayerStrip";
 import { BorderBeam } from "@/components/ui/border-beam";
-import { type Active, keyKind, loadActive, logoutOnChain, newPending, nonceFor, SESSION_EVENT, saveActive, signOut, takePending } from "@/lib/session";
+import {
+  type Active,
+  keyKind,
+  loadActive,
+  logoutOnChain,
+  newPending,
+  nonceFor,
+  SESSION_EVENT,
+  saveActive,
+  signOut,
+  takePending,
+} from "@/lib/session";
 
 type Phase =
   | { kind: "loading" }
@@ -257,7 +268,9 @@ export default function SignIn() {
                     <>
                       <dt>Login tx</dt>
                       <dd title={phase.session.hash}>
-                        {short(phase.session.hash, 10)} · block {phase.session.height.toLocaleString()}
+                        {short(phase.session.hash, 10)} · block {phase.session.height.toLocaleString()} ·{" "}
+                        {/* A full page load, so /check gets its own policy that may reach Google. */}
+                        <a href={`/check?tx=${encodeURIComponent(phase.session.hash)}`}>check it yourself</a>
                       </dd>
                       <dt>Gas used</dt>
                       <dd>{phase.session.gasUsed.toLocaleString()}</dd>

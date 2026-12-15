@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import SharePoll from "@/components/SharePoll";
 import { promptAlertFromError } from "@/lib/alert";
 import { CHAIN_ID, REALMS, VERSION } from "@/lib/config";
 import { voteAction } from "@/lib/encoding";
@@ -55,6 +56,16 @@ export default function Polls() {
       clearInterval(t);
     };
   }, [refresh]);
+
+  // A shared link (/poll#poll-N) scrolls to its poll once the polls load.
+  const scrolled = useRef(false);
+  useEffect(() => {
+    if (scrolled.current || !polls?.length) return;
+    const m = /^#poll-(\d+)$/.exec(window.location.hash);
+    if (!m) return;
+    scrolled.current = true;
+    document.getElementById(`poll-${m[1]}`)?.scrollIntoView({ block: "start" });
+  }, [polls]);
 
   const vote = async (p: Poll, option: number) => {
     const s = loadActive();
@@ -162,6 +173,7 @@ export default function Polls() {
                   {p.open ? "open" : "closed"} · {total} vote{total === 1 ? "" : "s"}
                 </span>
               </div>
+              <SharePoll id={p.id} question={p.question} />
               <ul style={{ listStyle: "none", padding: 0, margin: "20px 0 0", display: "grid", gap: 12 }}>
                 {p.options.map((o, i) => {
                   const pct = total ? Math.round((p.counts[i] / total) * 100) : 0;

@@ -12,19 +12,24 @@ const isDev = process.env.NODE_ENV === "development";
 // nonces would force every page to render per request, which cacheComponents
 // (partial prerendering) does not support. The landing page sets its own,
 // stricter policy in src/app/route.ts.
-const CSP = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "font-src 'self' data:",
-  "connect-src 'self'",
-  "object-src 'none'",
-  "base-uri 'none'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  "upgrade-insecure-requests",
-].join("; ");
+const cspWith = (connect: string) =>
+  [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    `connect-src 'self'${connect}`,
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "upgrade-insecure-requests",
+  ].join("; ");
+const CSP = cspWith("");
+// /check fetches Google's public key list from the browser, so a judge does
+// not have to trust our server for it. Only that page may reach Google.
+const CHECK_CSP = cspWith(" https://www.googleapis.com");
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -35,8 +40,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/:path((?!$).*)",
+        source: "/:path((?!$|check$).*)",
         headers: [{ key: "Content-Security-Policy", value: CSP }, ...SECURITY_HEADERS],
+      },
+      {
+        source: "/check",
+        headers: [{ key: "Content-Security-Policy", value: CHECK_CSP }, ...SECURITY_HEADERS],
       },
     ];
   },

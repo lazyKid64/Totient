@@ -1,6 +1,7 @@
 import AppBar from "@/components/AppBar";
 import FlowBackground from "@/components/FlowBackground";
 import { BorderBeam } from "@/components/ui/border-beam";
+import KeyWatch from "./KeyWatch";
 import Trust from "./Trust";
 
 export const metadata = { title: "Who you are trusting · Totient" };
@@ -19,6 +20,9 @@ export default function TrustPage() {
           attesters agree and a public delay passes, during which any attester can veto it. Everything else is checked on chain.
         </p>
         <Trust />
+        <div style={{ marginTop: 24 }}>
+          <KeyWatch />
+        </div>
         <BorderBeam className="grid min-w-0 rounded-2xl" speed={8} delay={-1.5} length={11} style={{ marginTop: 24 }}>
           <section className="card">
             <h2 className="hd" style={{ fontSize: 20, margin: "0 0 12px" }}>
@@ -34,10 +38,11 @@ export default function TrustPage() {
               </dd>
               <dt>Key attesters</dt>
               <dd>
-                The chain can&apos;t fetch Google&apos;s keys, so people attest them. v2 needs 2 of 3 attesters, a 3-hour public delay with
-                vetoes, and 48 hours&apos; notice before the attester set or admin can change. Any one attester can pause the registry in an
-                emergency. Next: hand the admin to GovDAO, and in the long run have validators agree on the keys themselves (Aptos&apos;s
-                JWK consensus).
+                The chain can&apos;t fetch Google&apos;s keys, so people attest them. v2 needs 2 of 3 attesters, a public delay with vetoes
+                (shown live above: 24 hours on this onyx-1 registry, 3 hours in the mainnet build), and 48 hours&apos; notice before the
+                attester set or admin can change. Any one attester can pause the registry in an emergency. During the hackathon the Totient
+                team holds all three attester keys, so the quorum shows the mechanism, not yet independent people. Next: hand the admin to
+                GovDAO, and in the long run have validators agree on the keys themselves (Aptos&apos;s JWK consensus).
               </dd>
               <dt>Session keys</dt>
               <dd>

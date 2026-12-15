@@ -14,6 +14,8 @@ export type Stats = {
   attesters: number;
   threshold: number;
   activeKeys: number;
+  /** Seconds a newly approved Google key waits before it is usable. */
+  keyDelay: number;
 };
 
 let cache: { at: number; stats: Stats } | null = null;
@@ -31,6 +33,7 @@ async function load(): Promise<Stats> {
     attesters: keys.attesters.length,
     threshold: keys.threshold,
     activeKeys: keys.keys.filter((k) => k.status === "active").length,
+    keyDelay: keys.delay,
   };
 }
 

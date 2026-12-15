@@ -15,6 +15,8 @@ type DrawerItem = {
   desc: string;
   href: string;
   external?: boolean;
+  /** Load as a full page, so the page's own Content-Security-Policy applies. */
+  hard?: boolean;
   icon: React.ReactNode;
 };
 
@@ -58,12 +60,45 @@ const FEATURES_ITEMS: DrawerItem[] = [
 
 const PROTOCOL_ITEMS: DrawerItem[] = [
   {
+    title: "Check a login yourself",
+    desc: "Re-verify any sign-in in your own browser",
+    href: "/check",
+    hard: true,
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+        <path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z" />
+        <path d="m8.5 12 2.5 2.5 4.5-5" />
+      </svg>
+    ),
+  },
+  {
+    title: "Public proof",
+    desc: "What the chain holds for any identity or wallet",
+    href: "/verify",
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+        <circle cx="11" cy="11" r="6" />
+        <path d="m20 20-4.5-4.5" />
+      </svg>
+    ),
+  },
+  {
     title: "Gas & Limits",
     desc: "5.11M gas RS256 benchmark & honest trade-offs",
     href: "/gas",
     icon: (
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
         <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8Z" />
+      </svg>
+    ),
+  },
+  {
+    title: "Build with Totient",
+    desc: "Pick a preset, copy the Gno code",
+    href: "/build",
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+        <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6Z" />
       </svg>
     ),
   },
@@ -112,10 +147,7 @@ export default function AppBar() {
 
   const toggleFromClick = (key: DrawerKey, detail: number, timeStamp: number) => {
     clearTimer();
-    const justHovered =
-      detail > 0 &&
-      hoverStamp.current.key === key &&
-      timeStamp - hoverStamp.current.time < 450;
+    const justHovered = detail > 0 && hoverStamp.current.key === key && timeStamp - hoverStamp.current.time < 450;
     if (justHovered) {
       hoverStamp.current = { key: null, time: 0 };
       setOpen(key);
@@ -349,6 +381,16 @@ export default function AppBar() {
                   </span>
                   <span className="gt-drawer__body">
                     <span className="gt-drawer__title">{item.title} ↗</span>
+                    <span className="gt-drawer__desc">{item.desc}</span>
+                  </span>
+                </a>
+              ) : item.hard ? (
+                <a key={item.title} href={item.href} className="gt-drawer__cell" onClick={() => setOpen(null)}>
+                  <span className="gt-drawer__icon" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  <span className="gt-drawer__body">
+                    <span className="gt-drawer__title">{item.title}</span>
                     <span className="gt-drawer__desc">{item.desc}</span>
                   </span>
                 </a>
