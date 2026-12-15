@@ -16,6 +16,9 @@ const NS = "gno.land/r/nym-totient000/totient";
 const DEFAULT_VERSION = "v2";
 export const VERSION: "v1" | "v2" = (process.env.NEXT_PUBLIC_TOTIENT_VERSION ?? DEFAULT_VERSION) === "v2" ? "v2" : "v1";
 
+export const ACCOUNT_REALM = process.env.NEXT_PUBLIC_ACCOUNT_REALM ?? "";
+export const ACCOUNT_ENABLED = Boolean(ACCOUNT_REALM);
+
 const BY_VERSION = {
   v1: { login: `${NS}/v1`, keys: `${NS}/keys`, poll: `${NS}/poll`, guestbook: `${NS}/guestbook` },
   v2: { login: `${NS}/v2`, keys: `${NS}/keys/v2`, poll: `${NS}/poll/v2`, guestbook: `${NS}/guestbook/v2` },
@@ -25,6 +28,7 @@ export const REALMS = {
   ...BY_VERSION[VERSION],
   // The Attack Lab is stateless demo code and stays on its first version.
   lab: `${NS}/lab`,
+  account: ACCOUNT_REALM,
 } as const;
 
 /** Marks the realm field of a v2 wallet-link nonce (totient/v2 LinkSuffix). */

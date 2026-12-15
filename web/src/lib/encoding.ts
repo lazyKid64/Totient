@@ -77,3 +77,12 @@ export function identityOf(issuer: string, aud: string, sub: string): string {
 export function voteAction(pollId: number, option: number): string {
   return `vote:${pollId}:${option}`;
 }
+
+/** Canonical action strings passed to totient.Authorize by totient/account. */
+export function sendAccountAction(to: string, amountUgnot: number): string {
+  return `account:send:${to}:${amountUgnot}`;
+}
+
+export function transferAccountAction(toIdentity: string, amountUgnot: number): string {
+  return `account:pay:${toIdentity}:${amountUgnot}`;
+}

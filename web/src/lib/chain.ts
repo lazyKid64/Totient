@@ -1,6 +1,6 @@
 import "server-only";
 import { GnoJSONRPCProvider } from "@gnolang/gno-js-client";
-import { REALMS, RPC_URL, VERSION } from "./config";
+import { ACCOUNT_ENABLED, REALMS, RPC_URL, VERSION } from "./config";
 import { goString, parseEval } from "./evalparse";
 
 let provider: Promise<GnoJSONRPCProvider> | null = null;
@@ -134,4 +134,37 @@ export async function readGuestbook(): Promise<GuestbookView> {
     }
   }
   return { count, entries };
+}
+
+export type AccountStatsView = {
+  maxBalance: number;
+  maxSessionSpend: number;
+  minDeposit: number;
+  minSend: number;
+  totalEscrowed: number;
+  accounts: number;
+  deposits: number;
+  sends: number;
+  transfers: number;
+};
+
+async function evalAccount(expr: string) {
+  if (!ACCOUNT_ENABLED) throw new Error("Totient Account is not enabled on this deployment");
+  const p = await getProvider();
+  return parseEval(await p.evaluateExpression(REALMS.account, expr));
+}
+
+export async function readAccountStats(): Promise<AccountStatsView> {
+  const raw = String((await evalAccount("Stats()"))[0]?.value ?? "");
+  return JSON.parse(raw) as AccountStatsView;
+}
+
+export async function accountBalanceOf(identity: string): Promise<number> {
+  if (!/^[0-9a-f]{64}$/.test(identity)) throw new Error("bad identity");
+  return Number((await evalAccount(`BalanceOf(${goString(identity)})`))[0]?.value ?? 0);
+}
+
+export async function accountSessionSpent(sessionPubHex: string): Promise<number> {
+  if (!/^[0-9a-f]{64}$/.test(sessionPubHex)) throw new Error("bad session key");
+  return Number((await evalAccount(`SessionSpentOf(${goString(sessionPubHex)})`))[0]?.value ?? 0);
 }

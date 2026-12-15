@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { REALMS, realmUrl } from "@/lib/config";
+import { ACCOUNT_ENABLED, REALMS, realmUrl } from "@/lib/config";
 import type { Active } from "@/lib/session";
 import { BorderBeam } from "@/components/ui/border-beam";
 
@@ -100,6 +100,11 @@ export default function MyAccount({ session }: { session: Active }) {
                 Use this session across realms
               </div>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                {ACCOUNT_ENABLED && (
+                  <Link className="btn" style={{ padding: "8px 16px", fontSize: 13 }} href="/account">
+                    Totient Account
+                  </Link>
+                )}
                 <Link className="btn" style={{ padding: "8px 16px", fontSize: 13 }} href="/guestbook">
                   {me.guestbook ? "Update guestbook entry" : "Sign the guestbook"}
                 </Link>
