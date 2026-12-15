@@ -135,3 +135,20 @@ export async function readGuestbook(): Promise<GuestbookView> {
   }
   return { count, entries };
 }
+
+/** The Google identity linked to wallet addr, if the link is current (login realm IdentityOf). */
+export async function identityOfAddress(addr: string): Promise<string | null> {
+  const p = await getProvider();
+  const r = parseEval(await p.evaluateExpression(REALMS.login, `IdentityOf(${goString(addr)})`));
+  return r[1]?.value === true ? String(r[0].value) : null;
+}
+
+export type LinkView = { wallet: string; linked: number; expires: number };
+
+/** The wallet link of identity, expired or not (login realm LinkOf), or null. */
+export async function linkOf(identity: string): Promise<LinkView | null> {
+  const p = await getProvider();
+  const r = parseEval(await p.evaluateExpression(REALMS.login, `LinkOf(${goString(identity)})`));
+  if (r.length !== 4 || r[3].value !== true) return null;
+  return { wallet: String(r[0].value), linked: Number(r[1].value), expires: Number(r[2].value) };
+}

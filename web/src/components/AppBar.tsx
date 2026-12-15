@@ -72,6 +72,17 @@ const PROTOCOL_ITEMS: DrawerItem[] = [
     ),
   },
   {
+    title: "Public proof",
+    desc: "What the chain holds for any identity or wallet",
+    href: "/verify",
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+        <circle cx="11" cy="11" r="6" />
+        <path d="m20 20-4.5-4.5" />
+      </svg>
+    ),
+  },
+  {
     title: "Gas & Limits",
     desc: "5.11M gas RS256 benchmark & honest trade-offs",
     href: "/gas",
