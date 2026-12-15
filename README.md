@@ -58,12 +58,6 @@ Built for the **Gnome Tavern Hackathon** and running live against the deployed `
   </a>
 </p>
 
-<p align="center">
-  <a href="https://totient-phi.vercel.app">
-    <img src="docs/screenshots/live-walkthrough.gif" alt="Live walkthrough of Totient on totient-phi.vercel.app against Gno.land onyx-1" width="100%" />
-  </a>
-</p>
-
 ---
 
 ## Complete Feature Overview
