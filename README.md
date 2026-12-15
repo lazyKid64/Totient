@@ -44,7 +44,7 @@
 | **Full `Login` gas** | **22.38M gas** (`v1`) / **24.31M gas** (`v2`, with events, expiry index & auto-pruning) |
 | **Subsequent action gas** | **~9.08M – 10.29M gas** (cheap Ed25519 browser session signature checked via `totient.Authorize`) |
 | **On-chain verification rules** | **20 numbered rules** — each returns its own rule-tagged error and is pinned by unit + mutation tests |
-| **Key registry security (`keys/v2`)** | **2 of 3** independent attesters, **3 h** public activation delay with veto, **48 h** governance timelock, emergency pause |
+| **Key registry security (`keys/v2`)** | **2 of 3** attesters (all held by the team during the hackathon), public activation delay with veto (**24 h** on the `onyx-1` registry, **3 h** in the mainnet build), **48 h** governance timelock, emergency pause |
 
 ---
 
@@ -162,7 +162,7 @@ func ActWithWallet(cur realm, payload string) string {
 
 A 17-finding security review (documented in full in **[SECURITY.md](SECURITY.md)**) led to a second generation of realms. Because deployed Gno code is immutable, `v2` ships at new package paths while `v1` remains live:
 
-- **`keys/v2`:** 2 of 3 independent attesters on fresh keys (the exposed hackathon deployer key is refused in every role). Attester-set and admin changes wait **48 h** in public, admin hand-over is two-step (`TransferAdmin` → `AcceptAdmin`), threshold attesters can `CancelGovernance`, approvals count only current attesters, revocation is permanent per `(kid, modulus)`, keys that already served can be renewed without a new 3 h outage window, and any attester can `Pause` the registry in an emergency.
+- **`keys/v2`:** 2 of 3 attesters on fresh keys (held by the team during the hackathon) (the exposed hackathon deployer key is refused in every role). Attester-set and admin changes wait **48 h** in public, admin hand-over is two-step (`TransferAdmin` → `AcceptAdmin`), threshold attesters can `CancelGovernance`, approvals count only current attesters, revocation is permanent per `(kid, modulus)`, keys that already served can be renewed without a new activation-delay outage, and any attester can `Pause` the registry in an emergency.
 - **`totient/v2`:** `LinkWallet` requires a direct wallet call with a fresh Google sign-in whose nonce explicitly names `#link:<wallet>`, preventing a stolen session key from linking an attacker's wallet. Links expire after 90 days and support `Unlink`. Adds on-chain `Logout`, ordered expiry auto-pruning + public deposit-reclaiming `Prune`, `nbf` and non-negative `iat` checks, `VerifyWithModulus`, and `chain.Emit` events on every state transition. Identities match `v1`.
 - **`poll/v2` & `guestbook/v2`:** Markdown-sanitized `gnoweb` pages (`p/nt/markdown/sanitize/v0`), strict refusal of Unicode control/bidi/zero-width disguising characters, `chain.Emit` events, pagination, and JSON query endpoints.
 
@@ -230,12 +230,12 @@ Every rule fails with its own named error referencing the rule number. Each rule
 | **Malicious Relayer** | Alter a vote/message or spend a user's signature in another realm | `ActionMessage` binds the exact `action`, `seq`, and `cur.Previous().PkgPath()` (**Rule 18**). A relayer can withhold service, never forge or redirect. |
 | **Cross-Chain / Cross-Realm Replay** | Reuse a token or action signature on another chain, login realm, or importing realm | `chainID`, `loginRealm`, and `callerRealm` are length-prefixed inside every hashed/signed payload (**Rules 14 & 18**). |
 | **Session-Key Thief (XSS)** | Exfiltrate the session key or permanently hijack the victim's wallet link | Key is **non-extractable WebCrypto** in IndexedDB, expires in ≤1 h, and in `totient/v2` cannot call `LinkWallet` (which requires a fresh Google OAuth token naming the wallet + the wallet's own signature). |
-| **Rogue Attester / Compromised Admin** | Slip in a fake Google key or swap attesters silently | `keys/v2` requires **2 of 3** independent attesters, a **3 h** public delay with single-attester `Veto` and emergency `Pause`, and a **48 h** public notice on governance changes that threshold attesters can `CancelGovernance`. |
+| **Rogue Attester / Compromised Admin** | Slip in a fake Google key or swap attesters silently | `keys/v2` requires **2 of 3** attesters (team-held during the hackathon), a public delay (**24 h** on `onyx-1`, **3 h** in the mainnet build) with single-attester `Veto` and emergency `Pause`, and a **48 h** public notice on governance changes that threshold attesters can `CancelGovernance`. |
 | **Attack Lab Misuse** | Submit an Attack Lab control token to `Login` | The lab's RSA key is never registered in `keys` / `keys/v2`, so `Login` rejects it at **Rule 5**. |
 
 ### Trust Model & Honest Limits
 
-- **One attested boundary:** GnoVM cannot fetch `https://www.googleapis.com/oauth2/v3/certs` directly, so `2 of 3` attesters post Google's rotating keys behind a 3-hour public delay, veto window, 30-day expiry, and emergency pause. Everything after `keys/v2.Lookup` is verified deterministically on chain.
+- **One attested boundary:** GnoVM cannot fetch `https://www.googleapis.com/oauth2/v3/certs` directly, so `2 of 3` attesters post Google's rotating keys behind a public delay (24 h on `onyx-1`, 3 h in the mainnet build), veto window, 30-day expiry, and emergency pause. Everything after `keys/v2.Lookup` is verified deterministically on chain.
 - **Pseudonymous, not anonymous:** Totient requests only the `openid` scope (no email, name, or photo). However, Google's global per-account `sub` string sits inside the JWT in the public `Login` transaction. Hiding `sub` on chain requires a ZK proof over the JWT (see comparison below), which is the natural next step on the roadmap.
 - **Not a native coin account:** A Totient `Identity` is verified by realms calling `Authorize` or `IdentityOf`; walletless users rely on a relayer for gas unless they also link a Gno wallet.
 - **Not proof of personhood:** One Google account equals one Totient identity, which raises sybil friction for consumer apps and polls without claiming one-human uniqueness.

@@ -59,7 +59,7 @@ const FEATURES: Feature[] = [
   },
   {
     title: "Key registry with a public delay",
-    what: "The chain cannot fetch Google's keys, so attesters post them. A new key waits 3 hours in public, can be vetoed, and expires after 30 days.",
+    what: "The chain cannot fetch Google's keys, so attesters post them. A new key waits out a public delay (shown live on the Trust page), can be vetoed, and expires after 30 days.",
     how: "This is the one trusted step, and it is visible and slow on purpose.",
     see: [{ label: "Keys, delay and log", href: "/trust" }],
   },
