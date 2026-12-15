@@ -54,6 +54,12 @@ Built for the **Gnome Tavern Hackathon** and running live against the deployed `
 
 <p align="center">
   <a href="https://totient-phi.vercel.app">
+    <img src="logo/totient-ad-poster.svg" alt="Totient — No Wallet, No Seed Phrase. Google sign-in verified on Gno.land" width="100%" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://totient-phi.vercel.app">
     <img src="docs/screenshots/live-walkthrough.gif" alt="Live walkthrough of Totient on totient-phi.vercel.app against Gno.land onyx-1" width="100%" />
   </a>
 </p>

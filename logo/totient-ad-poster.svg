@@ -1,0 +1,223 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" fill="none">
+  <defs>
+    <radialGradient id="bgGlowRight" cx="76%" cy="48%" r="54%">
+      <stop offset="0%" stop-color="#6fd3a0" stop-opacity="0.18" />
+      <stop offset="52%" stop-color="#0b1410" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#040406" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="bgGlowLeft" cx="18%" cy="22%" r="48%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#040406" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="horizonGlow" cx="50%" cy="100%" r="65%">
+      <stop offset="0%" stop-color="#6fd3a0" stop-opacity="0.24" />
+      <stop offset="55%" stop-color="#6fd3a0" stop-opacity="0.04" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="cardBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#17191d" stop-opacity="0.96" />
+      <stop offset="55%" stop-color="#0c0e11" stop-opacity="0.98" />
+      <stop offset="100%" stop-color="#080a0c" stop-opacity="0.99" />
+    </linearGradient>
+    <linearGradient id="beamStroke" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28" />
+      <stop offset="45%" stop-color="#6fd3a0" stop-opacity="0.72" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.14" />
+    </linearGradient>
+    <linearGradient id="chromeBtn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="48%" stop-color="#eef1f6" />
+      <stop offset="52%" stop-color="#d7dce4" />
+      <stop offset="100%" stop-color="#f5f7fa" />
+    </linearGradient>
+    <linearGradient id="flowLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+      <stop offset="45%" stop-color="#6fd3a0" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+    <clipPath id="posterClip">
+      <rect width="1200" height="630" rx="22" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#posterClip)">
+    <!-- Base Obsidian Canvas -->
+    <rect width="1200" height="630" fill="#040406" />
+    <rect width="1200" height="630" fill="url(#bgGlowRight)" />
+    <rect width="1200" height="630" fill="url(#bgGlowLeft)" />
+
+    <!-- Stars-Galaxy Backdrop -->
+    <g fill="#ffffff">
+      <circle cx="28" cy="24" r="1.3" opacity="0.85" />
+      <circle cx="142" cy="118" r="0.9" opacity="0.55" />
+      <circle cx="248" cy="48" r="1.4" opacity="0.9" />
+      <circle cx="388" cy="92" r="1" opacity="0.5" />
+      <circle cx="496" cy="42" r="1.5" opacity="0.8" />
+      <circle cx="624" cy="84" r="1.1" opacity="0.65" />
+      <circle cx="744" cy="36" r="1.3" opacity="0.8" />
+      <circle cx="888" cy="74" r="1" opacity="0.55" />
+      <circle cx="1012" cy="46" r="1.5" opacity="0.9" />
+      <circle cx="1142" cy="94" r="1.1" opacity="0.7" />
+      <circle cx="44" cy="312" r="1.1" opacity="0.6" />
+      <circle cx="116" cy="542" r="1.4" opacity="0.75" />
+      <circle cx="342" cy="586" r="1" opacity="0.5" />
+      <circle cx="576" cy="548" r="1.3" opacity="0.7" />
+      <circle cx="1152" cy="336" r="1.2" opacity="0.65" />
+      <circle cx="1116" cy="562" r="1.5" opacity="0.85" />
+      <circle cx="672" cy="212" r="1" opacity="0.45" />
+    </g>
+
+    <!-- Dotted Flow Arcs -->
+    <path d="M -20 470 C 280 420, 560 320, 1220 140" stroke="url(#flowLine)" stroke-width="1.3" stroke-dasharray="3 7" />
+    <path d="M -20 515 C 320 465, 620 385, 1220 265" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1" stroke-dasharray="2 6" />
+    <path d="M -20 165 C 340 205, 660 280, 1220 465" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1" stroke-dasharray="2 7" />
+
+    <!-- Top Brand + Live Status -->
+    <g transform="translate(58, 46)">
+      <g transform="scale(0.068)">
+        <path d="M 106 92 H 346 V 132 H 276 V 300 H 236 V 132 H 106 Z" fill="#f2f2f2" />
+        <rect x="366" y="92" width="40" height="40" fill="#6fd3a0" />
+        <path d="M 216 202 H 195 A 69 69 0 0 0 195 340 H 317 A 69 69 0 0 0 317 202 H 296" stroke="#f2f2f2" stroke-width="40" stroke-linecap="butt" />
+        <rect x="236" y="380" width="40" height="40" fill="#f2f2f2" />
+      </g>
+      <text x="42" y="25" fill="#f4f4f5" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="22" font-weight="700" letter-spacing="-0.5">Totient</text>
+    </g>
+
+    <g transform="translate(932, 46)">
+      <rect x="0" y="0" width="210" height="32" rx="9" fill="#0d1713" stroke="#6fd3a0" stroke-opacity="0.4" />
+      <circle cx="18" cy="16" r="4" fill="#6fd3a0" />
+      <text x="32" y="20" fill="#6fd3a0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">onyx-1 live · 0 forgeries</text>
+    </g>
+
+    <!-- Left Copy Column -->
+    <g transform="translate(58, 134)">
+      <!-- Eyebrow -->
+      <rect x="0" y="0" width="332" height="28" rx="14" fill="#6fd3a0" fill-opacity="0.1" stroke="#6fd3a0" stroke-opacity="0.32" />
+      <circle cx="16" cy="14" r="3.5" fill="#6fd3a0" />
+      <text x="28" y="18" fill="#6fd3a0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600" letter-spacing="0.8">GOOGLE SIGN-IN · VERIFIED ON CHAIN</text>
+
+      <!-- Display Headline -->
+      <text x="0" y="88" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="56" font-weight="700" letter-spacing="-2.2">No Wallet.</text>
+      <text x="0" y="148" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="56" font-weight="700" letter-spacing="-2.2">No Seed Phrase.</text>
+
+      <!-- Subtitle -->
+      <text x="0" y="192" fill="#b4b8c2" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="18.5" font-weight="400">
+        Gno.land smart contracts verify 2048-bit RSA logins
+      </text>
+      <text x="0" y="218" fill="#b4b8c2" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="18.5" font-weight="400">
+        natively on chain — no oracle, no extension, 0 PII stored.
+      </text>
+
+      <!-- Feature Pill Cloud (All core features cleanly scannable, zero bloat) -->
+      <g transform="translate(0, 250)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="500">
+        <!-- Row 1 -->
+        <rect x="0" y="0" width="132" height="30" rx="8" fill="#101215" stroke="#ffffff" stroke-opacity="0.16" />
+        <text x="14" y="19" fill="#e4e4e7">RS256 modexp</text>
+
+        <rect x="142" y="0" width="108" height="30" rx="8" fill="#101215" stroke="#ffffff" stroke-opacity="0.16" />
+        <text x="156" y="19" fill="#e4e4e7">Strict JWT</text>
+
+        <rect x="260" y="0" width="154" height="30" rx="8" fill="#101215" stroke="#ffffff" stroke-opacity="0.16" />
+        <text x="274" y="19" fill="#e4e4e7">WebCrypto Ed25519</text>
+
+        <rect x="424" y="0" width="142" height="30" rx="8" fill="#101215" stroke="#ffffff" stroke-opacity="0.16" />
+        <text x="438" y="19" fill="#e4e4e7">3-Line Authorize</text>
+
+        <!-- Row 2 -->
+        <rect x="0" y="40" width="128" height="30" rx="8" fill="#101215" stroke="#6fd3a0" stroke-opacity="0.34" />
+        <text x="14" y="59" fill="#6fd3a0">2-of-3 Keys</text>
+
+        <rect x="138" y="40" width="114" height="30" rx="8" fill="#101215" stroke="#ffffff" stroke-opacity="0.16" />
+        <text x="152" y="59" fill="#e4e4e7">LinkWallet</text>
+
+        <rect x="262" y="40" width="118" height="30" rx="8" fill="#101215" stroke="#ffffff" stroke-opacity="0.16" />
+        <text x="276" y="59" fill="#e4e4e7">Gas Relayer</text>
+
+        <rect x="390" y="40" width="114" height="30" rx="8" fill="#101215" stroke="#ffffff" stroke-opacity="0.16" />
+        <text x="404" y="59" fill="#e4e4e7">Attack Lab</text>
+
+        <!-- Row 3 -->
+        <rect x="0" y="80" width="148" height="30" rx="8" fill="#101215" stroke="#ffffff" stroke-opacity="0.16" />
+        <text x="14" y="99" fill="#e4e4e7">Poll &amp; Guestbook</text>
+
+        <rect x="158" y="80" width="144" height="30" rx="8" fill="#101215" stroke="#ffffff" stroke-opacity="0.16" />
+        <text x="172" y="99" fill="#e4e4e7">Logout &amp; Prune</text>
+
+        <rect x="312" y="80" width="192" height="30" rx="8" fill="#101215" stroke="#6fd3a0" stroke-opacity="0.34" />
+        <text x="326" y="99" fill="#6fd3a0">/check · /verify · /build</text>
+      </g>
+    </g>
+
+    <!-- Right UI Device Card (BorderBeam + Option C Horizon inspired) -->
+    <g transform="translate(716, 118)">
+      <!-- Subtle soft drop shadow / glow behind card -->
+      <rect x="8" y="10" width="424" height="404" rx="22" fill="#6fd3a0" fill-opacity="0.06" />
+      <rect x="0" y="0" width="424" height="404" rx="22" fill="url(#cardBg)" stroke="url(#beamStroke)" stroke-width="1.4" />
+      <rect x="0" y="234" width="424" height="170" rx="22" fill="url(#horizonGlow)" />
+
+      <!-- Mini Card Top Pill -->
+      <rect x="26" y="24" width="218" height="26" rx="13" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.14" />
+      <circle cx="40" cy="37" r="3" fill="#6fd3a0" />
+      <text x="50" y="41" fill="#d4d4d8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">totient/v2 · 20 rules</text>
+
+      <!-- Card Headline -->
+      <text x="26" y="86" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="25" font-weight="700" letter-spacing="-0.6">Sign in with Google</text>
+
+      <!-- Chrome Continue with Google Button -->
+      <rect x="26" y="104" width="372" height="46" rx="23" fill="url(#chromeBtn)" />
+      <!-- Google G colored arcs -->
+      <g transform="translate(112, 118)">
+        <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z" fill="#4285F4" />
+        <path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z" fill="#34A853" />
+        <path d="M3.964 10.71c-.18-.54-.282-1.117-.282-1.71s.102-1.17.282-1.71V4.958H.957C.347 6.173 0 7.548 0 9s.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05" />
+        <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z" fill="#EA4335" />
+      </g>
+      <text x="140" y="132" fill="#09090b" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="14.5" font-weight="600">Continue with Google</text>
+
+      <!-- Live Verification Rows -->
+      <g transform="translate(26, 174)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5">
+        <rect x="0" y="0" width="372" height="38" rx="10" fill="#ffffff" fill-opacity="0.035" stroke="#ffffff" stroke-opacity="0.08" />
+        <circle cx="18" cy="19" r="7" fill="#6fd3a0" fill-opacity="0.2" />
+        <path d="M14.5 19 L17 21.5 L21.5 16.5" stroke="#6fd3a0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        <text x="36" y="23" fill="#e4e4e7">RS256 verified via</text>
+        <text x="272" y="23" fill="#6fd3a0">5.11M gas</text>
+
+        <rect x="0" y="48" width="372" height="38" rx="10" fill="#ffffff" fill-opacity="0.035" stroke="#ffffff" stroke-opacity="0.08" />
+        <circle cx="18" cy="67" r="7" fill="#6fd3a0" fill-opacity="0.2" />
+        <path d="M14.5 67 L17 69.5 L21.5 64.5" stroke="#6fd3a0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        <text x="36" y="71" fill="#e4e4e7">Wycheproof vectors</text>
+        <text x="272" y="71" fill="#6fd3a0">259 / 259</text>
+
+        <rect x="0" y="96" width="372" height="38" rx="10" fill="#ffffff" fill-opacity="0.035" stroke="#ffffff" stroke-opacity="0.08" />
+        <circle cx="18" cy="115" r="7" fill="#6fd3a0" fill-opacity="0.2" />
+        <path d="M14.5 115 L17 117.5 L21.5 112.5" stroke="#6fd3a0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        <text x="36" y="119" fill="#e4e4e7">Key quorum &amp; pause</text>
+        <text x="284" y="119" fill="#6fd3a0">2-of-3</text>
+
+        <rect x="0" y="144" width="372" height="38" rx="10" fill="#ffffff" fill-opacity="0.035" stroke="#ffffff" stroke-opacity="0.08" />
+        <circle cx="18" cy="163" r="7" fill="#6fd3a0" fill-opacity="0.2" />
+        <path d="M14.5 163 L17 165.5 L21.5 160.5" stroke="#6fd3a0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        <text x="36" y="167" fill="#e4e4e7">Browser session</text>
+        <text x="272" y="167" fill="#6fd3a0">IndexedDB</text>
+      </g>
+    </g>
+
+    <!-- Bottom Bar -->
+    <line x1="58" y1="560" x2="1142" y2="560" stroke="#ffffff" stroke-opacity="0.1" />
+    <text x="58" y="592" fill="#8b8f98" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">totient-phi.vercel.app  ·  Pure Gno (crypto/modexp)  ·  0.17% block gas</text>
+
+    <!-- Built on gno.land Pill -->
+    <g transform="translate(972, 571)">
+      <rect x="0" y="0" width="170" height="34" rx="17" fill="#ffffff" fill-opacity="0.03" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.3" />
+      <text x="16" y="21.5" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="13" font-weight="600">Built on</text>
+      <g transform="translate(74, 6) scale(0.76)">
+        <path d="M12.6 1.2C8.7 5.2 4.4 10.6 4.4 15.8c0 0 3.6-1.8 7.6-1.8s7.6 1.8 7.6 1.8c0-4.9-3.6-10.2-7-14.6Z" fill="#ffffff" />
+        <path d="M5.6 18.2c2.2-1.1 4.2-1.5 6.4-1.5s4.2.4 6.4 1.5c-.6 4.9-3.1 8.4-6.4 8.4s-5.8-3.5-6.4-8.4Z" fill="#8b8b92" />
+      </g>
+      <text x="98" y="22" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="15" font-weight="500" letter-spacing="-0.3">gno.land</text>
+    </g>
+
+    <!-- Outer Hairline Border -->
+    <rect x="0.75" y="0.75" width="1198.5" height="628.5" rx="22" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1.5" />
+  </g>
+</svg>
