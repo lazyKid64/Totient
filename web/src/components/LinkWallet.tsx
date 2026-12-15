@@ -53,13 +53,7 @@ export async function finishLink(wallet: string, token: string, pub: string, exp
   return `Linked ${addr.slice(0, 10)}…${addr.slice(-6)} to this Google identity for 90 days.`;
 }
 
-export default function LinkWallet({
-  session,
-  autoStart = false,
-}: {
-  session?: Active | null;
-  autoStart?: boolean;
-}) {
+export default function LinkWallet({ session, autoStart = false }: { session?: Active | null; autoStart?: boolean }) {
   const [state, setState] = useState<{ kind: "idle" | "busy" | "ok" | "err"; text?: string }>({ kind: "idle" });
   const autoStarted = useRef(false);
 
@@ -111,8 +105,8 @@ export default function LinkWallet({
         Link an Adena wallet {session ? "(optional)" : ""}
       </h2>
       <p className="muted" style={{ fontSize: 14, margin: "0 0 14px" }}>
-        Realms can then look up which Google identity owns a gno.land address. Your wallet sends{" "}
-        <span className="mono">LinkWallet</span> and pays its gas.
+        Realms can then look up which Google identity owns a gno.land address. Your wallet sends <span className="mono">LinkWallet</span>{" "}
+        and pays its gas.
         {VERSION === "v2" && " You approve with Google for this wallet only, so a stolen session key can never link a wallet."}
       </p>
       <button className="btn" onClick={() => void link()} disabled={state.kind === "busy"}>

@@ -112,10 +112,7 @@ export default function AppBar() {
 
   const toggleFromClick = (key: DrawerKey, detail: number, timeStamp: number) => {
     clearTimer();
-    const justHovered =
-      detail > 0 &&
-      hoverStamp.current.key === key &&
-      timeStamp - hoverStamp.current.time < 450;
+    const justHovered = detail > 0 && hoverStamp.current.key === key && timeStamp - hoverStamp.current.time < 450;
     if (justHovered) {
       hoverStamp.current = { key: null, time: 0 };
       setOpen(key);

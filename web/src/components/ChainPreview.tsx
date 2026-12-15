@@ -119,12 +119,7 @@ export default function ChainPreview({ running }: { running?: boolean }) {
         <ol className="cp-flow" aria-label="The path a sign-in takes">
           {FLOW.map((f, i) => (
             <li key={f} className={Math.floor(hop / 3) === i ? "on" : ""}>
-              <button
-                type="button"
-                className="cp-flow__btn"
-                aria-pressed={Math.floor(hop / 3) === i}
-                onClick={() => jumpToStage(i)}
-              >
+              <button type="button" className="cp-flow__btn" aria-pressed={Math.floor(hop / 3) === i} onClick={() => jumpToStage(i)}>
                 {f}
               </button>
             </li>

@@ -96,7 +96,10 @@ export default function MyAccount({ session }: { session: Active }) {
                 gap: 10,
               }}
             >
-              <div className="muted" style={{ fontSize: 12, fontFamily: "var(--mono)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+              <div
+                className="muted"
+                style={{ fontSize: 12, fontFamily: "var(--mono)", textTransform: "uppercase", letterSpacing: "0.08em" }}
+              >
                 Use this session across realms
               </div>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>

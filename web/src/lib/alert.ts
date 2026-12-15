@@ -36,7 +36,12 @@ export function promptAlertFromError(errOrMessage: unknown, fallbackTitle = "Tra
     return payload;
   }
 
-  if (low.includes("adena") || low.includes("switch accounts") || low.includes("wallet did not send") || low.includes("did not return an address")) {
+  if (
+    low.includes("adena") ||
+    low.includes("switch accounts") ||
+    low.includes("wallet did not send") ||
+    low.includes("did not return an address")
+  ) {
     const payload: PromptAlertPayload = {
       badge: "WALLET ERROR",
       title: "Wallet request failed",
@@ -46,7 +51,12 @@ export function promptAlertFromError(errOrMessage: unknown, fallbackTitle = "Tra
     return payload;
   }
 
-  if (low.includes("session is not on chain") || low.includes("no longer on chain") || low.includes("key is gone") || low.includes("sign in with google first")) {
+  if (
+    low.includes("session is not on chain") ||
+    low.includes("no longer on chain") ||
+    low.includes("key is gone") ||
+    low.includes("sign in with google first")
+  ) {
     const payload: PromptAlertPayload = {
       badge: "SESSION EXPIRED",
       title: "Session unavailable",

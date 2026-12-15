@@ -12,7 +12,18 @@ import LoginChecks from "@/components/LoginChecks";
 import MyAccount from "@/components/MyAccount";
 import RelayerStrip from "@/components/RelayerStrip";
 import { BorderBeam } from "@/components/ui/border-beam";
-import { type Active, keyKind, loadActive, logoutOnChain, newPending, nonceFor, SESSION_EVENT, saveActive, signOut, takePending } from "@/lib/session";
+import {
+  type Active,
+  keyKind,
+  loadActive,
+  logoutOnChain,
+  newPending,
+  nonceFor,
+  SESSION_EVENT,
+  saveActive,
+  signOut,
+  takePending,
+} from "@/lib/session";
 
 type Phase =
   | { kind: "loading" }

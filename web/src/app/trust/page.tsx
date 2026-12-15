@@ -35,10 +35,10 @@ export default function TrustPage() {
               <dt>Key attesters</dt>
               <dd>
                 The chain can&apos;t fetch Google&apos;s keys, so people attest them. v2 needs 2 of 3 attesters, a public delay with vetoes
-                (shown live above: 24 hours on this onyx-1 registry, 3 hours in the mainnet build), and 48 hours&apos; notice before the attester set or admin can change. Any one attester can pause the registry in an
-                emergency. During the hackathon the Totient team holds all three attester keys, so the quorum shows the mechanism, not
-                yet independent people. Next: hand the admin to GovDAO, and in the long run have validators agree on the keys themselves (Aptos&apos;s
-                JWK consensus).
+                (shown live above: 24 hours on this onyx-1 registry, 3 hours in the mainnet build), and 48 hours&apos; notice before the
+                attester set or admin can change. Any one attester can pause the registry in an emergency. During the hackathon the Totient
+                team holds all three attester keys, so the quorum shows the mechanism, not yet independent people. Next: hand the admin to
+                GovDAO, and in the long run have validators agree on the keys themselves (Aptos&apos;s JWK consensus).
               </dd>
               <dt>Session keys</dt>
               <dd>

@@ -55,13 +55,7 @@ export default function PromptAlertHost() {
         <div className="gt-alert__actions">
           {alert.action &&
             (alert.action.external ? (
-              <a
-                href={alert.action.href}
-                target="_blank"
-                rel="noreferrer"
-                className="btn"
-                onClick={() => setAlert(null)}
-              >
+              <a href={alert.action.href} target="_blank" rel="noreferrer" className="btn" onClick={() => setAlert(null)}>
                 {alert.action.label} ↗
               </a>
             ) : (
