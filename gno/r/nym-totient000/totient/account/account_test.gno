@@ -152,7 +152,8 @@ func TestTotientAccount(cur realm, t *testing.T) {
 		t.Fatalf("escrow mismatch total=%d sum=%d", account.TotalEscrowed(), account.BalanceOf(fxAliceID)+account.BalanceOf(fxBobID))
 	}
 
-	// 7. Linked wallet withdrawal bypasses session cap and drains Alice's full 5.0 GNOT.
+	// 7. Emergency registry pause blocks Deposit, Send, and Transfer, while linked
+	// wallet holders can always exit via WithdrawWithWallet.
 	testing.SetRealm(testing.NewUserRealm(stranger))
 	mustPanic(t, "not linked", func() { account.WithdrawWithWallet(cross(cur), stranger, 100_000) })
 
@@ -162,6 +163,16 @@ func TestTotientAccount(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewCodeRealm("gno.land/r/evil/proxy"))
 	mustPanic(t, "direct wallet call", func() { account.WithdrawWithWallet(cross(cur), stranger, 100_000) })
 
+	// Trigger emergency pause in keys/v2.
+	testing.SetRealm(testing.NewUserRealm(attA))
+	keys.Pause(cross(cur), "audit emergency test")
+	testing.SetRealm(testing.NewUserRealm(stranger))
+	testing.SetOriginSend(chain.Coins{{Denom: "ugnot", Amount: 100_000}})
+	mustPanic(t, "registry is paused", func() { account.Deposit(cross(cur), fxBobID) })
+	mustPanic(t, "registry is paused", func() { account.Send(cross(cur), address(fxWalletY), 50_000, fxPubB, 2, fxSendB0TooMuch) })
+	mustPanic(t, "registry is paused", func() { account.Transfer(cross(cur), fxAliceID, 50_000, fxPubB, 2, fxPayB1Alice50k) })
+
+	// Linked wallet exit still succeeds while paused and drains Alice's full 5.0 GNOT.
 	testing.SetRealm(testing.NewUserRealm(address(fxWalletX)))
 	beforeX := ro.GetCoin(address(fxWalletX), "ugnot")
 	account.WithdrawWithWallet(cross(cur), address(fxWalletX), 5_000_000)
@@ -170,6 +181,11 @@ func TestTotientAccount(cur realm, t *testing.T) {
 	}
 	if account.BalanceOf(fxAliceID) != 0 || account.AccountCount() != 1 {
 		t.Fatalf("expected Alice empty & removed, bal=%d count=%d", account.BalanceOf(fxAliceID), account.AccountCount())
+	}
+	// In test revive(), the failed dust Deposit above left 1,000 ugnot sent prior to panic;
+	// verify real bank balance >= TotalEscrowed and differs by exactly that 1,000 ugnot.
+	if ro.GetCoin(pkgAddr, "ugnot") != account.TotalEscrowed()+1_000 {
+		t.Fatalf("bank solvency mismatch bank=%d escrowed=%d", ro.GetCoin(pkgAddr, "ugnot"), account.TotalEscrowed())
 	}
 
 	// Render & Stats check.

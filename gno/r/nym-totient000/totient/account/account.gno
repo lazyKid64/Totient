@@ -21,6 +21,7 @@ import (
 	"strings"
 
 	"gno.land/p/nt/avl/v0"
+	keys "gno.land/r/nym-totient000/totient/keys/v2"
 	totient "gno.land/r/nym-totient000/totient/v2"
 )
 
@@ -59,6 +60,9 @@ func TransferAction(toIdentity string, amount int64) string {
 // Deposit credits attached ugnot to identity (a 64-char hex Totient identity).
 // Anyone can deposit to fund a user via a share link, up to MaxBalance (5 GNOT).
 func Deposit(cur realm, identity string) int64 {
+	if keys.Paused() {
+		panic("account: key registry is paused")
+	}
 	if !cur.Previous().IsUserCall() {
 		panic("account: direct wallet call required")
 	}
@@ -94,6 +98,9 @@ func Deposit(cur realm, identity string) int64 {
 // Send transfers amount ugnot from the authenticated Google identity's Totient
 // Account to any valid g1... address, authorized by the browser session key.
 func Send(cur realm, to address, amount int64, sessionPubHex string, seq int64, sigHex string) string {
+	if keys.Paused() {
+		panic("account: key registry is paused")
+	}
 	if !to.IsValid() || to == cur.Address() {
 		panic("account: invalid recipient address")
 	}
@@ -125,6 +132,9 @@ func Send(cur realm, to address, amount int64, sessionPubHex string, seq int64, 
 // Transfer sends amount ugnot internally between two Google identities without
 // requiring either side to hold a wallet.
 func Transfer(cur realm, toIdentity string, amount int64, sessionPubHex string, seq int64, sigHex string) string {
+	if keys.Paused() {
+		panic("account: key registry is paused")
+	}
 	dst := mustIdentity(toIdentity)
 	if amount < MinSend {
 		panic("account: amount must be at least 1000 ugnot")

@@ -43,8 +43,9 @@ export async function POST(req: Request) {
     return fail(400, e instanceof AccountRejected ? e.message : "bad account request");
   }
 
+  let identity: string;
   try {
-    await precheckAccountTx(tx);
+    identity = await precheckAccountTx(tx);
   } catch (e) {
     if (e instanceof AccountRejected) return fail(e.status, e.message);
     return fail(502, "could not read the chain");
@@ -52,7 +53,7 @@ export async function POST(req: Request) {
 
   const stop = await admitSpend({
     route: "account",
-    subject: tx.sessionPub,
+    subject: identity,
     perSubject: 10,
     subjectWindowSec: 3600,
     globalPerHour: 300,

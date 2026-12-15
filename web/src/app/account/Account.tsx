@@ -320,7 +320,7 @@ export default function AccountClient() {
                   border: "1px solid var(--line2)",
                   background: "#050505",
                   color: "var(--ink)",
-                  fontSize: 13,
+                  fontSize: 12,
                 }}
               />
               <label htmlFor="acc-dep-amt" className="muted" style={{ fontSize: 13 }}>
@@ -381,7 +381,7 @@ export default function AccountClient() {
                   border: "1px solid var(--line2)",
                   background: "#050505",
                   color: "var(--ink)",
-                  fontSize: 13,
+                  fontSize: 12,
                 }}
               />
               <label htmlFor="acc-amt" className="muted" style={{ fontSize: 13 }}>
