@@ -78,17 +78,18 @@ export default function AccountClient() {
 
   useEffect(() => {
     let cancelled = false;
+    const toParam = new URLSearchParams(window.location.search).get("to")?.trim().toLowerCase() ?? "";
+    const hasShareTo = /^[0-9a-f]{64}$/.test(toParam);
     const sync = () => {
       const a = loadActive();
       setSession(a);
-      if (a && !depositTo) setDepositTo(a.identity);
+      if (a && !hasShareTo) setDepositTo((cur) => cur || a.identity);
       void refresh(a);
     };
     const init = async () => {
       await Promise.resolve();
       if (cancelled) return;
-      const toParam = new URLSearchParams(window.location.search).get("to");
-      if (toParam && /^[0-9a-f]{64}$/.test(toParam)) setDepositTo(toParam);
+      if (hasShareTo) setDepositTo(toParam);
       sync();
     };
     void init();
@@ -97,7 +98,7 @@ export default function AccountClient() {
       cancelled = true;
       window.removeEventListener(SESSION_EVENT, sync);
     };
-  }, [refresh, depositTo]);
+  }, [refresh]);
 
   if (!ACCOUNT_ENABLED) {
     return (
@@ -107,8 +108,9 @@ export default function AccountClient() {
             Totient Account is staged for rollout
           </h2>
           <p className="muted" style={{ margin: "0 0 16px" }}>
-            This standalone escrow realm (`totient/account`) is disabled on this environment (`NEXT_PUBLIC_ACCOUNT_REALM` is unset) while
-            the core `totient/v2` deployment stays active.
+            This standalone escrow realm (<span className="mono">totient/account</span>) is disabled on this environment (
+            <span className="mono">NEXT_PUBLIC_ACCOUNT_REALM</span> is unset) while the core{" "}
+            <span className="mono">totient/v2</span> deployment stays active.
           </p>
           <Link className="btn primary" href="/app">
             Back to Sign In
@@ -176,14 +178,14 @@ export default function AccountClient() {
 
   const submitOut = async () => {
     const s = loadActive();
-    if (!s) return setSession(null);
+    if (mode !== "withdraw" && !s) return setSession(null);
     const ugnot = parseGnotToUgnot(sendAmt);
     if (!ugnot || ugnot < 1_000) {
       const msg = "Minimum send/withdraw amount is 0.001 GNOT (1000 ugnot).";
       promptAlertFromError(msg, "Invalid amount");
       return setNote({ kind: "err", text: msg });
     }
-    const target = recipient.trim();
+    const target = mode === "transfer" ? recipient.trim().toLowerCase() : recipient.trim();
     if (mode === "transfer") {
       if (!/^[0-9a-f]{64}$/.test(target)) {
         const msg = "Target Google identity must be 64 lowercase hex characters.";
@@ -218,10 +220,11 @@ export default function AccountClient() {
         });
         if (res?.status !== "success") throw new Error(res?.message ?? "The wallet did not send the transaction.");
         setNote({ kind: "ok", text: `Withdrew ${fmtGnot(ugnot)} to ${target} via your linked Adena wallet.` });
-        await refresh(s);
+        await refresh(loadActive());
         return;
       }
 
+      if (!s) throw new Error("Sign in with Google to send from a browser session.");
       const q = await fetch(`/api/session?pub=${s.pub}`).then((r) => r.json());
       if (!q?.ok || !q.session) throw new Error("Your session is not on chain any more. Sign in again.");
       const seq: number = q.session.nextSeq;
@@ -398,7 +401,7 @@ export default function AccountClient() {
                   color: "var(--ink)",
                 }}
               />
-              <button className="btn primary" disabled={!session || busy} onClick={() => void submitOut()}>
+              <button className="btn primary" disabled={busy || (mode !== "withdraw" && !session)} onClick={() => void submitOut()}>
                 {busy ? "Sending…" : mode === "withdraw" ? "Withdraw with linked wallet" : "Send without wallet"}
               </button>
             </div>
