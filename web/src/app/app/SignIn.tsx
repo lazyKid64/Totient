@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { promptAlertFromError } from "@/lib/alert";
 import { CHAIN_ID, REALMS, realmUrl, VERSION } from "@/lib/config";
 import { googleAuthUrl, parseReturn, peek } from "@/lib/oauth";
+import { rememberFromLocation, takeReturn } from "@/lib/returnto";
 import BreakIt from "@/components/BreakIt";
 import ChainPreview from "@/components/ChainPreview";
 import LinkWallet, { finishLink } from "@/components/LinkWallet";
@@ -125,7 +126,9 @@ export default function SignIn() {
       token: idToken,
     };
     saveActive(session);
-    setPhase({ kind: "in", session, claims, onChain: true });
+    const back = takeReturn();
+    setPhase({ kind: "in", session, claims, onChain: true, ...(back ? { notice: `Signed in. Taking you back to ${back}…` } : {}) });
+    if (back) setTimeout(() => window.location.assign(back), 1500);
   }, []);
 
   // Reads browser-only state (URL fragment, sessionStorage) once after mount.
@@ -181,6 +184,7 @@ export default function SignIn() {
   const start = async () => {
     setPhase({ kind: "working", step: 1 });
     const p = await newPending();
+    rememberFromLocation();
     window.location.assign(googleAuthUrl(`${window.location.origin}/app`, nonceFor(p), p.state));
   };
 

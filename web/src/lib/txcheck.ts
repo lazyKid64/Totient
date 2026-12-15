@@ -8,9 +8,12 @@
 // numbered rules) runs here.
 import { decodeTxMessages } from "@gnolang/gno-js-client";
 import { Tx } from "@gnolang/tm2-js-client";
-import { CLIENT_ID, LINK_SUFFIX } from "./config";
+import { CLIENT_ID, LINK_SUFFIX, MAX_SESSION_SECONDS } from "./config";
 import { b64url, fromHex, toHex } from "./encoding";
-import { loginChecks, type Check } from "./inspect";
+import { loginChecks, when, type Check } from "./inspect";
+
+// The login realm allows a token issued up to this many seconds in the future (p/jwt MaxClockSkew).
+const MAX_CLOCK_SKEW = 60;
 import { peek } from "./oauth";
 
 /** A transaction hash as hex (64 chars) or base64 / base64url (43-44 chars), as lowercase hex. */
@@ -52,7 +55,10 @@ export type LoginCall = {
 export function decodeLoginCall(txBytes: Uint8Array): LoginCall {
   const tx = Tx.decode(txBytes);
   const msgs = decodeTxMessages(tx.messages) as Record<string, unknown>[];
+  const seen: string[] = [];
   for (const m of msgs) {
+    if (m["@type"] === "/vm.m_call") seen.push(`${String(m.func)} on ${String(m.pkg_path)}`);
+    else seen.push(String(m["@type"]).replace(/^\//, ""));
     const func = m.func;
     const pkg = String(m.pkg_path ?? "");
     if (m["@type"] !== "/vm.m_call" || (func !== "Login" && func !== "LinkWallet")) continue;
@@ -63,7 +69,9 @@ export function decodeLoginCall(txBytes: Uint8Array): LoginCall {
     if (!Number.isSafeInteger(exp)) continue;
     return { func, pkgPath: pkg, caller: String(m.caller ?? ""), token: args[0], sessionPub: args[1], sessionExpiry: exp };
   }
-  throw new Error("this transaction has no Totient Login or LinkWallet call");
+  throw new Error(
+    `This transaction is ${seen.length ? seen.join(", ") : "empty"}, not a sign-in. This page checks Totient sign-ins (Login or LinkWallet); a vote or guestbook entry is checked on chain by Authorize, and its signer shows on the public proof page.`,
+  );
 }
 
 function b64urlToBytes(s: string): Uint8Array {
@@ -113,6 +121,8 @@ export async function checkLogin(opts: {
   identity: string;
   chainModulusHex: string;
   googleModulusHex: string | null | undefined;
+  /** Unix seconds of the block that holds the transaction, if known. */
+  blockTime?: number | null;
 }): Promise<Verdict> {
   const hashMatches = (await sha256Hex(opts.txBytes)) === opts.hashHex;
   const call = decodeLoginCall(opts.txBytes);
@@ -144,6 +154,34 @@ export async function checkLogin(opts: {
         title: "Key from the on-chain registry",
         value: `kid ${kid.slice(0, 12)}… modulus read from the registry; Google's own list: ${googleMatch}`,
         ok: googleMatch !== "mismatch",
+        unverified: googleMatch === "unlisted" || googleMatch === "unavailable",
+      };
+    }
+    const tok = peek(call.token)?.payload ?? {};
+    const iat = Number(tok.iat);
+    const exp = Number(tok.exp);
+    const now = opts.blockTime;
+    if (c.rule === "12") {
+      if (!now) return { ...c, value: `${c.value}; block time unknown, so not compared`, unverified: true };
+      return {
+        ...c,
+        value: `block time ${when(now)}: token issued ${when(iat)}, expires ${when(exp)} (${Math.round((exp - iat) / 60)} min lifetime, limit 60)`,
+        ok: c.ok && now < exp && iat <= now + MAX_CLOCK_SKEW,
+      };
+    }
+    if (c.rule === "15") {
+      if (!now) return { ...c, value: `${c.value}; block time unknown, so not compared`, unverified: true };
+      return {
+        ...c,
+        value: `session ends ${when(call.sessionExpiry)}, ${Math.round((call.sessionExpiry - now) / 60)} min after the block, not after the token`,
+        ok: c.ok && call.sessionExpiry > now && call.sessionExpiry <= now + MAX_SESSION_SECONDS,
+      };
+    }
+    if (c.rule === "16") {
+      return {
+        ...c,
+        value: "the chain accepted this transaction, so the token's nonce was unused; sending the same token again fails",
+        ok: true,
       };
     }
     if (c.rule === "6–9") {

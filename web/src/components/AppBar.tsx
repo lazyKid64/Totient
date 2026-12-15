@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { promptAlertFromError } from "@/lib/alert";
 import { CHAIN_ID, REALMS, realmUrl, VERSION } from "@/lib/config";
 import { googleAuthUrl } from "@/lib/oauth";
+import { rememberFromLocation } from "@/lib/returnto";
 import { type Active, loadActive, logoutOnChain, newPending, nonceFor, SESSION_EVENT, signOut } from "@/lib/session";
 
 type DrawerKey = "features" | "protocol" | null;
@@ -219,6 +220,7 @@ export default function AppBar() {
     setAuthBusy(true);
     try {
       const p = await newPending();
+      rememberFromLocation();
       window.location.assign(googleAuthUrl(`${window.location.origin}/app`, nonceFor(p), p.state));
     } catch (e) {
       setAuthBusy(false);

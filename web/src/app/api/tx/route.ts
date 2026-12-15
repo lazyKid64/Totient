@@ -14,6 +14,9 @@ export async function GET(req: Request) {
     const p = await getProvider();
     const r = await p.getTransaction(hash);
     const base = r.tx_result.ResponseBase;
+    // The block time is the "now" the realm checked the token against.
+    const block = await p.getBlock(Number(r.height)).catch(() => null);
+    const t = block ? Date.parse(block.block_meta.header.time) : NaN;
     return NextResponse.json({
       ok: true,
       chain: CHAIN_ID,
@@ -22,6 +25,7 @@ export async function GET(req: Request) {
       failed: base.Error != null,
       data: base.Data ? Buffer.from(base.Data, "base64").toString("utf8") : "",
       gasUsed: Number(r.tx_result.GasUsed),
+      blockTime: Number.isFinite(t) ? Math.floor(t / 1000) : null,
     });
   } catch {
     return NextResponse.json({ ok: false, error: "the node has no transaction with this hash" }, { status: 404 });

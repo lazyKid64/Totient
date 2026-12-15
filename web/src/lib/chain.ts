@@ -143,6 +143,18 @@ export async function identityOfAddress(addr: string): Promise<string | null> {
   return r[1]?.value === true ? String(r[0].value) : null;
 }
 
+/** Whether identity ever signed in (the login realm's identities tree), or
+ *  null when this login realm does not keep one. */
+export async function knownIdentity(identity: string): Promise<boolean | null> {
+  const p = await getProvider();
+  try {
+    const r = parseEval(await p.evaluateExpression(REALMS.login, `identities.Has(${goString(identity)})`));
+    return typeof r[0]?.value === "boolean" ? r[0].value : null;
+  } catch {
+    return null;
+  }
+}
+
 export type LinkView = { wallet: string; linked: number; expires: number };
 
 /** The wallet link of identity, expired or not (login realm LinkOf), or null. */

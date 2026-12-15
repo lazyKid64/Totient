@@ -2,23 +2,25 @@
 
 import { useEffect, useState } from "react";
 import { BorderBeam } from "@/components/ui/border-beam";
-import type { WatchRow } from "@/app/api/keywatch/route";
+import type { WatchRow, WatchSummary } from "@/lib/keywatch";
 
-type Watch = { checkedAt: number; source: string; summary: "in-sync" | "gap" | "mismatch"; rows: WatchRow[] };
+type Watch = { checkedAt: number; source: string; summary: WatchSummary; rows: WatchRow[] };
 
 const VERDICT: Record<WatchRow["verdict"], [string, string]> = {
   match: ["ok", "on chain, modulus identical to Google's"],
   pending: ["", "approved, waiting out the public delay"],
   missing: ["bad", "published by Google, not on chain yet"],
   mismatch: ["bad", "ON CHAIN WITH A DIFFERENT MODULUS"],
-  retired: ["muted", "Google no longer publishes it; it expires on chain by itself"],
+  unknown: ["bad", "NOT PUBLISHED BY GOOGLE, yet waiting to activate: attesters should revoke it"],
+  unlisted: ["warn", "usable on chain, but Google does not publish it now (rotated out, or never Google's)"],
   inactive: ["muted", "not usable on chain"],
 };
 
 const HEAD: Record<Watch["summary"], string> = {
   "in-sync": "✓ Every key Google publishes is on chain, byte for byte",
   gap: "Google published a key the chain does not serve yet",
-  mismatch: "✗ A key on chain differs from Google's",
+  unlisted: "Every Google key is on chain; the chain also serves a key Google no longer publishes",
+  mismatch: "✗ The registry holds a key that is not Google's",
 };
 
 function until(t: number) {
@@ -54,8 +56,8 @@ export default function KeyWatch() {
           Key watcher
         </h2>
         <p className="muted" style={{ margin: "0 0 12px" }}>
-          Every minute, Google&apos;s published key list is compared with the keys the registry serves. A fake key would show up here as a
-          mismatch, in public, during its delay.
+          Every minute, Google&apos;s published key list is compared with the keys the registry serves. A key Google does not publish shows
+          up here in public: as an alarm while it waits out its delay, and as a warning once it is active.
         </p>
         {err && <p className="notice err">{err}</p>}
         {!w && !err && <p className="muted">Comparing…</p>}
@@ -70,14 +72,20 @@ export default function KeyWatch() {
                 return (
                   <li key={r.kid}>
                     <span className={cls}>
-                      {r.verdict === "match" ? "✓" : r.verdict === "mismatch" || r.verdict === "missing" ? "✗" : "·"}
+                      {r.verdict === "match"
+                        ? "✓"
+                        : ["mismatch", "missing", "unknown"].includes(r.verdict)
+                          ? "✗"
+                          : r.verdict === "unlisted"
+                            ? "!"
+                            : "·"}
                     </span>
                     <span className="rule">{r.google ? "Google" : "chain"}</span>
                     <span>
                       <span className="mono">{r.kid.slice(0, 16)}…</span>
                       <span className="val">
                         {text}
-                        {r.verdict === "pending" && r.activeFrom ? until(r.activeFrom) : ""}
+                        {(r.verdict === "pending" || r.verdict === "unknown") && r.activeFrom ? until(r.activeFrom) : ""}
                       </span>
                     </span>
                   </li>

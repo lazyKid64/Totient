@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { promptAlertFromError } from "@/lib/alert";
 import { REALMS, realmUrl } from "@/lib/config";
+import { signInHref } from "@/lib/returnto";
 import { cleanMessage, signAction as guestAction } from "@/lib/guestbook";
 import { type Active, loadActive, SESSION_EVENT, saveLast, signAction } from "@/lib/session";
 import RelayerStrip from "@/components/RelayerStrip";
@@ -155,7 +156,7 @@ export default function Guestbook() {
             </h2>
             {!session && (
               <p className="notice">
-                <Link href="/app" style={{ textDecoration: "underline" }}>
+                <Link href={signInHref("/guestbook")} style={{ textDecoration: "underline" }}>
                   Sign in with Google
                 </Link>{" "}
                 first. Entries are public either way.

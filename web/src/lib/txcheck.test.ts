@@ -77,8 +77,24 @@ describe("checkLogin", () => {
     expect(v.googleMatch).toBe("mismatch");
     expect(v.checks.find((c) => c.rule === "5")?.ok).toBe(false);
   });
-  it("reports a key Google no longer lists", async () => {
+  it("reports a key Google no longer lists as not checked, not as passed", async () => {
     const v = await checkLogin({ ...base, googleModulusHex: googleModulus({ keys: [] }, "e2e-k1") });
     expect(v.googleMatch).toBe("unlisted");
+    expect(v.checks.find((c) => c.rule === "5")?.unverified).toBe(true);
+  });
+  it("compares token and session times with the block time", async () => {
+    const plain = await checkLogin({ ...base, googleModulusHex: undefined });
+    expect(plain.checks.find((c) => c.rule === "12")?.unverified).toBe(true);
+    const call = plain.call;
+    const tok = JSON.parse(Buffer.from(call.token.split(".")[1], "base64url").toString());
+    const inside = await checkLogin({ ...base, googleModulusHex: undefined, blockTime: tok.iat + 5 });
+    expect(inside.checks.find((c) => c.rule === "12")).toMatchObject({ ok: true });
+    expect(inside.checks.find((c) => c.rule === "12")?.unverified).toBeUndefined();
+    expect(inside.checks.find((c) => c.rule === "15")?.ok).toBe(true);
+    const late = await checkLogin({ ...base, googleModulusHex: undefined, blockTime: tok.exp });
+    expect(late.checks.find((c) => c.rule === "12")?.ok).toBe(false);
+    expect(late.checks.find((c) => c.rule === "15")?.ok).toBe(false);
+    const early = await checkLogin({ ...base, googleModulusHex: undefined, blockTime: tok.iat - 120 });
+    expect(early.checks.find((c) => c.rule === "12")?.ok).toBe(false);
   });
 });

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { CHAIN_ID, REALMS } from "@/lib/config";
 import { actionMessage, toHex } from "@/lib/encoding";
-import { PRESETS } from "./presets";
+import { PRESETS, realmFile } from "./presets";
 
 export default function BuildIt() {
   const [preset, setPreset] = useState(PRESETS[0]);
@@ -14,7 +14,7 @@ export default function BuildIt() {
 
   const realmOk = /^gno\.land\/r\/[a-z0-9_]+(\/[a-z0-9_]+)+$/.test(realm);
   const prefixOk = /^[a-z0-9_-]{1,24}:$/.test(prefix) && prefix !== "totient:";
-  const code = preset.code(REALMS.login, prefixOk ? prefix : "myapp:");
+  const code = realmFile(preset, REALMS.login, prefixOk ? prefix : "myapp:", realmOk ? realm : "gno.land/r/you/myapp");
   const action = preset.action(prefixOk ? prefix : "myapp:");
   const bytes = useMemo(
     () => (action && realmOk ? toHex(actionMessage(CHAIN_ID, REALMS.login, realm, action, 0)) : ""),
