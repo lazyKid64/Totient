@@ -2,19 +2,12 @@ import { NextResponse } from "next/server";
 import { getProvider, readKeys } from "@/lib/chain";
 import { GOOGLE_JWKS_URL, REALMS } from "@/lib/config";
 import { goString } from "@/lib/evalparse";
+import { chainOnlyRow, summarize, type WatchRow } from "@/lib/keywatch";
 import { allow, clientIp } from "@/lib/ratelimit";
 
 // Compares the keys Google publishes with the keys the on-chain registry
 // serves. A watcher for the one trusted step: if attesters ever posted a key
 // Google never published, this shows "mismatch" in public.
-
-export type WatchRow = {
-  kid: string;
-  google: boolean;
-  chain: string; // registry status, or "missing"
-  verdict: "match" | "pending" | "missing" | "mismatch" | "retired" | "inactive";
-  activeFrom?: number;
-};
 
 let cache: { at: number; body: unknown } | null = null;
 
@@ -46,18 +39,13 @@ async function load() {
     const m = /\(slice\[0x([0-9A-Fa-f]+)\] \[\]uint8\)/.exec(out);
     rows.push({ kid, google: true, chain: "active", verdict: m && strip(m[1]) === strip(n) ? "match" : "mismatch" });
   }
-  for (const k of reg.keys) {
-    if (!google.has(k.kid))
-      rows.push({ kid: k.kid, google: false, chain: k.status, verdict: k.status === "active" ? "retired" : "inactive" });
-  }
-  const alarm = rows.some((r) => r.verdict === "mismatch");
-  const gap = rows.some((r) => r.google && r.verdict !== "match");
+  for (const k of reg.keys) if (!google.has(k.kid)) rows.push(chainOnlyRow(k));
   return {
     ok: true,
     checkedAt: Math.floor(Date.now() / 1000),
     source: GOOGLE_JWKS_URL,
     registry: REALMS.keys,
-    summary: alarm ? "mismatch" : gap ? "gap" : "in-sync",
+    summary: summarize(rows),
     rows,
   };
 }

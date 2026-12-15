@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import SharePoll from "@/components/SharePoll";
 import { promptAlertFromError } from "@/lib/alert";
 import { CHAIN_ID, REALMS, VERSION } from "@/lib/config";
+import { signInHref } from "@/lib/returnto";
 import { voteAction } from "@/lib/encoding";
 import { type Active, loadActive, SESSION_EVENT, saveLast, signAction } from "@/lib/session";
 import RelayerStrip from "@/components/RelayerStrip";
@@ -154,7 +155,10 @@ export default function Polls() {
     <div style={{ display: "grid", gap: 24 }}>
       {!session && (
         <p className="notice">
-          <Link href="/app" style={{ textDecoration: "underline" }}>
+          <Link
+            href={signInHref(typeof window === "undefined" ? "/poll" : window.location.pathname + window.location.hash)}
+            style={{ textDecoration: "underline" }}
+          >
             Sign in with Google
           </Link>{" "}
           to vote. Results are public either way.

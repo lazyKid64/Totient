@@ -15,15 +15,16 @@ export const PRESETS: Preset[] = [
 	"gno.land/p/nt/avl/v0"
 )
 
-var voters avl.Tree // identity -> option
+var ballots avl.Tree // "poll:identity" -> option
 
 func Vote(cur realm, poll, option int, pub string, seq int64, sig string) {
 	action := "${p}vote:" + strconv.Itoa(poll) + ":" + strconv.Itoa(option)
 	id := totient.Authorize(cross(cur), pub, action, seq, sig)
-	if voters.Has(id) {
-		panic("already voted")
+	key := strconv.Itoa(poll) + ":" + id // one vote per person in each poll
+	if ballots.Has(key) {
+		panic("already voted in this poll")
 	}
-	voters.Set(id, option)
+	ballots.Set(key, option)
 }`,
   },
   {
@@ -83,3 +84,14 @@ func Post(cur realm, message, pub string, seq int64, sig string) {
 }`,
   },
 ];
+
+/** The Gno package name for a realm path: its last element, or "myapp". */
+export function packageName(realm: string): string {
+  const last = realm.split("/").pop() ?? "";
+  return /^[a-z][a-z0-9_]*$/.test(last) ? last : "myapp";
+}
+
+/** The whole file, ready to save as <name>.gno in the realm's folder. */
+export function realmFile(preset: Preset, login: string, prefix: string, realm: string): string {
+  return `package ${packageName(realm)}\n\n${preset.code(login, prefix)}\n`;
+}

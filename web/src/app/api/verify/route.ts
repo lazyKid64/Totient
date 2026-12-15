@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { guestbookEntry, hasVoted, identityOfAddress, linkOf, readPolls } from "@/lib/chain";
+import { guestbookEntry, hasVoted, identityOfAddress, knownIdentity, linkOf, readPolls } from "@/lib/chain";
 import { CHAIN_ID, REALMS } from "@/lib/config";
 import { allow, clientIp } from "@/lib/ratelimit";
 
@@ -16,6 +16,14 @@ export async function GET(req: Request) {
     const identity = isId ? q : await identityOfAddress(q);
     if (!identity) {
       return NextResponse.json({ ok: true, query: q, identity: null, reason: "this wallet is not linked to a Google identity right now" });
+    }
+    if ((await knownIdentity(identity)) === false) {
+      return NextResponse.json({
+        ok: true,
+        query: q,
+        identity: null,
+        reason: `no Google account with this identity has ever signed in through ${REALMS.login}`,
+      });
     }
     const [link, entry, polls] = await Promise.all([linkOf(identity), guestbookEntry(identity), readPolls()]);
     const votes = (

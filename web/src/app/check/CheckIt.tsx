@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { CHAIN_ID, realmUrl } from "@/lib/config";
+import { signInHref } from "@/lib/returnto";
+import { loadActive } from "@/lib/session";
 import { base64ToBytes, checkLogin, googleModulus, normalizeHash, type Verdict } from "@/lib/txcheck";
 
 // Google's key list, fetched by the browser itself (CORS allows it).
@@ -24,6 +26,7 @@ const GOOGLE_TEXT: Record<Verdict["googleMatch"], string> = {
 export default function CheckIt() {
   const [input, setInput] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
+  const [mine, setMine] = useState<string | null>(null);
 
   async function run(raw: string) {
     const hash = normalizeHash(raw);
@@ -56,6 +59,7 @@ export default function CheckIt() {
         identity,
         chainModulusHex: mod.modulus,
         googleModulusHex: google === undefined ? undefined : googleModulus(google, kid),
+        blockTime: tr.blockTime,
       });
       setState({ kind: "done", v, height: tr.height, gasUsed: tr.gasUsed, registry: mod.registry, hash });
     } catch (e) {
@@ -64,9 +68,11 @@ export default function CheckIt() {
   }
 
   useEffect(() => {
+    const own = loadActive()?.hash;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (own) setMine(own);
     const tx = new URLSearchParams(window.location.search).get("tx");
     if (tx) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setInput(tx);
       void run(tx);
     }
@@ -101,6 +107,29 @@ export default function CheckIt() {
               {busy ? "Checking…" : "Check it"}
             </button>
           </form>
+          <p className="muted" style={{ margin: "12px 0 0", fontSize: 14 }}>
+            {mine ? (
+              <button
+                className="btn"
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setInput(mine);
+                  void run(mine);
+                }}
+              >
+                Check my last sign-in
+              </button>
+            ) : (
+              <>
+                No hash to hand?{" "}
+                <a href={signInHref("/check")} style={{ textDecoration: "underline" }}>
+                  Sign in
+                </a>{" "}
+                (no wallet needed), then come back: your own login transaction will be one click away.
+              </>
+            )}
+          </p>
           {state.kind === "working" && <p className="muted">{state.step}…</p>}
           {state.kind === "error" && (
             <p className="notice err" role="alert">
@@ -117,7 +146,8 @@ export default function CheckIt() {
 function Result({ s }: { s: Extract<State, { kind: "done" }> }) {
   const { v } = s;
   const allOk = v.hashMatches && v.signatureValid && v.googleMatch !== "mismatch" && v.checks.every((c) => c.ok);
-  const steps: [boolean, string, string][] = [
+  const unchecked = (v.googleMatch === "unlisted" || v.googleMatch === "unavailable" ? 1 : 0) + v.checks.filter((c) => c.unverified).length;
+  const steps: [boolean, string, string, boolean?][] = [
     [
       v.hashMatches,
       "Bytes are the real transaction",
@@ -132,6 +162,7 @@ function Result({ s }: { s: Extract<State, { kind: "done" }> }) {
       v.googleMatch !== "mismatch",
       "Key cross-checked with Google",
       `kid ${v.kid.slice(0, 12)}…: the registry's modulus is ${GOOGLE_TEXT[v.googleMatch]}`,
+      v.googleMatch === "unlisted" || v.googleMatch === "unavailable",
     ],
     [
       v.signatureValid,
@@ -143,13 +174,20 @@ function Result({ s }: { s: Extract<State, { kind: "done" }> }) {
     <BorderBeam className="grid min-w-0 rounded-2xl" speed={7} delay={-2} length={12} style={{ marginTop: 24 }}>
       <section className="card" aria-live="polite">
         <h2 className="hd" style={{ fontSize: 22, margin: "0 0 12px" }}>
-          {allOk ? "✓ Verified in your browser" : "✗ This login does not check out"}
+          {!allOk
+            ? "✗ This login does not check out"
+            : unchecked
+              ? `✓ Verified in your browser, except ${unchecked} check${unchecked > 1 ? "s" : ""} marked ?`
+              : "✓ Verified in your browser"}
         </h2>
         <ul className="checks" aria-label="Independent checks">
-          {steps.map(([ok, title, value]) => (
+          {steps.map(([ok, title, value, unverified]) => (
             <li key={title}>
-              <span className={ok ? "ok" : "bad"} aria-label={ok ? "passed" : "failed"}>
-                {ok ? "✓" : "✗"}
+              <span
+                className={!ok ? "bad" : unverified ? "warn" : "ok"}
+                aria-label={!ok ? "failed" : unverified ? "not checked here" : "passed"}
+              >
+                {!ok ? "✗" : unverified ? "?" : "✓"}
               </span>
               <span className="rule">step</span>
               <span>
@@ -165,8 +203,11 @@ function Result({ s }: { s: Extract<State, { kind: "done" }> }) {
         <ul className="checks" aria-label="Rules recomputed in the browser">
           {v.checks.map((c) => (
             <li key={c.rule}>
-              <span className={c.ok ? "ok" : "bad"} aria-label={c.ok ? "passed" : "failed"}>
-                {c.ok ? "✓" : "✗"}
+              <span
+                className={!c.ok ? "bad" : c.unverified ? "warn" : "ok"}
+                aria-label={!c.ok ? "failed" : c.unverified ? "not checked here" : "passed"}
+              >
+                {!c.ok ? "✗" : c.unverified ? "?" : "✓"}
               </span>
               <span className="rule">rule {c.rule}</span>
               <span>

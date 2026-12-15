@@ -107,7 +107,8 @@ export default function Trust() {
             <p className="muted" style={{ margin: 0, fontSize: 14 }}>
               They could register a fake key and sign in as any Google account in the realms that use Totient: that is the trust this design
               asks for. But a fake key can only appear in public: it waits out the public delay ({dur(r.delay)}) on this page, where any
-              attester can veto it, and every key expires after {dur(r.lifetime)}. No personal data is on chain for anyone to steal.
+              attester can veto it, and every key expires after {dur(r.lifetime)}. No email, name or photo is on chain to steal; only
+              Google&apos;s account number (sub), inside each login transaction.
             </p>
           </section>
         </BorderBeam>

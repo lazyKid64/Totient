@@ -70,7 +70,7 @@ const FEATURES: Feature[] = [
     see: [{ label: "See who pays", href: "/poll" }],
   },
   {
-    title: "No personal data on chain",
+    title: "No email, name or photo on chain",
     what: "Totient asks Google for the openid scope only, so the token has no email, name or photo.",
     how: "Google's account number (sub) is public in the login transaction, so identities are pseudonymous, not anonymous. Hiding it needs a zero-knowledge proof, which is on the roadmap.",
     see: [{ label: "Decode your token", href: "/app" }],
