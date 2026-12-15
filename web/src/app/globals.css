@@ -1090,6 +1090,10 @@
       width: 100%;
       min-height: 42px;
     }
+    .page-banner {
+      padding: 22px 20px;
+      border-radius: 14px;
+    }
   }
   @media (max-width: 480px) {
     .gt-cta--dark {
@@ -1176,5 +1180,44 @@
     gap: 10px;
     flex-wrap: wrap;
     margin-top: 4px;
+  }
+  .page-banner {
+    position: relative;
+    overflow: hidden;
+    border-radius: 18px;
+    padding: 28px 32px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
+    border-left: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(111, 211, 160, 0.36);
+    background:
+      radial-gradient(ellipse 72% 85% at 50% 118%, rgba(111, 211, 160, 0.22), rgba(255, 255, 255, 0.05) 45%, transparent 72%),
+      rgba(6, 7, 8, 0.56);
+    backdrop-filter: blur(8px);
+  }
+  .page-banner__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ok);
+    margin-bottom: 10px;
+    letter-spacing: 0.04em;
+  }
+  .page-banner__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--ok);
+    box-shadow: 0 0 10px rgba(111, 211, 160, 0.8);
+  }
+  .page-banner__title {
+    margin: 0 0 8px;
+    font-size: clamp(28px, 4.5vw, 40px);
+    line-height: 1.1;
+  }
+  .page-banner__desc {
+    margin: 0;
   }
 }

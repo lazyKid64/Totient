@@ -1,6 +1,7 @@
 import Link from "next/link";
 import AppBar from "@/components/AppBar";
 import FlowBackground from "@/components/FlowBackground";
+import PageBanner from "@/components/PageBanner";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { CHAIN_ID, REALMS, realmUrl } from "@/lib/config";
 
@@ -100,12 +101,9 @@ export default function FeaturesPage() {
       <FlowBackground height={1600} seed={31} />
       <AppBar />
       <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96 }}>
-        <h1 className="hd" style={{ fontSize: 40, margin: "0 0 8px" }}>
-          Everything Totient does
-        </h1>
-        <p className="muted" style={{ margin: "0 0 32px", maxWidth: 720 }}>
+        <PageBanner eyebrow={`${CHAIN_ID} · live capabilities`} title="Everything Totient does" maxWidth={720}>
           Each feature below links to the place where you can see it working on {CHAIN_ID}, with real values from the chain.
-        </p>
+        </PageBanner>
         <div className="grid2" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))", gridAutoRows: "1fr" }}>
           {FEATURES.map((f, i) => (
             <BorderBeam key={f.title} className="grid min-w-0 rounded-2xl" speed={7} delay={-i * 0.9} length={12}>
