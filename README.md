@@ -158,6 +158,15 @@ func ActWithWallet(cur realm, payload string) string {
 
 ---
 
+## Check it yourself
+
+Every claim on the site can be checked without trusting our server:
+
+- **`/check`**: paste any login transaction hash. Your browser downloads the raw transaction, checks it hashes to what you pasted, decodes it, fetches Google's keys straight from Google, and re-verifies the RS256 signature and the realm's rules with WebCrypto.
+- **`/verify`**: a public proof for any identity or linked wallet: wallet link, votes and guestbook entry, read live from the realms.
+- **Key watcher** (on `/trust`): compares Google's published keys with the on-chain registry every minute, so a fake key would show up in public during its delay.
+- **`/build`**: pick a preset (one-person poll, one claim per person, wallet gate, message board) and copy realm code that imports Totient. Each preset is type-checked with `gno lint`, and the bytes it shows match the login realm's `ActionMessage`.
+
 ## v2: The Hardened Realms
 
 A 17-finding security review (documented in full in **[SECURITY.md](SECURITY.md)**) led to a second generation of realms. Because deployed Gno code is immutable, `v2` ships at new package paths while `v1` remains live:

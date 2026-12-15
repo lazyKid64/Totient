@@ -1,6 +1,7 @@
 import AppBar from "@/components/AppBar";
 import FlowBackground from "@/components/FlowBackground";
 import { BorderBeam } from "@/components/ui/border-beam";
+import KeyWatch from "./KeyWatch";
 import Trust from "./Trust";
 
 export const metadata = { title: "Who you are trusting · Totient" };
@@ -19,6 +20,9 @@ export default function TrustPage() {
           attesters agree and a public delay passes, during which any attester can veto it. Everything else is checked on chain.
         </p>
         <Trust />
+        <div style={{ marginTop: 24 }}>
+          <KeyWatch />
+        </div>
         <BorderBeam className="grid min-w-0 rounded-2xl" speed={8} delay={-1.5} length={11} style={{ marginTop: 24 }}>
           <section className="card">
             <h2 className="hd" style={{ fontSize: 20, margin: "0 0 12px" }}>

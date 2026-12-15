@@ -93,6 +93,16 @@ const PROTOCOL_ITEMS: DrawerItem[] = [
     ),
   },
   {
+    title: "Build with Totient",
+    desc: "Pick a preset, copy the Gno code",
+    href: "/build",
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+        <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6Z" />
+      </svg>
+    ),
+  },
+  {
     title: "Integrate Guide",
     desc: "Add totient.Authorize to a Gno realm in 10 lines",
     href: "https://github.com/lazyKid64/Totient/blob/main/docs/INTEGRATE.md",
