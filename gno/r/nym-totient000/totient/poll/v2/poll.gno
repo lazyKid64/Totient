@@ -113,6 +113,25 @@ func VoteAction(pollID, option int) string {
 // Vote records one vote per Google identity. The session key must have
 // signed VoteAction(pollID, option) with its next sequence number.
 func Vote(cur realm, pollID, option int, sessionPubHex string, seq int64, sigHex string) string {
+	p := mustOpenOption(pollID, option)
+	id := totient.Authorize(cross(cur), sessionPubHex, VoteAction(pollID, option), seq, sigHex)
+	recordVote(p, pollID, option, id, "session")
+	return id
+}
+
+// VoteWithWallet records one vote for the Google identity linked to the
+// calling wallet (totient.LinkWallet / IdentityOf).
+func VoteWithWallet(cur realm, pollID, option int) string {
+	p := mustOpenOption(pollID, option)
+	id, ok := totient.IdentityOf(cur.Previous().Address())
+	if !ok {
+		panic("poll: this wallet is not linked to a Google identity")
+	}
+	recordVote(p, pollID, option, id, "wallet")
+	return id
+}
+
+func mustOpenOption(pollID, option int) *Poll {
 	p := get(pollID)
 	if time.Now().Unix() >= p.Closes {
 		panic("poll: poll is closed")
@@ -120,14 +139,16 @@ func Vote(cur realm, pollID, option int, sessionPubHex string, seq int64, sigHex
 	if option < 0 || option >= len(p.Options) {
 		panic("poll: no such option")
 	}
-	id := totient.Authorize(cross(cur), sessionPubHex, VoteAction(pollID, option), seq, sigHex)
+	return p
+}
+
+func recordVote(p *Poll, pollID, option int, id, via string) {
 	if p.voters.Has(id) {
 		panic("poll: this Google account already voted")
 	}
 	p.voters.Set(id, option)
 	p.Counts[option]++
-	chain.Emit("Voted", "poll", strconv.Itoa(pollID), "option", strconv.Itoa(option), "identity", id)
-	return id
+	chain.Emit("Voted", "poll", strconv.Itoa(pollID), "option", strconv.Itoa(option), "identity", id, "via", via)
 }
 
 // HasVoted reports whether identity voted in poll pollID.

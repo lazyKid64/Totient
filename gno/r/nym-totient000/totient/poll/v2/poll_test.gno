@@ -16,6 +16,7 @@ const (
 	attB     address = "g1w3hhg6t9de6z6ct5w3jhxar9wgk5yt3w86z2py"
 	deployer address = "g1klqw9tsk75psgmtxptw04wrdux9nlck8x3esgr"
 	stranger address = "g1w3hhg6t9de6z6um5wfskuem9wghzut3w8yluyd"
+	linkAliceX       = "eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhenAiOiIxMDc5NzY4MjYzMTAxLTZ0YmlsNnFzbXQ2cmRkNm9qcmNvZjJobXFhb2Q2azhkLmFwcHMuZ29vZ2xldXNlcmNvbnRlbnQuY29tIiwiYXVkIjoiMTA3OTc2ODI2MzEwMS02dGJpbDZxc210NnJkZDZvanJjb2YyaG1xYW9kNms4ZC5hcHBzLmdvb2dsZXVzZXJjb250ZW50LmNvbSIsInN1YiI6IjExMDE2OTQ4NDQ3NDM4NjI3NjMzNCIsImlhdCI6MTc5Njk5OTkwMCwiZXhwIjoxNzk3MDAzNTAwLCJub25jZSI6Inc0Vk95YWtrc1Z4VXhUMmZrUmkwMU1talNQcVJ2ejF1WjhpZ2dKV0JtdU0ifQ.L47E2jhFNbkSDMa9EicVm0pcGxOH4SH0rGFTWJ0BjO4Bh8xLKAIam_zP5zb_zt7nZqesqqZORzrBTYybu_BUVRv-EvXSzOdLvsNO7KDSiY4GSCEXr7meJmMOqzn7ILm5FNb_cDKysZgVZsBrQyk2CBbmM65_Nnqb8zra8TlXOIKGdt6qHdjAw6Ztq-uaeBxJxktNLeZAgmMT0Ljh2KCnoogauJrnqkUkWrcoTQsV1-gOFuy1pMZuossQCt0tnUvyPtacUyHfdPR-tr9QxwZkjCuQA2NAtImMuxxOPY3oVmQEGjs_WcZpzN4pDP9HOkGJZU_LP926z9c415a-W4I82A"
 )
 
 func setTime(unix int64) {
@@ -135,4 +136,21 @@ func TestPoll(cur realm, t *testing.T) {
 	if got := poll.JSON(id); !strings.Contains(got, `"question":"Say \"hi\" \\ é"`) || !strings.Contains(got, `"open":true`) {
 		t.Fatalf("escaped JSON: %s", got)
 	}
+
+	// Linked wallet path shares the same Google identity lock.
+	setTime(fxNow)
+	mustPanic(t, "not linked", func() { poll.VoteWithWallet(cross(cur), id, 0) })
+	testing.SetRealm(testing.NewUserRealm(address(fxWalletX)))
+	totient.LinkWallet(cross(cur), linkAliceX, fxPubC, fxSessExp)
+	// Alice already voted in poll 1 via her Google session: her linked wallet cannot vote twice.
+	mustPanic(t, "already voted", func() { poll.VoteWithWallet(cross(cur), 1, 0) })
+	if votedID := poll.VoteWithWallet(cross(cur), id, 1); votedID != fxAliceID {
+		t.Fatalf("wallet vote id %s", votedID)
+	}
+	mustPanic(t, "already voted", func() { poll.VoteWithWallet(cross(cur), id, 0) })
+	if _, c := poll.Results(id); c[0] != 0 || c[1] != 1 {
+		t.Fatalf("wallet poll counts %v", c)
+	}
+	setTime(fxNow + 7200)
+	mustPanic(t, "closed", func() { poll.VoteWithWallet(cross(cur), id, 0) })
 }

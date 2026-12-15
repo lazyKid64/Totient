@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { promptAlertFromError } from "@/lib/alert";
-import { REALMS } from "@/lib/config";
+import { CHAIN_ID, REALMS, VERSION } from "@/lib/config";
 import { voteAction } from "@/lib/encoding";
 import { type Active, loadActive, SESSION_EVENT, saveLast, signAction } from "@/lib/session";
 import RelayerStrip from "@/components/RelayerStrip";
@@ -13,6 +13,11 @@ import { BorderBeam } from "@/components/ui/border-beam";
 type Poll = { id: number; question: string; options: string[]; counts: number[]; closes: number; open: boolean };
 type Note = { pollId: number; kind: "ok" | "err"; text: string };
 type Trace = { pollId: number; action: string; seq: number; sig: string };
+type Adena = {
+  AddEstablish(name: string): Promise<unknown>;
+  GetAccount(): Promise<{ data?: { address?: string } }>;
+  DoContract(tx: unknown): Promise<{ status?: string; message?: string }>;
+};
 
 export default function Polls() {
   const [polls, setPolls] = useState<Poll[] | null>(null);
@@ -88,6 +93,48 @@ export default function Polls() {
     }
   };
 
+  const canWalletVote = VERSION === "v2" && CHAIN_ID !== "onyx-1";
+
+  const voteWithWallet = async (p: Poll, option: number) => {
+    const adena = (window as unknown as { adena?: Adena }).adena;
+    if (!adena) {
+      const msg = "Adena wallet not found in this browser.";
+      promptAlertFromError(msg, "Adena wallet not found");
+      return setNote({ pollId: p.id, kind: "err", text: msg });
+    }
+    setBusy(p.id);
+    setNote(null);
+    setTrace(null);
+    try {
+      await adena.AddEstablish("Totient");
+      const addr = (await adena.GetAccount())?.data?.address;
+      if (!addr) throw new Error("Adena did not return an address.");
+      const res = await adena.DoContract({
+        messages: [
+          {
+            type: "/vm.m_call",
+            value: { caller: addr, send: "", pkg_path: REALMS.poll, func: "VoteWithWallet", args: [String(p.id), String(option)] },
+          },
+        ],
+        gasFee: 30000,
+        gasWanted: 20000000,
+      });
+      if (res?.status !== "success") throw new Error(res?.message ?? "The wallet did not send the transaction.");
+      setNote({
+        pollId: p.id,
+        kind: "ok",
+        text: "Vote recorded from your linked wallet: the poll realm looked up its Google identity with IdentityOf.",
+      });
+      await refresh();
+    } catch (e) {
+      const msg = (e as Error).message;
+      setNote({ pollId: p.id, kind: "err", text: msg });
+      promptAlertFromError(msg, "Wallet vote reverted");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   if (loadError) return <p className="notice err">{loadError}</p>;
   if (!polls) return <p className="muted">Loading polls from chain…</p>;
   if (polls.length === 0) return <p className="notice">No polls yet.</p>;
@@ -133,15 +180,29 @@ export default function Polls() {
                           />
                         </div>
                       </div>
-                      <button
-                        className="btn"
-                        style={{ padding: "8px 16px" }}
-                        disabled={!session || !p.open || busy !== null}
-                        onClick={() => void vote(p, i)}
-                        aria-label={`Vote for ${o}`}
-                      >
-                        {busy === p.id ? "…" : "Vote"}
-                      </button>
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                        <button
+                          className="btn"
+                          style={{ padding: "8px 16px" }}
+                          disabled={!session || !p.open || busy !== null}
+                          onClick={() => void vote(p, i)}
+                          aria-label={`Vote for ${o}`}
+                        >
+                          {busy === p.id ? "…" : "Vote"}
+                        </button>
+                        {canWalletVote && (
+                          <button
+                            className="btn"
+                            style={{ padding: "8px 14px", fontSize: 13 }}
+                            disabled={!p.open || busy !== null}
+                            onClick={() => void voteWithWallet(p, i)}
+                            title="Vote directly using a wallet linked to your Google identity"
+                            aria-label={`Vote with linked wallet for ${o}`}
+                          >
+                            Wallet
+                          </button>
+                        )}
+                      </div>
                     </li>
                   );
                 })}

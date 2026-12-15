@@ -105,7 +105,7 @@ func Login(cur realm, token, sessionPubHex string, sessionExpiry int64) string {
 	pub := mustSessionKey(sessionPubHex)
 	now := time.Now().Unix()
 	tok, nonce := mustToken(token, cur.PkgPath(), pub, sessionExpiry, now)
-	useNonce(nonce, tok.Expiry()) // rule 16
+	useNonce(nonce, tok.Expiry()+jwt.MaxClockSkew) // rule 16 + clock skew guard
 	if sessions.Has(sessionPubHex) {
 		panic("totient: session key already in use")
 	}
@@ -160,7 +160,7 @@ func LinkWallet(cur realm, token, sessionPubHex string, sessionExpiry int64) str
 	pub := mustSessionKey(sessionPubHex)
 	now := time.Now().Unix()
 	tok, nonce := mustToken(token, cur.PkgPath()+LinkSuffix+wallet.String(), pub, sessionExpiry, now)
-	useNonce(nonce, tok.Expiry())
+	useNonce(nonce, tok.Expiry()+jwt.MaxClockSkew)
 	prune(now, pruneBatch)
 
 	id := identityOf(tok)
