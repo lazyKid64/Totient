@@ -1,6 +1,8 @@
 import AppBar from "@/components/AppBar";
 import FlowBackground from "@/components/FlowBackground";
+import PageBanner from "@/components/PageBanner";
 import { BorderBeam } from "@/components/ui/border-beam";
+import { CHAIN_ID } from "@/lib/config";
 
 export const metadata = { title: "Gas and limits · Totient" };
 
@@ -42,15 +44,10 @@ export default function GasPage() {
       <FlowBackground height={1300} seed={19} />
       <AppBar />
       <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96, display: "grid", gap: 24 }}>
-        <div>
-          <h1 className="hd" style={{ fontSize: 40, margin: "0 0 8px" }}>
-            What it costs, and what it can&apos;t do
-          </h1>
-          <p className="muted" style={{ margin: 0, maxWidth: 760 }}>
-            RSA-2048 runs on chain through Gno&apos;s native <span className="mono">crypto/modexp</span>; SHA-256 and ed25519 are native
-            too. Parsing the token is pure Gno. Every number below is measured, not estimated.
-          </p>
-        </div>
+        <PageBanner eyebrow={`${CHAIN_ID} · gas & limits`} title="What it costs, and what it can't do" maxWidth={760} marginBottom={0}>
+          RSA-2048 runs on chain through Gno&apos;s native <span className="mono">crypto/modexp</span>; SHA-256 and ed25519 are native too.
+          Parsing the token is pure Gno. Every number below is measured, not estimated.
+        </PageBanner>
         <BorderBeam className="grid min-w-0 rounded-2xl" speed={7} length={11}>
           <section className="card" style={{ padding: 0, overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
