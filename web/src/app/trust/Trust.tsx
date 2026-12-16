@@ -48,10 +48,10 @@ export default function Trust() {
 
   return (
     <div style={{ display: "grid", gap: 24 }}>
-      <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
-        <Stat big={`${r.threshold} of ${r.attesters.length}`} label="attesters must agree on a key" delay={0} />
-        <Stat big={dur(r.delay)} label="public delay before a key is usable" delay={-2} />
-        <Stat big={String(active)} label="Google keys usable now" delay={-4} />
+      <div className="figs">
+        <Stat big={`${r.threshold} of ${r.attesters.length}`} label="attesters must agree on a key" />
+        <Stat big={dur(r.delay)} label="public delay before a key is usable" />
+        <Stat big={String(active)} label="Google keys usable now" />
       </div>
 
       <BorderBeam className="grid min-w-0 rounded-2xl" speed={7} delay={-1} length={12}>
@@ -83,7 +83,7 @@ export default function Trust() {
         </section>
       </BorderBeam>
 
-      <div style={{ display: "grid", gap: 24, gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))" }}>
+      <div className="grid2">
         <BorderBeam className="grid min-w-0 rounded-2xl" speed={7} delay={-2.5} length={12}>
           <section className="card">
             <h2 className="hd" style={{ fontSize: 18, margin: "0 0 10px" }}>
@@ -146,15 +146,13 @@ export default function Trust() {
   );
 }
 
-function Stat({ big, label, delay = 0 }: { big: string; label: string; delay?: number }) {
+function Stat({ big, label }: { big: string; label: string }) {
   return (
-    <BorderBeam className="grid min-w-0 rounded-2xl" speed={6} delay={delay} length={14}>
-      <div className="card" style={{ padding: 18 }}>
-        <p style={{ margin: 0, fontSize: 28 }}>{big}</p>
-        <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-          {label}
-        </p>
-      </div>
-    </BorderBeam>
+    <div>
+      <p className="fig">{big}</p>
+      <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+        {label}
+      </p>
+    </div>
   );
 }

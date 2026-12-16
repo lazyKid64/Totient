@@ -58,15 +58,14 @@ export default function Lab() {
 
   return (
     <div style={{ display: "grid", gap: 24 }}>
-      <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
+      <div className="figs">
         <Stat
           big={`${refused} / ${attacks.length}`}
           label="attacks refused on chain for the expected reason"
           good={refused === attacks.length}
-          delay={0}
         />
-        <Stat big={String(lab.forgeries)} label="forgeries accepted, ever" good={lab.forgeries === 0} delay={-2} />
-        <Stat big={String(lab.runs)} label={`runs recorded on ${lab.chain}`} delay={-4} />
+        <Stat big={String(lab.forgeries)} label="forgeries accepted, ever" good={lab.forgeries === 0} />
+        <Stat big={String(lab.runs)} label={`runs recorded on ${lab.chain}`} />
       </div>
       <BorderBeam className="grid min-w-0 rounded-2xl" speed={8} delay={-1.5} length={10}>
         <div className="card min-w-0" style={{ padding: 0, overflowX: "auto" }}>
@@ -138,17 +137,13 @@ export default function Lab() {
 const th: React.CSSProperties = { padding: "14px 18px", fontWeight: 600 };
 const td: React.CSSProperties = { padding: "14px 18px", verticalAlign: "top" };
 
-function Stat({ big, label, good, delay = 0 }: { big: string; label: string; good?: boolean; delay?: number }) {
+function Stat({ big, label, good }: { big: string; label: string; good?: boolean }) {
   return (
-    <BorderBeam className="grid min-w-0 rounded-2xl" speed={6} delay={delay} length={14}>
-      <div className="card" style={{ padding: 18 }}>
-        <p className={`${good ? "ok" : ""}`} style={{ margin: 0, fontSize: 28 }}>
-          {big}
-        </p>
-        <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-          {label}
-        </p>
-      </div>
-    </BorderBeam>
+    <div>
+      <p className={good ? "fig ok" : "fig"}>{big}</p>
+      <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+        {label}
+      </p>
+    </div>
   );
 }

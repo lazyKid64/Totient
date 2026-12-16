@@ -1,5 +1,4 @@
 import AppBar from "@/components/AppBar";
-import FlowBackground from "@/components/FlowBackground";
 import PageBanner from "@/components/PageBanner";
 import ButtonDemo from "./ButtonDemo";
 
@@ -9,7 +8,6 @@ export const metadata = { title: "Buttons · Totient preview", robots: { index: 
 export default function ButtonsPage() {
   return (
     <div className="stage">
-      <FlowBackground />
       <AppBar />
       <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96 }}>
         <PageBanner title="The button" maxWidth={640}>

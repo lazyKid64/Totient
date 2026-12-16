@@ -24,6 +24,7 @@ import {
   signOut,
   takePending,
 } from "@/lib/session";
+import NightHead from "@/components/NightHead";
 import Button from "@/components/ui/button";
 
 type Phase =
@@ -205,28 +206,33 @@ export default function SignIn() {
 
   return (
     <>
+      <NightHead>
+        <div className="page-banner" style={{ marginBottom: 32 }}>
+          {phase.kind !== "in" && (
+            <p className="kicker">
+              <i aria-hidden="true" /> Verified inside a Gno realm on {CHAIN_ID}
+            </p>
+          )}
+          <h1 className="hd signin-title">{phase.kind === "in" ? "You're signed in on chain" : "Sign in with Google"}</h1>
+          <p className="muted" style={{ margin: "0 0 24px", maxWidth: 560 }}>
+            {phase.kind === "in"
+              ? "This tab holds a session key that the realm accepts until it expires. No wallet was needed."
+              : "No wallet and no seed phrase. Google signs a token, and the Gno realm checks that signature itself."}
+          </p>
+          {phase.kind === "idle" && (
+            <Button size="lg" icon={GOOGLE} onClick={() => void start()}>
+              Continue with Google
+            </Button>
+          )}
+        </div>
+      </NightHead>
       <div className="signin-grid">
         <BorderBeam className="fade grid min-w-0 rounded-2xl" speed={6} length={12}>
           <section className="card signin-main" aria-live="polite">
-            {phase.kind !== "in" && (
-              <p className="kicker">
-                <i aria-hidden="true" /> Verified inside a Gno realm on {CHAIN_ID}
-              </p>
-            )}
-            <h1 className="hd signin-title">{phase.kind === "in" ? "You're signed in on chain" : "Sign in with Google"}</h1>
-            <p className="muted" style={{ margin: "0 0 24px" }}>
-              {phase.kind === "in"
-                ? "This tab holds a session key that the realm accepts until it expires. No wallet was needed."
-                : "No wallet and no seed phrase. Google signs a token, and the Gno realm checks that signature itself."}
-            </p>
-
             {phase.kind === "loading" && <p className="muted">Loading…</p>}
 
             {phase.kind === "idle" && (
               <>
-                <Button size="lg" icon={GOOGLE} onClick={() => void start()}>
-                  Continue with Google
-                </Button>
                 <ul className="facts" aria-label="At a glance">
                   <li>
                     <b>0</b> wallets or seed phrases

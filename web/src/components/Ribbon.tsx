@@ -2,12 +2,10 @@
 
 import { useEffect, useRef } from "react";
 
-// The light ribbons of the Totient hero, as one WebGL pass. `tone="night"`
-// is the hero: silver light on black that melts into the grey page below.
-// `tone="page"` is the same ribbon pressed into the grey page, drawn once
-// and left still, behind page titles.
+// The light ribbons of the Totient hero, as one WebGL pass: silver light on
+// black. The box around it decides its size and where it fades out.
 const FS = `precision highp float;
-uniform vec2 R;uniform float T,B,S;uniform vec2 P;uniform vec3 G;
+uniform vec2 R;uniform float T,B;uniform vec2 P;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 vec2 rib(vec2 p,float base,float amp,float k,float sp,float tw,float wd,float sd,float a,float b){
  float x=p.x;
@@ -24,27 +22,18 @@ vec2 rib(vec2 p,float base,float amp,float k,float sp,float tw,float wd,float sd
  return vec2(c*(body*(.1+.5*f*f)+edge+core+glow),under*(.35+.65*f));}
 void main(){
  vec2 uv=gl_FragCoord.xy/R; vec2 p=(gl_FragCoord.xy-.5*R)/R.y;
- p=mix(p,vec2(p.x*.36,p.y*.62+.2),S);
  vec2 c=rib(p,.22,.05,2.2,.35,2.6,.036,0.,.78,1.)
   +rib(p,.15,.06,1.8,.28,3.4,.026,1.7,.42,.78)
   +rib(p,.29,.05,2.6,.41,2.1,.018,3.1,.58,.42)
   +rib(p,.08,.10,1.5,.22,1.8,.012,4.4,1.,.58)
   +rib(p,.33,.04,3.0,.50,4.1,.009,5.9,.78,.42);
- float n=(h(gl_FragCoord.xy)-.5);
- vec3 col;
- if(S>.5){
-  float fade=smoothstep(.02,.62,uv.y)*mix(.25,1.,smoothstep(.1,.8,uv.x));
-  col=G+(vec3(1.)-G)*clamp(c.x,0.,1.)*.34*fade+n*.008;
- }else{
-  float l=c.x*.85*mix(.25,1.,smoothstep(0.,.85,uv.x))*smoothstep(-.32,.02,p.y);
-  float hy=p.y-(.2-.22*p.x); l+=.02+.066*exp(-hy*hy/.09);
-  l=clamp((l*(2.51*l+.03))/(l*(2.43*l+.59)+.14),0.,1.);
-  float m=1.-smoothstep(0.,.34,uv.y); m=m*m*(3.-2.*m);
-  col=mix(vec3(l),G,m)+n*.018;
- }
+ float l=c.x*.85*mix(.25,1.,smoothstep(0.,.85,uv.x))*smoothstep(-.42,.02,p.y);
+ float hy=p.y-(.2-.22*p.x); l+=.02+.066*exp(-hy*hy/.09);
+ l=clamp((l*(2.51*l+.03))/(l*(2.43*l+.59)+.14),0.,1.);
+ vec3 col=vec3(l)+(h(gl_FragCoord.xy)-.5)*.018;
  gl_FragColor=vec4(col,1.);}`;
 
-export default function Ribbon({ tone, className }: { tone: "night" | "page"; className?: string }) {
+export default function Ribbon() {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -70,18 +59,15 @@ export default function Ribbon({ tone, className }: { tone: "night" | "page"; cl
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     const u = (n: string) => gl.getUniformLocation(pr, n);
     const [uR, uT, uB, uP] = [u("R"), u("T"), u("B"), u("P")];
-    const page = /(\d+)\D+(\d+)\D+(\d+)/.exec(getComputedStyle(document.body).backgroundColor)?.slice(1, 4).map(Number) ?? [30, 31, 34];
-    gl.uniform3f(u("G"), page[0] / 255, page[1] / 255, page[2] / 255);
-    gl.uniform1f(u("S"), tone === "page" ? 1 : 0);
 
-    const still = tone === "page" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let t = 4;
     let last = performance.now();
     let raf = 0;
     let seen = true;
     const ptr = { x: 0.3, y: 0.2 };
     const to = { x: 0.3, y: 0.2 };
-    let bend = tone === "page" ? 0 : 0.2;
+    let bend = 0.2;
     let inside = false;
 
     const draw = () => {
@@ -147,7 +133,7 @@ export default function Ribbon({ tone, className }: { tone: "night" | "page"; cl
       root.removeEventListener("pointerleave", leave);
       document.removeEventListener("visibilitychange", vis);
     };
-  }, [tone]);
+  }, []);
 
-  return <canvas ref={ref} aria-hidden="true" className={className} />;
+  return <canvas ref={ref} aria-hidden="true" />;
 }

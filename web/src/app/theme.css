@@ -1,28 +1,51 @@
-/* Site theme: Totient grey for the page, black for panels, green for proof.
-   Loaded after globals.css and only overrides it. All text is Geist; Geist
-   Mono is kept for code, keys and addresses. */
+/* Site theme: the page is the grey of the ribbon, with black at the top and
+   bottom of every page and green for proof. Loaded after globals.css and only
+   overrides it. All text is Geist; Geist Mono is for code, keys and addresses. */
 :root {
-  --bg: #27282b;
-  --panel: #0c0d0e;
-  --well: #1c1d20;
+  --bg: #b6b8bc;
+  --sheet: linear-gradient(97deg, #a9abb0 0%, #c9cacd 28%, #b3b5b9 52%, #cdced1 76%, #adafb3 100%);
+  --panel: #0b0c0d;
+  --well: rgba(255, 255, 255, 0.36);
   --night: #050506;
-  --ink: #f2f2f2;
-  --soft: #cfd0d4;
-  --muted: #b0b2b8;
-  --line: rgba(255, 255, 255, 0.12);
-  --line2: rgba(255, 255, 255, 0.26);
-  --ok: #6fd3a0;
-  --mark: #6fd3a0;
-  --okbg: #0f1f17;
-  --bad: #ff8a80;
-  --primary: #6fd3a0;
+  --ink: #08090a;
+  --soft: #17181b;
+  --muted: #2e3035;
+  --line: rgba(8, 9, 10, 0.2);
+  --line2: rgba(8, 9, 10, 0.44);
+  --ok: #044026;
+  --mark: #066b40;
+  --okbg: rgba(4, 64, 38, 0.12);
+  --bad: #78110b;
+  --primary: #066b40;
   --sans: var(--font-geist), system-ui, sans-serif;
   --mono: var(--font-geist-mono), ui-monospace, Menlo, Consolas, monospace;
+}
+/* Everything that sits on black. */
+.on-night,
+.gt-bar,
+.gt-alert,
+.prod,
+.slab,
+.code,
+.cp-tok,
+.dev pre {
+  --panel: #0b0c0d;
+  --well: #1a1b1e;
+  --ink: #f2f2f2;
+  --soft: #d3d4d8;
+  --muted: #a9abb1;
+  --line: rgba(255, 255, 255, 0.14);
+  --line2: rgba(255, 255, 255, 0.3);
+  --ok: #6fd3a0;
+  --mark: #6fd3a0;
+  --bad: #ff8a80;
+  --primary: #6fd3a0;
+  color: var(--ink);
 }
 
 @layer components {
   html {
-    color-scheme: dark;
+    color-scheme: light;
     scroll-behavior: smooth;
     scroll-padding-top: 84px;
   }
@@ -56,26 +79,141 @@
   .stage {
     overflow: clip;
   }
-  .page-ribbon {
-    position: absolute;
-    inset: 0 0 auto;
-    height: 460px;
-    z-index: -1;
-    pointer-events: none;
+  .stage {
+    isolation: isolate;
+    background: var(--sheet);
   }
-  .page-ribbon canvas {
+
+  /* Black band with the ribbon, behind a title. */
+  .night-head {
+    position: relative;
+  }
+  .night-bg {
+    position: absolute;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    background: var(--night);
+  }
+  .night-bg canvas {
     display: block;
     width: 100%;
     height: 100%;
   }
+  /* Darkens the ribbon where the words are. */
+  .night-bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(5, 5, 6, 0.72), rgba(5, 5, 6, 0.5) 45%, transparent 85%);
+  }
+  .hero .night-bg::after,
+  .last .night-bg::after {
+    background: linear-gradient(90deg, rgba(5, 5, 6, 0.45), transparent 60%);
+  }
+  .night-head .night-bg {
+    top: -180px;
+    bottom: -190px;
+    left: 50%;
+    width: 100vw;
+    margin-left: -50vw;
+    mask-image: linear-gradient(
+      #000 calc(100% - 200px),
+      rgba(0, 0, 0, 0.74) calc(100% - 140px),
+      rgba(0, 0, 0, 0.28) calc(100% - 66px),
+      transparent
+    );
+  }
+  .night-head + * {
+    margin-top: 190px;
+  }
 
-  /* Panels are flat grey sheets; what you type or read sits in a white well. */
+  /* No boxes: a section is a label on the left, its content on the right and
+     a thin line above. */
   .card {
-    background: var(--panel);
+    position: relative;
+    background: none;
     backdrop-filter: none;
-    border-color: transparent;
-    border-radius: 14px;
-    padding: 32px;
+    border: 0;
+    border-top: 1px solid var(--line2);
+    border-radius: 0;
+    padding: 30px 0 34px;
+  }
+  .card h2.hd {
+    font-size: 25px !important;
+    font-weight: 500;
+    line-height: 1.12;
+    text-wrap: balance;
+  }
+  .card:has(h2):not(:is(.grid2, .signin-grid) .card) {
+    padding-left: 316px;
+    min-height: 128px;
+  }
+  .card:has(h2):not(:is(.grid2, .signin-grid) .card) h2.hd {
+    position: absolute;
+    left: 0;
+    top: 28px;
+    width: 264px;
+    margin: 0 !important;
+  }
+  .grid2:has(.card),
+  .signin-grid {
+    gap: 0 72px;
+  }
+  .signin-main {
+    justify-content: flex-start;
+  }
+  .figs,
+  .facts,
+  .cp-stats {
+    display: grid;
+    gap: 24px;
+  }
+  .figs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+    padding: 4px 0 28px;
+  }
+  .figs p {
+    margin: 0;
+  }
+  .fig {
+    font-size: clamp(48px, 6.4vw, 84px);
+    line-height: 1;
+    letter-spacing: -0.05em;
+    padding-bottom: 8px;
+  }
+  .rows {
+    margin: 0;
+  }
+  .rows > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: 8px 40px;
+    padding: 18px 0;
+    border-top: 1px solid var(--line);
+  }
+  .rows > div:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .rows dt {
+    font-weight: 500;
+    font-size: 17px;
+    letter-spacing: -0.015em;
+  }
+  .rows dd {
+    margin: 0;
+    color: var(--muted);
+  }
+  .stage table {
+    font-size: 15px !important;
+  }
+  .stage :is(th, td):first-child {
+    padding-left: 0 !important;
+  }
+  .stage :is(th, td):last-child {
+    padding-right: 0 !important;
   }
   [data-slot="border-beam-ring"] {
     display: none;
@@ -85,7 +223,9 @@
   .stage textarea {
     background: var(--well) !important;
     border: 1px solid var(--line) !important;
-    border-radius: 6px !important;
+    border-radius: 10px !important;
+    padding-inline: 14px !important;
+    min-height: 44px;
     color: var(--ink);
     font-size: 14.5px;
   }
@@ -95,9 +235,9 @@
   }
   .code,
   .cp-tok {
-    background: var(--well);
+    background: var(--night);
     border-color: transparent;
-    border-radius: 8px;
+    border-radius: 12px;
     color: var(--soft);
   }
   .cp-tok,
@@ -114,38 +254,54 @@
     color: var(--muted);
   }
   .cp-flow li {
-    border-color: transparent;
-    background: var(--well);
-    border-radius: 6px;
+    border-width: 0 0 2px;
+    border-color: var(--line);
+    border-radius: 0;
+    color: var(--muted);
+    font-size: 13.5px;
+    transition: none;
   }
   .cp-flow li.on {
-    background: var(--ink);
     border-color: var(--ink);
-    color: #111113;
+    color: var(--ink);
     box-shadow: none;
   }
   .cp-flow li + li::before {
     content: none;
   }
   .cp-stats div,
-  .facts li,
-  .notice {
-    background: var(--well);
-    border-color: transparent;
-    border-radius: 8px;
+  .facts li {
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+  }
+  .facts li {
+    font-size: 14px;
   }
   .cp-stats dd,
   .facts b {
-    font-weight: 500;
-    letter-spacing: -0.03em;
-    font-size: 22px;
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -0.045em;
+    font-size: 34px;
   }
   .facts b {
-    font-size: 26px;
+    font-size: clamp(40px, 4.4vw, 58px);
+    margin-bottom: 6px;
+  }
+  .notice {
+    background: none;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    padding: 16px 0 0;
+    color: var(--soft);
   }
   .notice.err {
-    background: #2a1513;
-    border-color: transparent;
+    background: none;
+    border-color: var(--bad);
+    color: var(--bad);
+    font-weight: 500;
   }
   .kicker {
     padding: 0;
@@ -160,20 +316,20 @@
     box-shadow: none;
   }
   .signin-title {
-    font-size: clamp(36px, 4.6vw, 56px);
+    font-size: clamp(40px, 6vw, 80px);
   }
 
   /* Page header: no box, just the title over the ribbon. */
   .page-banner {
     border: 0;
     border-radius: 0;
-    padding: 24px 0 20px;
+    padding: 30px 0 0;
     background: none;
     backdrop-filter: none;
     overflow: visible;
   }
   .page-banner__eyebrow {
-    color: var(--muted);
+    color: var(--soft);
     letter-spacing: 0;
     margin-bottom: 18px;
   }
@@ -183,7 +339,7 @@
     box-shadow: none;
   }
   .page-banner__title {
-    font-size: clamp(36px, 5vw, 60px);
+    font-size: clamp(40px, 6vw, 80px);
     line-height: 1.02;
     margin-bottom: 18px;
     max-width: 16em;
@@ -196,7 +352,7 @@
 
   /* Navigation */
   .gt-bar {
-    background: var(--bg);
+    background: var(--night);
     border-bottom-color: var(--line);
   }
   .gt-bar__inner {
@@ -259,7 +415,7 @@
     color: var(--ink);
   }
   .gt-alert {
-    background: var(--well);
+    background: var(--panel);
     border-color: transparent;
     border-radius: 14px;
     box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6);
@@ -305,9 +461,9 @@
     color: var(--ink);
   }
   .seg:is([aria-pressed="true"], [aria-checked="true"]) {
-    background: var(--well);
-    border-color: var(--mark);
-    color: var(--ink);
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #f2f2f2;
   }
   .gt-cta {
     min-height: 42px;
@@ -443,7 +599,7 @@
     width: 8px;
     height: 8px;
     border-radius: 9px;
-    background: #6b6d74;
+    background: rgba(8, 9, 10, 0.4);
     transition:
       width 0.3s,
       background 0.3s;
@@ -456,24 +612,24 @@
   /* ---------- Home ---------- */
   .hero {
     position: relative;
-    isolation: isolate;
-    min-height: min(900px, 100svh);
+    min-height: calc(100svh + 170px);
     display: flex;
-    align-items: center;
-    background: var(--night);
-    color: #f2f2f2;
-  }
-  .hero > canvas {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: -1;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: clamp(40px, 8svh, 84px);
+    padding: 130px 0 200px;
   }
   .hero .wrap {
     width: 100%;
-    padding-top: 150px;
-    padding-bottom: 220px;
+  }
+  .hero .night-bg {
+    inset: 0;
+    mask-image: linear-gradient(
+      #000 calc(100% - 210px),
+      rgba(0, 0, 0, 0.74) calc(100% - 145px),
+      rgba(0, 0, 0, 0.28) calc(100% - 66px),
+      transparent
+    );
   }
   .hero h1 {
     margin: 0 0 26px;
@@ -499,7 +655,8 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 24px;
     margin: 0;
-    padding: 8px 0 0;
+    padding: 22px 0 0;
+    border-top: 1px solid var(--line2);
   }
   .live dt {
     color: var(--muted);
@@ -749,28 +906,46 @@
   }
   .last {
     position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    margin-top: 136px;
-    border-radius: 20px;
-    background: var(--night);
-    color: #f2f2f2;
-    padding: 76px 60px;
+    margin-top: 90px;
+    padding: 270px 0 90px;
   }
-  .last > canvas {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 155%;
-    z-index: -1;
-  }
-  .last::before {
-    content: "";
-    position: absolute;
+  .last .night-bg {
     inset: 0;
-    z-index: -1;
-    background: linear-gradient(90deg, var(--night) 30%, transparent 72%);
+    mask-image: linear-gradient(transparent, rgba(0, 0, 0, 0.28) 66px, rgba(0, 0, 0, 0.74) 145px, #000 220px);
+  }
+  .foot-band {
+    padding-top: 250px;
+    background: linear-gradient(transparent, rgba(5, 5, 6, 0.28) 70px, rgba(5, 5, 6, 0.74) 150px, var(--night) 230px);
+  }
+  .foot-band.is-flush {
+    padding-top: 0;
+    background: var(--night);
+  }
+  .gnobadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 13px;
+    padding: 10px 20px;
+    border: 1.5px solid #77787d;
+    border-radius: 99px;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .foot .gnobadge {
+    display: inline-flex;
+    padding: 10px 20px;
+    color: var(--ink);
+  }
+  .foot .gnobadge b {
+    display: inline;
+    margin: 0;
+    font-size: 18px;
+    letter-spacing: -0.02em;
+  }
+  .gnobadge:hover {
+    border-color: #f2f2f2;
+    text-decoration: none;
   }
   .last h2 {
     margin: 0 0 32px;
@@ -784,8 +959,8 @@
     display: grid;
     grid-template-columns: 1.7fr 1fr 1fr 1fr;
     gap: 40px;
-    padding-top: 76px;
-    padding-bottom: 40px;
+    padding-top: 40px;
+    padding-bottom: 44px;
   }
   .foot b {
     display: block;
@@ -800,9 +975,16 @@
   .foot a:hover {
     color: var(--ink);
   }
+  .foot__end p {
+    margin: 0;
+  }
   .foot__end {
     grid-column: 1 / -1;
-    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
     border-top: 1px solid var(--line);
     padding-top: 22px;
     font-size: 13px;
@@ -812,50 +994,49 @@
   /* ---------- Features ---------- */
   .fgroup {
     display: grid;
-    grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
-    gap: 24px 56px;
-    padding: 48px 0;
-    border-top: 1px solid var(--line);
+    grid-template-columns: minmax(0, 264px) minmax(0, 1fr);
+    gap: 20px 52px;
+    padding: 30px 0 46px;
+    border-top: 1px solid var(--line2);
   }
   .fgroup > h2 {
     margin: 0;
-    font-size: 30px;
-    font-weight: 400;
-    line-height: 1.1;
+    font-size: 25px;
+    font-weight: 500;
+    line-height: 1.12;
     letter-spacing: -0.035em;
   }
   .fgroup ul {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
   }
   .fgroup li {
-    display: flex;
-    flex-direction: column;
-    background: var(--panel);
-    border-radius: 12px;
-    padding: 22px 24px 18px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 150px;
+    gap: 6px 32px;
+    align-items: baseline;
+    padding: 18px 0;
+    border-top: 1px solid var(--line);
+  }
+  .fgroup li:first-child {
+    border-top: 0;
+    padding-top: 2px;
   }
   .fgroup h3 {
-    margin: 0 0 8px;
-    font-size: 19px;
+    margin: 0;
+    font-size: 18px;
     font-weight: 500;
     letter-spacing: -0.02em;
   }
   .fgroup p {
-    margin: 0 0 18px;
+    margin: 0;
     color: var(--muted);
-    font-size: 14px;
   }
   .fgroup a {
-    margin-top: auto;
-    align-self: flex-start;
+    justify-self: end;
     font-weight: 500;
-    font-size: 13.5px;
-    padding: 4px 0;
+    font-size: 14px;
     border-bottom: 1px solid var(--line2);
   }
   .fgroup a:hover {
@@ -879,11 +1060,16 @@
       grid-template-columns: minmax(0, 1fr);
       gap: 32px;
     }
+    .card:has(h2):not(:is(.grid2, .signin-grid) .card) {
+      padding-left: 0;
+    }
+    .card:has(h2):not(:is(.grid2, .signin-grid) .card) h2.hd {
+      position: static;
+      width: auto;
+      margin: 0 0 14px !important;
+    }
     .sec {
       padding-top: 88px;
-    }
-    .last {
-      margin-top: 88px;
     }
     .foot {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -894,31 +1080,34 @@
       padding-left: 18px;
       padding-right: 18px;
     }
-    .card {
-      padding: 22px 20px;
-    }
     .page-banner {
       padding: 8px 0 12px;
     }
-    .hero > canvas {
-      opacity: 0.55;
-    }
-    .last > canvas {
+    .night-bg canvas {
       opacity: 0.5;
     }
-    .hero .wrap {
-      padding-top: 130px;
-      padding-bottom: 170px;
+    .figs {
+      gap: 14px;
+    }
+    .figs .fig {
+      font-size: 34px;
+    }
+    .figs p:not(.fig) {
+      font-size: 12.5px !important;
+      line-height: 1.35;
+    }
+    .rows > div,
+    .fgroup li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .fgroup a {
+      justify-self: start;
     }
     .live {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .slab,
-    .last {
-      padding: 44px 22px;
-    }
-    .fgroup ul {
-      grid-template-columns: minmax(0, 1fr);
+    .slab {
+      padding: 40px 22px;
     }
     .ring__stage {
       height: 400px;

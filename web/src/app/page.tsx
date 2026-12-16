@@ -33,7 +33,9 @@ export default function Home() {
       <AppBar overlay />
       <main>
         <section className="hero on-night">
-          <Ribbon tone="night" />
+          <div className="night-bg" aria-hidden="true">
+            <Ribbon />
+          </div>
           <div className="wrap">
             <h1>
               Login,
@@ -52,11 +54,12 @@ export default function Home() {
               </Button>
             </div>
           </div>
+          <div className="wrap">
+            <LiveStats />
+          </div>
         </section>
 
         <div className="wrap">
-          <LiveStats />
-
           <section className="sec" aria-labelledby="h-checks">
             <div className="sec__ring">
               <div>
@@ -197,9 +200,12 @@ export default function Home() {
               </dl>
             </div>
           </section>
-
-          <section className="last on-night">
-            <Ribbon tone="night" />
+        </div>
+        <section className="last on-night">
+          <div className="night-bg" aria-hidden="true">
+            <Ribbon />
+          </div>
+          <div className="wrap">
             <h2>Try it with your own Google account.</h2>
             <div className="row">
               <Button size="lg" href="/app">
@@ -209,10 +215,10 @@ export default function Home() {
                 See every feature
               </Button>
             </div>
-          </section>
-        </div>
+          </div>
+        </section>
       </main>
-      <Footer />
+      <Footer flush />
     </div>
   );
 }

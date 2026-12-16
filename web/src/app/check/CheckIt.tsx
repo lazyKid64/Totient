@@ -84,6 +84,7 @@ export default function CheckIt() {
     <>
       <BorderBeam className="grid min-w-0 rounded-2xl" speed={8} delay={-1} length={11}>
         <section className="card">
+          <h2 className="hd">Your transaction</h2>
           <form
             onSubmit={(e) => {
               e.preventDefault();

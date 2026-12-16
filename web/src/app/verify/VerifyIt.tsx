@@ -62,6 +62,7 @@ export default function VerifyIt() {
     <>
       <BorderBeam className="grid min-w-0 rounded-2xl" speed={8} delay={-1} length={11}>
         <section className="card">
+          <h2 className="hd">Who to look up</h2>
           <form
             onSubmit={(e) => {
               e.preventDefault();

@@ -150,7 +150,8 @@ export default function ClaimIt() {
   }
 
   return (
-    <section className="card" style={{ display: "grid", gap: 14, maxWidth: 740 }}>
+    <section className="card" style={{ display: "grid", gap: 14, justifyItems: "start" }}>
+      <h2 className="hd">Your gift</h2>
       {body}
       {err && info && (
         <p className="notice err" role="alert" style={{ margin: 0 }}>

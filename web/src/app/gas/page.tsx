@@ -1,5 +1,4 @@
 import AppBar from "@/components/AppBar";
-import FlowBackground from "@/components/FlowBackground";
 import Footer from "@/components/Footer";
 import PageBanner from "@/components/PageBanner";
 import { BorderBeam } from "@/components/ui/border-beam";
@@ -42,7 +41,6 @@ const LIMITS: [string, string][] = [
 export default function GasPage() {
   return (
     <div className="stage">
-      <FlowBackground />
       <AppBar />
       <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96, display: "grid", gap: 24 }}>
         <PageBanner eyebrow={`${CHAIN_ID} · gas & limits`} title="What it costs, and what it can't do" maxWidth={760} marginBottom={0}>
@@ -76,23 +74,17 @@ export default function GasPage() {
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>
           A login fits well inside one transaction: onyx-1 blocks hold 3 billion gas, and a login uses under 1% of that.
         </p>
-        <h2 className="hd" style={{ fontSize: 24, margin: "16px 0 0" }}>
-          Honest limits
-        </h2>
-        <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))" }}>
-          {LIMITS.map(([t, d], i) => (
-            <BorderBeam key={t} className="grid min-w-0 rounded-2xl" speed={7} delay={-i * 1.15} length={12}>
-              <section className="card" style={{ padding: 20 }}>
-                <h3 className="hd" style={{ fontSize: 17, margin: "0 0 6px" }}>
-                  {t}
-                </h3>
-                <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-                  {d}
-                </p>
-              </section>
-            </BorderBeam>
-          ))}
-        </div>
+        <section className="card">
+          <h2 className="hd">Honest limits</h2>
+          <dl className="rows">
+            {LIMITS.map(([t, d]) => (
+              <div key={t}>
+                <dt>{t}</dt>
+                <dd>{d}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       </main>
       <Footer />
     </div>

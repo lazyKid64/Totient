@@ -1,5 +1,4 @@
 import AppBar from "@/components/AppBar";
-import FlowBackground from "@/components/FlowBackground";
 import Footer from "@/components/Footer";
 import PageBanner from "@/components/PageBanner";
 import { BorderBeam } from "@/components/ui/border-beam";
@@ -12,7 +11,6 @@ export const metadata = { title: "Who you are trusting · Totient" };
 export default function TrustPage() {
   return (
     <div className="stage">
-      <FlowBackground />
       <AppBar />
       <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96 }}>
         <PageBanner eyebrow={`${CHAIN_ID} · keys/${VERSION}`} title="Who you are trusting" maxWidth={780}>
