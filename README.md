@@ -194,7 +194,7 @@ Today Totient is pseudonymous. No email, name or photo reaches the chain, but Go
 - **Verified in Gno.** A Groth16 verifier in a new login realm checks the proof, then opens the same kind of session as today. Importing realms keep calling `Authorize` and don't change.
 
 **Open problems, stated plainly**
-- **Curve choice.** Cheap Groth16 verification needs pairing support in GnoVM. Gno is adding pairing operations for proof verifiers ([#6636](https://github.com/gnolang/gno/pull/6636)) and tracking its wider cryptography plans ([#6572](https://github.com/gnolang/gno/issues/6572)). We will build on whichever curve mainnet supports.
+- **Curve choice.** Cheap Groth16 verification needs pairing support in GnoVM. Gno is adding pairing operations for proof verifiers ([#6636](https://github.com/gnolang/gno/issues/6636)) and tracking its wider cryptography plans ([#6572](https://github.com/gnolang/gno/issues/6572)). We will build on whichever curve mainnet supports.
 - **Salt custody.** A lost salt means a lost identity, and a salt service means trusting it. We want a design that keeps "no seed phrase" true, for example a salt derived inside a threshold service or recoverable through the linked wallet.
 - **Circuit and setup.** An RS256 + SHA-256 + JWT circuit is about a million constraints. It needs a multi-party setup, a prover that works on phones, and an outside audit before any real GNOT depends on it.
 - **The past stays public.** Logins made before the switch keep their `sub` on chain. Users who care can start a fresh identity.
