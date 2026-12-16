@@ -1,8 +1,9 @@
 import AppBar from "@/components/AppBar";
 import FlowBackground from "@/components/FlowBackground";
 import PageBanner from "@/components/PageBanner";
-import { CHAIN_ID } from "@/lib/config";
+import { ACCOUNT_ENABLED, CHAIN_ID } from "@/lib/config";
 import AccountClient from "./Account";
+import GiftLinks from "./GiftLinks";
 
 export const metadata = { title: "Totient Account · GNOT Escrow" };
 
@@ -17,6 +18,11 @@ export default function AccountPage() {
           no wallet, or withdraw directly with a linked Adena wallet.
         </PageBanner>
         <AccountClient />
+        {ACCOUNT_ENABLED && (
+          <div style={{ marginTop: 24 }}>
+            <GiftLinks />
+          </div>
+        )}
       </main>
     </div>
   );

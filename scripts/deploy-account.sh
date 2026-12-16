@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Deploys the standalone Totient Account escrow realm (totient/account) after
+# Deploys the standalone Totient Account escrow realm (totient/account/v2, with
+# claim links) after
 # deploy-keys-v2.sh and deploy-v2.sh. It leaves the other realms untouched and
 # skips the deploy if the realm is already live.
 #
@@ -15,8 +16,9 @@ KEY="${1:?usage: $0 <gnokey key name>}"
 CHAIN="${CHAIN:-onyx-1}"
 REMOTE="${REMOTE:-https://rpc.onyx.testnets.gno.land:443}"
 NS="nym-totient000"
-PKG="gno.land/r/$NS/totient/account"
-DIR="gno/r/$NS/totient/account"
+ACCT="${ACCOUNT_SUBPATH:-totient/account/v2}"
+PKG="gno.land/r/$NS/$ACCT"
+DIR="gno/r/$NS/$ACCT"
 ADD_FEE="${ADD_FEE:-150000ugnot}" ADD_GAS="${ADD_GAS:-100000000}"
 
 gk() {
