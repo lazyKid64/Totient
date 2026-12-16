@@ -152,8 +152,8 @@ func TestTotientAccount(cur realm, t *testing.T) {
 		t.Fatalf("escrow mismatch total=%d sum=%d", account.TotalEscrowed(), account.BalanceOf(fxAliceID)+account.BalanceOf(fxBobID))
 	}
 
-	// 7. Emergency registry pause blocks Deposit, Send, and Transfer, while linked
-	// wallet holders can always exit via WithdrawWithWallet.
+	// 7. Emergency registry pause blocks Deposit, Send, Transfer and
+	// WithdrawWithWallet until threshold attesters unpause.
 	testing.SetRealm(testing.NewUserRealm(stranger))
 	mustPanic(t, "not linked", func() { account.WithdrawWithWallet(cross(cur), stranger, 100_000) })
 

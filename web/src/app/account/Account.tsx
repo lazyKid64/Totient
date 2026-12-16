@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { promptAlertFromError } from "@/lib/alert";
 import { ACCOUNT_ENABLED, REALMS, realmUrl } from "@/lib/config";
 import { sendAccountAction, transferAccountAction } from "@/lib/encoding";
+import { fmtGnot, parseGnotToUgnot } from "@/lib/gnot";
 import { type Active, loadActive, SESSION_EVENT, signAction } from "@/lib/session";
 import RelayerStrip from "@/components/RelayerStrip";
 import SignedBytes from "@/components/SignedBytes";
@@ -32,24 +33,12 @@ type Adena = {
 type Note = { kind: "ok" | "err"; text: string };
 type Trace = { action: string; seq: number; sig: string };
 
-function fmtGnot(ugnot: number): string {
-  const g = ugnot / 1_000_000;
-  return `${Number.isInteger(g) ? g.toFixed(0) : g.toFixed(4).replace(/0+$/, "").replace(/\.$/, "")} GNOT`;
-}
-
-function parseGnotToUgnot(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (!/^\d+(?:\.\d{1,6})?$/.test(trimmed)) return null;
-  const [w, f = ""] = trimmed.split(".");
-  const ugnot = Number(w) * 1_000_000 + Number(f.padEnd(6, "0"));
-  return Number.isSafeInteger(ugnot) ? ugnot : null;
-}
-
 export default function AccountClient() {
   const [session, setSession] = useState<Active | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
-  const [balance, setBalance] = useState<number>(0);
-  const [sessionSpent, setSessionSpent] = useState<number>(0);
+  const [balance, setBalance] = useState<number | null>(null);
+  const [sessionSpent, setSessionSpent] = useState<number | null>(null);
+  const [readFailed, setReadFailed] = useState(false);
 
   const [depositTo, setDepositTo] = useState("");
   const [depositAmt, setDepositAmt] = useState("0.25");
@@ -70,11 +59,11 @@ export default function AccountClient() {
     const b = await fetch(`/api/account?${qs.toString()}`)
       .then((r) => r.json())
       .catch(() => null);
-    if (b?.ok) {
-      setStats(b.stats);
-      if (typeof b.balance === "number") setBalance(b.balance);
-      if (typeof b.sessionSpent === "number") setSessionSpent(b.sessionSpent);
-    }
+    // A failed read shows as "unavailable", never as an old or zero balance.
+    setReadFailed(!b?.ok);
+    if (b?.ok) setStats(b.stats);
+    setBalance(b?.ok && typeof b.balance === "number" ? b.balance : null);
+    setSessionSpent(b?.ok && typeof b.sessionSpent === "number" ? b.sessionSpent : null);
   }, []);
 
   useEffect(() => {
@@ -160,11 +149,16 @@ export default function AccountClient() {
     try {
       // Coins sent to an identity nobody owns would stay locked, so check that
       // this Google account has signed in on chain before asking Adena to sign.
-      const check = await (await fetch(`/api/account?id=${id}`)).json().catch(() => null);
+      const check = await fetch(`/api/account?id=${id}`)
+        .then((r) => r.json())
+        .catch(() => null);
       if (check?.known === false) {
         throw new Error(
           "No Google account with this identity has ever signed in to Totient, so a deposit could never be spent. Check the identity or the share link.",
         );
+      }
+      if (check?.known !== true) {
+        throw new Error("Could not check on chain that this identity exists, so nothing was sent. Try again in a minute.");
       }
       await adena.AddEstablish("Totient");
       const addr = (await adena.GetAccount())?.data?.address;
@@ -271,7 +265,9 @@ export default function AccountClient() {
       <p className="notice">
         <strong>Hard security caps:</strong> Balances are capped at <strong>5 GNOT</strong> per Google identity and <strong>2 GNOT</strong>{" "}
         per 1-hour browser session, with <strong>25 GNOT</strong> in the whole realm, because the team still holds all three{" "}
-        <span className="mono">keys/v2</span> attester keys and could theoretically forge a login after the public delay.
+        <span className="mono">keys/v2</span> attester keys and could theoretically forge a login after the public delay. This is an
+        unaudited beta: if the key registry is paused, nothing can move until two attesters unpause it, and if you lose your Google account
+        only a linked wallet can still withdraw. Keep small amounts here.
       </p>
 
       <div className="grid2">
@@ -303,10 +299,16 @@ export default function AccountClient() {
                 <dl className="kv" style={{ margin: "0 0 18px" }}>
                   <dt>Balance</dt>
                   <dd className="ok">
-                    {fmtGnot(balance)} <span className="muted mono">({balance.toLocaleString()} ugnot)</span>
+                    {balance === null ? (
+                      <span className="muted">{readFailed ? "Unavailable: could not read the chain" : "Reading…"}</span>
+                    ) : (
+                      <>
+                        {fmtGnot(balance)} <span className="muted mono">({balance.toLocaleString()} ugnot)</span>
+                      </>
+                    )}
                   </dd>
                   <dt>Session spent</dt>
-                  <dd>{fmtGnot(sessionSpent)} / 2 GNOT limit</dd>
+                  <dd>{sessionSpent === null ? "—" : fmtGnot(sessionSpent)} / 2 GNOT limit</dd>
                   <dt>Your Identity</dt>
                   <dd className="mono" style={{ overflowWrap: "anywhere" }}>
                     {session.identity}
@@ -342,6 +344,11 @@ export default function AccountClient() {
                   fontSize: 12,
                 }}
               />
+              {session && /^[0-9a-f]{64}$/.test(depositTo.trim().toLowerCase()) && depositTo.trim().toLowerCase() !== session.identity && (
+                <p className="notice" style={{ margin: "0 0 10px", fontSize: 13 }}>
+                  This pays <strong>another</strong> Google account, not yours. Only its owner can spend the deposit.
+                </p>
+              )}
               <label htmlFor="acc-dep-amt" className="muted" style={{ fontSize: 13 }}>
                 Amount (GNOT, 0.05 – 5)
               </label>

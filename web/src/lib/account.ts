@@ -70,9 +70,9 @@ export async function precheckAccountTx(v: AccountTxInput, now = Math.floor(Date
   if (v.amount > srcBal) throw new AccountRejected("insufficient balance", 409);
   if (v.mode === "transfer") {
     // A transfer to an identity nobody owns would lock the coins for good.
-    if ((await knownIdentity(v.to)) === false) {
-      throw new AccountRejected("no Google account with this identity has ever signed in to Totient", 409);
-    }
+    const known = await knownIdentity(v.to);
+    if (known === false) throw new AccountRejected("no Google account with this identity has ever signed in to Totient", 409);
+    if (known !== true) throw new AccountRejected("could not check that the recipient exists; nothing was sent, try again", 502);
     const dstBal = await accountBalanceOf(v.to);
     if (dstBal + v.amount > stats.maxBalance) {
       throw new AccountRejected("recipient balance exceeds 5 GNOT cap", 409);

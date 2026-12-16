@@ -139,6 +139,7 @@ export async function readGuestbook(): Promise<GuestbookView> {
 export type AccountStatsView = {
   maxBalance: number;
   maxSessionSpend: number;
+  maxTotalEscrow: number;
   minDeposit: number;
   minSend: number;
   totalEscrowed: number;
