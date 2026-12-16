@@ -60,7 +60,7 @@ const FEATURES: Feature[] = [
   },
   {
     title: "Key registry with a public delay",
-    what: "The chain cannot fetch Google's keys, so attesters post them. A new key waits 3 hours in public, can be vetoed, and expires after 30 days.",
+    what: "The chain cannot fetch Google's keys, so attesters post them. A new key waits out a public delay (shown live on the Trust page), can be vetoed, and expires after 30 days.",
     how: "This is the one trusted step, and it is visible and slow on purpose.",
     see: [{ label: "Keys, delay and log", href: "/trust" }],
   },
@@ -71,7 +71,7 @@ const FEATURES: Feature[] = [
     see: [{ label: "See who pays", href: "/poll" }],
   },
   {
-    title: "No personal data on chain",
+    title: "No email, name or photo on chain",
     what: "Totient asks Google for the openid scope only, so the token has no email, name or photo.",
     how: "Google's account number (sub) is public in the login transaction, so identities are pseudonymous, not anonymous. Hiding it needs a zero-knowledge proof, which is on the roadmap.",
     see: [{ label: "Decode your token", href: "/app" }],

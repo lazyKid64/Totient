@@ -168,3 +168,32 @@ export async function accountSessionSpent(sessionPubHex: string): Promise<number
   if (!/^[0-9a-f]{64}$/.test(sessionPubHex)) throw new Error("bad session key");
   return Number((await evalAccount(`SessionSpentOf(${goString(sessionPubHex)})`))[0]?.value ?? 0);
 }
+
+/** The Google identity linked to wallet addr, if the link is current (login realm IdentityOf). */
+export async function identityOfAddress(addr: string): Promise<string | null> {
+  const p = await getProvider();
+  const r = parseEval(await p.evaluateExpression(REALMS.login, `IdentityOf(${goString(addr)})`));
+  return r[1]?.value === true ? String(r[0].value) : null;
+}
+
+/** Whether identity ever signed in (the login realm's identities tree), or
+ *  null when this login realm does not keep one. */
+export async function knownIdentity(identity: string): Promise<boolean | null> {
+  const p = await getProvider();
+  try {
+    const r = parseEval(await p.evaluateExpression(REALMS.login, `identities.Has(${goString(identity)})`));
+    return typeof r[0]?.value === "boolean" ? r[0].value : null;
+  } catch {
+    return null;
+  }
+}
+
+export type LinkView = { wallet: string; linked: number; expires: number };
+
+/** The wallet link of identity, expired or not (login realm LinkOf), or null. */
+export async function linkOf(identity: string): Promise<LinkView | null> {
+  const p = await getProvider();
+  const r = parseEval(await p.evaluateExpression(REALMS.login, `LinkOf(${goString(identity)})`));
+  if (r.length !== 4 || r[3].value !== true) return null;
+  return { wallet: String(r[0].value), linked: Number(r[1].value), expires: Number(r[2].value) };
+}

@@ -64,6 +64,45 @@ export default function MyAccount({ session }: { session: Active }) {
 
         {me?.session && (
           <>
+            <ol className="checks journey" aria-label="Your journey, from no wallet to your own wallet">
+              {(
+                [
+                  [
+                    true,
+                    "Signed in with Google",
+                    "no wallet, no seed phrase, no gas from you",
+                    session.hash ? `/check?tx=${encodeURIComponent(session.hash)}` : null,
+                    "check it yourself",
+                  ],
+                  [me.voted.length > 0, "Voted in a poll", "one vote per Google account, signed by your session key", "/poll", "vote"],
+                  [me.guestbook !== null, "Signed the guestbook", "a second realm trusts the same identity", "/guestbook", "sign"],
+                  [me.wallet !== null, "Linked a wallet (optional)", "graduate to self-custody and keep the same identity", null, null],
+                ] as [boolean, string, string, string | null, string | null][]
+              ).map(([done, title, why, href, cta], i) => (
+                <li key={title}>
+                  <span className={done ? "ok" : "muted"} aria-label={done ? "done" : "not yet"}>
+                    {done ? "✓" : "○"}
+                  </span>
+                  <span className="rule">step {i + 1}</span>
+                  <span>
+                    {title}
+                    <span className="val">
+                      {why}
+                      {href && cta && (
+                        <>
+                          {" · "}
+                          {/* Full page loads: /check needs its own Content-Security-Policy. */}
+                          <a href={href}>{cta}</a>
+                        </>
+                      )}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <p className="muted" style={{ margin: 0 }}>
+              Anyone can see this record on the <a href={`/verify?q=${me.session.identity}`}>public proof page</a>.
+            </p>
             <dl className="kv" style={{ margin: 0 }}>
               <dt>Identity</dt>
               <dd>{me.session.identity}</dd>
@@ -96,7 +135,10 @@ export default function MyAccount({ session }: { session: Active }) {
                 gap: 10,
               }}
             >
-              <div className="muted" style={{ fontSize: 12, fontFamily: "var(--mono)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+              <div
+                className="muted"
+                style={{ fontSize: 12, fontFamily: "var(--mono)", textTransform: "uppercase", letterSpacing: "0.08em" }}
+              >
                 Use this session across realms
               </div>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>

@@ -258,6 +258,9 @@
   .bad {
     color: var(--bad);
   }
+  .warn {
+    color: #f2c46d;
+  }
   .kv {
     display: grid;
     grid-template-columns: minmax(120px, max-content) 1fr;

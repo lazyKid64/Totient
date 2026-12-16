@@ -6,7 +6,8 @@ import { GOOGLE_ISSUERS, MAX_SESSION_SECONDS } from "./config";
 import { fromHex, identityOf, loginNonce } from "./encoding";
 import { peek } from "./oauth";
 
-export type Check = { rule: string; title: string; value: string; ok: boolean };
+/** unverified: the check could not be run here, so it is neither passed nor failed. */
+export type Check = { rule: string; title: string; value: string; ok: boolean; unverified?: boolean };
 
 export type LoginContext = {
   token: string;
@@ -20,7 +21,7 @@ export type LoginContext = {
 
 const B64URL = /^[A-Za-z0-9_-]+$/;
 
-function when(unix: number): string {
+export function when(unix: number): string {
   return new Date(unix * 1000)
     .toISOString()
     .replace("T", " ")

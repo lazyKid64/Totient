@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { promptAlertFromError } from "@/lib/alert";
 import { ACCOUNT_ENABLED, CHAIN_ID, REALMS, realmUrl, VERSION } from "@/lib/config";
 import { googleAuthUrl } from "@/lib/oauth";
+import { rememberFromLocation } from "@/lib/returnto";
 import { type Active, loadActive, logoutOnChain, newPending, nonceFor, SESSION_EVENT, signOut } from "@/lib/session";
 
 type DrawerKey = "features" | "protocol" | null;
@@ -15,6 +16,8 @@ type DrawerItem = {
   desc: string;
   href: string;
   external?: boolean;
+  /** Load as a full page, so the page's own Content-Security-Policy applies. */
+  hard?: boolean;
   icon: React.ReactNode;
 };
 
@@ -73,12 +76,45 @@ const FEATURES_ITEMS: DrawerItem[] = [
 
 const PROTOCOL_ITEMS: DrawerItem[] = [
   {
+    title: "Check a login yourself",
+    desc: "Re-verify any sign-in in your own browser",
+    href: "/check",
+    hard: true,
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+        <path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z" />
+        <path d="m8.5 12 2.5 2.5 4.5-5" />
+      </svg>
+    ),
+  },
+  {
+    title: "Public proof",
+    desc: "What the chain holds for any identity or wallet",
+    href: "/verify",
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+        <circle cx="11" cy="11" r="6" />
+        <path d="m20 20-4.5-4.5" />
+      </svg>
+    ),
+  },
+  {
     title: "Gas & Limits",
     desc: "5.11M gas RS256 benchmark & honest trade-offs",
     href: "/gas",
     icon: (
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
         <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8Z" />
+      </svg>
+    ),
+  },
+  {
+    title: "Build with Totient",
+    desc: "Pick a preset, copy the Gno code",
+    href: "/build",
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+        <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6Z" />
       </svg>
     ),
   },
@@ -116,9 +152,22 @@ export default function AppBar() {
   const headerRef = useRef<HTMLElement | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hoverStamp = useRef<{ key: DrawerKey; time: number }>({ key: null, time: 0 });
+  // A drawer opened by a click stays open until another click, Escape or a
+  // click outside; a drawer opened by hover closes when the pointer leaves.
+  const pinned = useRef(false);
+
+  const close = () => {
+    pinned.current = false;
+    setOpen(null);
+  };
+
+  const closeFromHover = () => {
+    if (!pinned.current) setOpen(null);
+  };
 
   const openFromHover = (key: DrawerKey, timeStamp: number) => {
     clearTimer();
+    if (pinned.current) return;
     if (open !== key) {
       hoverStamp.current = { key, time: timeStamp };
     }
@@ -127,16 +176,16 @@ export default function AppBar() {
 
   const toggleFromClick = (key: DrawerKey, detail: number, timeStamp: number) => {
     clearTimer();
-    const justHovered =
-      detail > 0 &&
-      hoverStamp.current.key === key &&
-      timeStamp - hoverStamp.current.time < 450;
+    const justHovered = detail > 0 && hoverStamp.current.key === key && timeStamp - hoverStamp.current.time < 450;
     if (justHovered) {
       hoverStamp.current = { key: null, time: 0 };
+      pinned.current = true;
       setOpen(key);
       return;
     }
-    setOpen((v) => (v === key ? null : key));
+    if (open === key && pinned.current) return close();
+    pinned.current = true;
+    setOpen(key);
   };
 
   const clearTimer = () => {
@@ -148,18 +197,21 @@ export default function AppBar() {
 
   const scheduleClose = () => {
     clearTimer();
+    if (pinned.current) return;
     closeTimer.current = setTimeout(() => setOpen(null), 130);
   };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        pinned.current = false;
         setOpen(null);
         setMobileOpen(false);
       }
     };
     const onClick = (e: MouseEvent) => {
       if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        pinned.current = false;
         setOpen(null);
       }
     };
@@ -184,7 +236,7 @@ export default function AppBar() {
   }, [pathname]);
 
   const handleAuth = async () => {
-    setOpen(null);
+    close();
     setMobileOpen(false);
     if (session) {
       setAuthBusy(true);
@@ -202,6 +254,7 @@ export default function AppBar() {
     setAuthBusy(true);
     try {
       const p = await newPending();
+      rememberFromLocation();
       window.location.assign(googleAuthUrl(`${window.location.origin}/app`, nonceFor(p), p.state));
     } catch (e) {
       setAuthBusy(false);
@@ -217,7 +270,7 @@ export default function AppBar() {
     <header ref={headerRef} className="gt-bar" onMouseLeave={scheduleClose} onMouseEnter={clearTimer}>
       <div className="wrap gt-bar__inner">
         {/* Left Brand */}
-        <Link href="/" className="brand hd gt-brand" aria-label="Totient home" onClick={() => setOpen(null)}>
+        <Link href="/" className="brand hd gt-brand" aria-label="Totient home" onClick={close}>
           <svg width="22" height="22" viewBox="64 64 384 384" fill="none" aria-hidden="true">
             <path d="M 106 92 H 346 V 132 H 276 V 300 H 236 V 132 H 106 Z" fill="#f2f2f2" />
             <rect x="366" y="92" width="40" height="40" fill="#6fd3a0" />
@@ -261,7 +314,7 @@ export default function AppBar() {
 
           <span className="gt-sep" aria-hidden="true" />
 
-          <Link href="/lab" className={`gt-nav__item ${pathname === "/lab" ? "is-active" : ""}`} onMouseEnter={() => setOpen(null)}>
+          <Link href="/lab" className={`gt-nav__item ${pathname === "/lab" ? "is-active" : ""}`} onMouseEnter={closeFromHover}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
               <path d="M12 8v4M12 16h.01" />
@@ -271,7 +324,7 @@ export default function AppBar() {
 
           <span className="gt-sep" aria-hidden="true" />
 
-          <Link href="/trust" className={`gt-nav__item ${pathname === "/trust" ? "is-active" : ""}`} onMouseEnter={() => setOpen(null)}>
+          <Link href="/trust" className={`gt-nav__item ${pathname === "/trust" ? "is-active" : ""}`} onMouseEnter={closeFromHover}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <circle cx="8" cy="15" r="4" />
               <path d="m10.85 12.15 8.15-8.15M16 7l3 3M18 5l2 2" />
@@ -309,7 +362,7 @@ export default function AppBar() {
 
           <span className="gt-sep" aria-hidden="true" />
 
-          <Link href="/poll" className={`gt-nav__item ${pathname === "/poll" ? "is-active" : ""}`} onMouseEnter={() => setOpen(null)}>
+          <Link href="/poll" className={`gt-nav__item ${pathname === "/poll" ? "is-active" : ""}`} onMouseEnter={closeFromHover}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <path d="M4 19h16M7 15V9M12 15V5M17 15v-3" />
             </svg>
@@ -319,7 +372,7 @@ export default function AppBar() {
 
         {/* Right Rectangular Greptile-Style Action Pair */}
         <div className="gt-actions">
-          <Link href="/trust" className="gt-cta gt-cta--dark" title={`Verified on ${CHAIN_ID} testnet`} onClick={() => setOpen(null)}>
+          <Link href="/trust" className="gt-cta gt-cta--dark" title={`Verified on ${CHAIN_ID} testnet`} onClick={close}>
             <span className="gt-dot" aria-hidden="true" />
             <span>{CHAIN_ID}</span>
           </Link>
@@ -351,14 +404,7 @@ export default function AppBar() {
           <div className="wrap gt-drawer__grid">
             {drawerItems.map((item) =>
               item.external ? (
-                <a
-                  key={item.title}
-                  href={item.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="gt-drawer__cell"
-                  onClick={() => setOpen(null)}
-                >
+                <a key={item.title} href={item.href} target="_blank" rel="noreferrer" className="gt-drawer__cell" onClick={close}>
                   <span className="gt-drawer__icon" aria-hidden="true">
                     {item.icon}
                   </span>
@@ -367,8 +413,18 @@ export default function AppBar() {
                     <span className="gt-drawer__desc">{item.desc}</span>
                   </span>
                 </a>
+              ) : item.hard ? (
+                <a key={item.title} href={item.href} className="gt-drawer__cell" onClick={close}>
+                  <span className="gt-drawer__icon" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  <span className="gt-drawer__body">
+                    <span className="gt-drawer__title">{item.title}</span>
+                    <span className="gt-drawer__desc">{item.desc}</span>
+                  </span>
+                </a>
               ) : (
-                <Link key={item.title} href={item.href} className="gt-drawer__cell" onClick={() => setOpen(null)}>
+                <Link key={item.title} href={item.href} className="gt-drawer__cell" onClick={close}>
                   <span className="gt-drawer__icon" aria-hidden="true">
                     {item.icon}
                   </span>

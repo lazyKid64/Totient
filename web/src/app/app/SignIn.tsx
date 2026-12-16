@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { promptAlertFromError } from "@/lib/alert";
 import { CHAIN_ID, REALMS, realmUrl, VERSION } from "@/lib/config";
 import { googleAuthUrl, parseReturn, peek } from "@/lib/oauth";
+import { rememberFromLocation, takeReturn } from "@/lib/returnto";
 import BreakIt from "@/components/BreakIt";
 import ChainPreview from "@/components/ChainPreview";
 import LinkWallet, { finishLink } from "@/components/LinkWallet";
@@ -12,7 +13,18 @@ import LoginChecks from "@/components/LoginChecks";
 import MyAccount from "@/components/MyAccount";
 import RelayerStrip from "@/components/RelayerStrip";
 import { BorderBeam } from "@/components/ui/border-beam";
-import { type Active, keyKind, loadActive, logoutOnChain, newPending, nonceFor, SESSION_EVENT, saveActive, signOut, takePending } from "@/lib/session";
+import {
+  type Active,
+  keyKind,
+  loadActive,
+  logoutOnChain,
+  newPending,
+  nonceFor,
+  SESSION_EVENT,
+  saveActive,
+  signOut,
+  takePending,
+} from "@/lib/session";
 
 type Phase =
   | { kind: "loading" }
@@ -114,7 +126,9 @@ export default function SignIn() {
       token: idToken,
     };
     saveActive(session);
-    setPhase({ kind: "in", session, claims, onChain: true });
+    const back = takeReturn();
+    setPhase({ kind: "in", session, claims, onChain: true, ...(back ? { notice: `Signed in. Taking you back to ${back}…` } : {}) });
+    if (back) setTimeout(() => window.location.assign(back), 1500);
   }, []);
 
   // Reads browser-only state (URL fragment, sessionStorage) once after mount.
@@ -170,6 +184,7 @@ export default function SignIn() {
   const start = async () => {
     setPhase({ kind: "working", step: 1 });
     const p = await newPending();
+    rememberFromLocation();
     window.location.assign(googleAuthUrl(`${window.location.origin}/app`, nonceFor(p), p.state));
   };
 
@@ -257,7 +272,9 @@ export default function SignIn() {
                     <>
                       <dt>Login tx</dt>
                       <dd title={phase.session.hash}>
-                        {short(phase.session.hash, 10)} · block {phase.session.height.toLocaleString()}
+                        {short(phase.session.hash, 10)} · block {phase.session.height.toLocaleString()} ·{" "}
+                        {/* A full page load, so /check gets its own policy that may reach Google. */}
+                        <a href={`/check?tx=${encodeURIComponent(phase.session.hash)}`}>check it yourself</a>
                       </dd>
                       <dt>Gas used</dt>
                       <dd>{phase.session.gasUsed.toLocaleString()}</dd>
