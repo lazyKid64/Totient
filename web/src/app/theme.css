@@ -1148,12 +1148,12 @@
   }
   .last {
     position: relative;
-    margin-top: 90px;
-    padding: 270px 0 90px;
+    margin-top: 20px;
+    padding: 150px 0 90px;
   }
   .last .night-bg {
     inset: 0;
-    mask-image: linear-gradient(transparent, rgba(0, 0, 0, 0.28) 66px, rgba(0, 0, 0, 0.74) 145px, #000 220px);
+    mask-image: linear-gradient(transparent, rgba(0, 0, 0, 0.28) 36px, rgba(0, 0, 0, 0.74) 80px, #000 124px);
   }
   .foot-band {
     padding-top: 110px;
