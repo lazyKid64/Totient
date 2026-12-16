@@ -12,6 +12,15 @@ export const metadata: Metadata = {
   title: "Totient: Google sign-in verified on Gno.land",
   description:
     "Sign in to Gno.land realms with Google. The RS256 token is verified on chain with native modexp: no wallet, no seed phrase.",
+  metadataBase: new URL("https://totient-phi.vercel.app"),
+  openGraph: {
+    title: "Totient: Google sign-in verified on Gno.land",
+    description: "No wallet. No seed phrase. Google's signature checked directly inside a Gno contract.",
+    url: "/",
+    siteName: "Totient",
+    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "Totient: No Wallet. No Seed Phrase." }],
+  },
+  twitter: { card: "summary_large_image", images: ["/og.jpg"] },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

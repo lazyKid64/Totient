@@ -1,0 +1,47 @@
+# Runs on every push and pull request: the Gno tests for every package and
+# realm, with the gno version mainnet runs (v1.9.0), and the web app's
+# type check, lint, format check and unit tests.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  gno:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: gnolang/gno
+          ref: 6f38e1e35bf6ac371de5cb4d30dbd307adfb24d6 # chain/mainnet, gno v1.9.0
+          path: gnoroot
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: gnoroot/go.mod
+          cache-dependency-path: gnoroot/go.sum
+      - run: go build -o "$RUNNER_TEMP/gno" ./gnovm/cmd/gno
+        working-directory: gnoroot
+      - name: gno test
+        working-directory: gno
+        run: |
+          touch gnowork.toml
+          GNOROOT="$GITHUB_WORKSPACE/gnoroot" "$RUNNER_TEMP/gno" test ./...
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run check
