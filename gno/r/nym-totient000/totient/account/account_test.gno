@@ -172,7 +172,21 @@ func TestTotientAccount(cur realm, t *testing.T) {
 	mustPanic(t, "registry is paused", func() { account.Send(cross(cur), address(fxWalletY), 50_000, fxPubB, 2, fxSendB0TooMuch) })
 	mustPanic(t, "registry is paused", func() { account.Transfer(cross(cur), fxAliceID, 50_000, fxPubB, 2, fxPayB1Alice50k) })
 
-	// Linked wallet exit still succeeds while paused and drains Alice's full 5.0 GNOT.
+	// The pause freezes wallet exits too: a forged key could have linked a wallet.
+	testing.SetRealm(testing.NewUserRealm(address(fxWalletX)))
+	mustPanic(t, "registry is paused", func() { account.WithdrawWithWallet(cross(cur), address(fxWalletX), 100_000) })
+	if !strings.Contains(account.Render(""), "Paused") {
+		t.Fatal("render does not show the pause")
+	}
+
+	// Threshold attesters unpause; the linked wallet then drains Alice's full 5.0 GNOT.
+	testing.SetRealm(testing.NewUserRealm(attA))
+	keys.Unpause(cross(cur))
+	testing.SetRealm(testing.NewUserRealm(attB))
+	keys.Unpause(cross(cur))
+	if keys.Paused() {
+		t.Fatal("still paused")
+	}
 	testing.SetRealm(testing.NewUserRealm(address(fxWalletX)))
 	beforeX := ro.GetCoin(address(fxWalletX), "ugnot")
 	account.WithdrawWithWallet(cross(cur), address(fxWalletX), 5_000_000)
@@ -188,11 +202,40 @@ func TestTotientAccount(cur realm, t *testing.T) {
 		t.Fatalf("bank solvency mismatch bank=%d escrowed=%d", ro.GetCoin(pkgAddr, "ugnot"), account.TotalEscrowed())
 	}
 
+	// 8. Realm-wide cap: fill the realm to 25 GNOT with share-link deposits.
+	testing.IssueCoins(stranger, chain.Coins{{Denom: "ugnot", Amount: 30_000_000}})
+	fill := []string{
+		"1111111111111111111111111111111111111111111111111111111111111111",
+		"2222222222222222222222222222222222222222222222222222222222222222",
+		"3333333333333333333333333333333333333333333333333333333333333333",
+		"4444444444444444444444444444444444444444444444444444444444444444",
+		"5555555555555555555555555555555555555555555555555555555555555555",
+	}
+	for _, id := range fill {
+		room := account.MaxTotalEscrow - account.TotalEscrowed()
+		if room <= 0 {
+			break
+		}
+		if room > account.MaxBalance {
+			room = account.MaxBalance
+		}
+		if room < account.MinDeposit {
+			break
+		}
+		depositCoins(cur, stranger, id, chain.Coins{{Denom: "ugnot", Amount: room}})
+	}
+	if account.TotalEscrowed() != account.MaxTotalEscrow {
+		t.Fatalf("realm not full: %d", account.TotalEscrowed())
+	}
+	testing.SetRealm(testing.NewUserRealm(stranger))
+	testing.SetOriginSend(chain.Coins{{Denom: "ugnot", Amount: 50_000}})
+	mustPanic(t, "realm-wide 25 GNOT", func() { account.Deposit(cross(cur), fxAliceID) })
+
 	// Render & Stats check.
 	if !strings.Contains(account.Render(fxBobID), "5 GNOT") || !strings.Contains(account.Render(""), "attester keys") {
 		t.Fatalf("render missing cap disclosure:\n%s", account.Render(fxBobID))
 	}
-	if !strings.Contains(account.Stats(), `"maxBalance":5000000`) {
+	if !strings.Contains(account.Stats(), `"maxBalance":5000000`) || !strings.Contains(account.Stats(), `"maxTotalEscrow":25000000`) {
 		t.Fatalf("unexpected stats: %s", account.Stats())
 	}
 }

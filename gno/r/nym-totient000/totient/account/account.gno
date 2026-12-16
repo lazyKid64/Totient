@@ -9,6 +9,14 @@
 //     remain completely untouched.
 //   - Hard balance cap: MaxBalance (5 GNOT) per Google identity.
 //   - Hard session spend cap: MaxSessionSpend (2 GNOT) per browser session key.
+//   - Hard realm-wide cap: MaxTotalEscrow (25 GNOT) across all identities.
+//   - The key-registry emergency pause freezes every outflow, wallet exits
+//     included, until threshold attesters unpause: a forged Google key could
+//     have linked a wallet too, so no path stays open while one is suspected.
+//   - Deposit cannot tell whether an identity has ever signed in (totient/v2
+//     does not export that). Coins sent to an identity nobody owns stay
+//     locked, so clients must check the identity first (the web app does,
+//     and share links carry the identity of the person who made them).
 //   - Direct EOA check on Deposit/Withdraw and strict bank balance invariant so
 //     unsafe.OriginSend can never credit phantom coins.
 package account
@@ -32,6 +40,9 @@ const (
 	// MaxSessionSpend bounds how much GNOT any single 1-hour browser session can
 	// spend without a linked hardware/extension wallet.
 	MaxSessionSpend int64 = 2_000_000
+	// MaxTotalEscrow bounds the GNOT the whole realm can hold (25 GNOT), so
+	// the worst case of a registry compromise is known in advance.
+	MaxTotalEscrow int64 = 25_000_000
 	// MinDeposit prevents dust-amount avl.Tree state spam across fake IDs.
 	MinDeposit int64 = 50_000
 	// MinSend bounds the smallest outgoing send or transfer.
@@ -75,6 +86,9 @@ func Deposit(cur realm, identity string) int64 {
 	bal := BalanceOf(id)
 	if amount > MaxBalance-bal {
 		panic("account: recipient balance exceeds 5 GNOT cap")
+	}
+	if amount > MaxTotalEscrow-totalEscrowed {
+		panic("account: realm-wide 25 GNOT escrow cap reached")
 	}
 	ro := banker.NewReadonlyBanker()
 	if ro.GetCoin(cur.Address(), "ugnot") < totalEscrowed+amount {
@@ -166,8 +180,12 @@ func Transfer(cur realm, toIdentity string, amount int64, sessionPubHex string, 
 }
 
 // WithdrawWithWallet allows a wallet linked to a Google identity (totient/v2
-// LinkWallet) to withdraw directly to any destination address without session caps.
+// LinkWallet) to withdraw directly to any destination address without session
+// caps. Like every other outflow, it waits while the key registry is paused.
 func WithdrawWithWallet(cur realm, to address, amount int64) string {
+	if keys.Paused() {
+		panic("account: key registry is paused")
+	}
 	if !cur.Previous().IsUserCall() {
 		panic("account: direct wallet call required")
 	}
@@ -231,6 +249,7 @@ func AccountCount() int { return balances.Size() }
 func Stats() string {
 	return `{"maxBalance":` + strconv.FormatInt(MaxBalance, 10) +
 		`,"maxSessionSpend":` + strconv.FormatInt(MaxSessionSpend, 10) +
+		`,"maxTotalEscrow":` + strconv.FormatInt(MaxTotalEscrow, 10) +
 		`,"minDeposit":` + strconv.FormatInt(MinDeposit, 10) +
 		`,"minSend":` + strconv.FormatInt(MinSend, 10) +
 		`,"totalEscrowed":` + strconv.FormatInt(totalEscrowed, 10) +
@@ -261,6 +280,10 @@ func Render(path string) string {
 	b.WriteString("| Total escrowed | " + formatGnot(totalEscrowed) + " (`" + strconv.FormatInt(totalEscrowed, 10) + " ugnot`) |\n")
 	b.WriteString("| Account cap | 5 GNOT (`5000000 ugnot`) |\n")
 	b.WriteString("| Session spend cap | 2 GNOT (`2000000 ugnot`) |\n")
+	b.WriteString("| Realm-wide cap | 25 GNOT (`25000000 ugnot`) |\n")
+	if keys.Paused() {
+		b.WriteString("| Status | **Paused**: the key registry is paused, so every deposit and outflow waits |\n")
+	}
 	b.WriteString("| Deposits / Sends / Transfers | " + strconv.Itoa(deposits) + " / " + strconv.Itoa(sends) + " / " + strconv.Itoa(transfers) + " |\n")
 	return b.String()
 }

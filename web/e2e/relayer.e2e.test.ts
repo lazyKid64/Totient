@@ -8,7 +8,16 @@ import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { GnoJSONRPCProvider, GnoWallet } from "@gnolang/gno-js-client";
 import { TransactionEndpoint } from "@gnolang/tm2-js-client";
 import { CLIENT_ID, LINK_SUFFIX, REALMS, VERSION } from "@/lib/config";
-import { actionMessage, fromHex, identityOf, loginNonce, toHex, voteAction } from "@/lib/encoding";
+import {
+  actionMessage,
+  fromHex,
+  identityOf,
+  loginNonce,
+  sendAccountAction,
+  toHex,
+  transferAccountAction,
+  voteAction,
+} from "@/lib/encoding";
 
 const WEB = process.env.E2E_WEB ?? "http://127.0.0.1:3100";
 const RPC = process.env.E2E_RPC ?? "http://127.0.0.1:26657";
@@ -308,5 +317,87 @@ describe("web relayer against a real node", () => {
       expect((await (await fetch(`${WEB}/api/session?pub=${s.pub}`)).json()).session).toBeFalsy();
     },
     60_000,
+  );
+
+  it.runIf(VERSION === "v2" && REALMS.account !== "")(
+    "funds a Totient Account with a wallet, then pays and sends with the session key",
+    async () => {
+      const subA = "104857600000000000201";
+      const subB = "104857600000000000202";
+      const s = session();
+      expect((await login(await token(s.pub, s.exp, subA), s.pub, s.exp)).status).toBe(200);
+      const b = session();
+      expect((await login(await token(b.pub, b.exp, subB), b.pub, b.exp)).status).toBe(200);
+      const idA = identityOf("https://accounts.google.com", CLIENT_ID, subA);
+      const idB = identityOf("https://accounts.google.com", CLIENT_ID, subB);
+      const acct = async (q = "") => (await fetch(`${WEB}/api/account${q}`)).json();
+
+      // A wallet deposits 1 GNOT to Alice's identity (the share-link flow).
+      const dep = await wallet.callMethod(
+        REALMS.account,
+        "Deposit",
+        [idA],
+        TransactionEndpoint.BROADCAST_TX_COMMIT,
+        new Map([["ugnot", 1_000_000]]),
+        undefined,
+        fee,
+      );
+      expect(dep.deliver_tx?.ResponseBase?.Error ?? null).toBeFalsy();
+      gas("Account Deposit", dep.deliver_tx?.GasUsed);
+      expect(await acct(`?id=${idA}`)).toMatchObject({ ok: true, balance: 1_000_000, known: true });
+      // The page asks this before letting a wallet deposit to an identity.
+      expect((await acct(`?id=${"77".repeat(32)}`)).known).toBe(false);
+
+      const post = async (body: Record<string, unknown>) => {
+        const r = await fetch(`${WEB}/api/account`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-forwarded-for": `10.0.4.${Math.floor(Math.random() * 250)}` },
+          body: JSON.stringify(body),
+        });
+        return { status: r.status, body: await r.json() };
+      };
+      const pay = (mode: "send" | "transfer", to: string, amount: number, seq: number) =>
+        post({
+          mode,
+          to,
+          amount,
+          sessionPub: s.pub,
+          seq,
+          sig: sign(s.sk, REALMS.account, mode === "send" ? sendAccountAction(to, amount) : transferAccountAction(to, amount), seq),
+        });
+
+      // An identity nobody has signed in with is refused before paying gas.
+      const ghost = await pay("transfer", "77".repeat(32), 100_000, 0);
+      expect(ghost.status).toBe(409);
+      expect(ghost.body.error).toMatch(/has ever signed in/);
+      // A relayer that changes the amount breaks the signature.
+      const forged = await post({
+        mode: "transfer",
+        to: idB,
+        amount: 900_000,
+        sessionPub: s.pub,
+        seq: 0,
+        sig: sign(s.sk, REALMS.account, transferAccountAction(idB, 100_000), 0),
+      });
+      expect(forged.status).toBe(400);
+
+      const t = await pay("transfer", idB, 200_000, 0);
+      expect(t.body).toMatchObject({ ok: true });
+      gas("Account Transfer", t.body.gasUsed);
+      expect((await acct(`?id=${idB}`)).balance).toBe(200_000);
+
+      const dest = "g1w3hhg6t9de6z6ct5w3jhxar9wgk5zt3w6mdyjr";
+      const provider = await GnoJSONRPCProvider.create(RPC);
+      const before = await provider.getBalance(dest, "ugnot");
+      const out = await pay("send", dest, 300_000, 1);
+      expect(out.body).toMatchObject({ ok: true });
+      gas("Account Send", out.body.gasUsed);
+      expect((await provider.getBalance(dest, "ugnot")) - before).toBe(300_000);
+
+      const after = await acct(`?id=${idA}&pub=${s.pub}`);
+      expect(after).toMatchObject({ balance: 500_000, sessionSpent: 500_000 });
+      expect(after.stats).toMatchObject({ maxTotalEscrow: 25_000_000, totalEscrowed: 700_000, deposits: 1, sends: 1, transfers: 1 });
+    },
+    120_000,
   );
 });

@@ -1,7 +1,7 @@
 import "server-only";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { ACCOUNT_ENABLED, CHAIN_ID, REALMS } from "./config";
-import { accountBalanceOf, accountSessionSpent, readAccountStats, readSession } from "./chain";
+import { accountBalanceOf, accountSessionSpent, knownIdentity, readAccountStats, readSession } from "./chain";
 import { actionMessage, fromHex, sendAccountAction, transferAccountAction } from "./encoding";
 import { PUB_RE } from "./verify";
 
@@ -69,6 +69,10 @@ export async function precheckAccountTx(v: AccountTxInput, now = Math.floor(Date
   const srcBal = await accountBalanceOf(s.identity);
   if (v.amount > srcBal) throw new AccountRejected("insufficient balance", 409);
   if (v.mode === "transfer") {
+    // A transfer to an identity nobody owns would lock the coins for good.
+    if ((await knownIdentity(v.to)) === false) {
+      throw new AccountRejected("no Google account with this identity has ever signed in to Totient", 409);
+    }
     const dstBal = await accountBalanceOf(v.to);
     if (dstBal + v.amount > stats.maxBalance) {
       throw new AccountRejected("recipient balance exceeds 5 GNOT cap", 409);

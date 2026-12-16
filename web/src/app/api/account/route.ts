@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { ACCOUNT_ENABLED, REALMS } from "@/lib/config";
 import { AccountRejected, parseAccountTx, precheckAccountTx } from "@/lib/account";
-import { accountBalanceOf, accountSessionSpent, readAccountStats } from "@/lib/chain";
+import { accountBalanceOf, accountSessionSpent, knownIdentity, readAccountStats } from "@/lib/chain";
 import { realmReason } from "@/lib/errors";
 import { admitRequest, admitSpend } from "@/lib/guard";
 import { relayCall, relayerInfo } from "@/lib/relayer";
@@ -20,12 +20,15 @@ export async function GET(req: Request) {
   const id = searchParams.get("id") ?? "";
   const pub = searchParams.get("pub") ?? "";
   try {
-    const [stats, balance, sessionSpent] = await Promise.all([
+    const hasId = /^[0-9a-f]{64}$/.test(id);
+    const [stats, balance, sessionSpent, known] = await Promise.all([
       readAccountStats(),
-      /^[0-9a-f]{64}$/.test(id) ? accountBalanceOf(id) : Promise.resolve(null),
+      hasId ? accountBalanceOf(id) : Promise.resolve(null),
       /^[0-9a-f]{64}$/.test(pub) ? accountSessionSpent(pub) : Promise.resolve(null),
+      // Whether this Google identity has ever signed in (null: unknown or not asked).
+      hasId ? knownIdentity(id) : Promise.resolve(null),
     ]);
-    return NextResponse.json({ ok: true, enabled: true, realm: REALMS.account, stats, balance, sessionSpent });
+    return NextResponse.json({ ok: true, enabled: true, realm: REALMS.account, stats, balance, sessionSpent, known });
   } catch {
     return fail(502, "could not read totient/account from chain");
   }

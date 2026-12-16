@@ -13,6 +13,7 @@ import { BorderBeam } from "@/components/ui/border-beam";
 type Stats = {
   maxBalance: number;
   maxSessionSpend: number;
+  maxTotalEscrow?: number;
   minDeposit: number;
   minSend: number;
   totalEscrowed: number;
@@ -109,8 +110,8 @@ export default function AccountClient() {
           </h2>
           <p className="muted" style={{ margin: "0 0 16px" }}>
             This standalone escrow realm (<span className="mono">totient/account</span>) is disabled on this environment (
-            <span className="mono">NEXT_PUBLIC_ACCOUNT_REALM</span> is unset) while the core{" "}
-            <span className="mono">totient/v2</span> deployment stays active.
+            <span className="mono">NEXT_PUBLIC_ACCOUNT_REALM</span> is unset) while the core <span className="mono">totient/v2</span>{" "}
+            deployment stays active.
           </p>
           <Link className="btn primary" href="/app">
             Back to Sign In
@@ -141,6 +142,12 @@ export default function AccountClient() {
       promptAlertFromError(msg, "Invalid deposit amount");
       return setNote({ kind: "err", text: msg });
     }
+    if (stats?.maxTotalEscrow && ugnot > stats.maxTotalEscrow - stats.totalEscrowed) {
+      const room = Math.max(0, stats.maxTotalEscrow - stats.totalEscrowed);
+      const msg = `Totient Account holds at most ${fmtGnot(stats.maxTotalEscrow)} in total. Room left: ${fmtGnot(room)}.`;
+      promptAlertFromError(msg, "Realm cap reached");
+      return setNote({ kind: "err", text: msg });
+    }
     const adena = (window as unknown as { adena?: Adena }).adena;
     if (!adena) {
       const msg = "Adena wallet not found in this browser.";
@@ -151,6 +158,14 @@ export default function AccountClient() {
     setNote(null);
     setTrace(null);
     try {
+      // Coins sent to an identity nobody owns would stay locked, so check that
+      // this Google account has signed in on chain before asking Adena to sign.
+      const check = await (await fetch(`/api/account?id=${id}`)).json().catch(() => null);
+      if (check?.known === false) {
+        throw new Error(
+          "No Google account with this identity has ever signed in to Totient, so a deposit could never be spent. Check the identity or the share link.",
+        );
+      }
       await adena.AddEstablish("Totient");
       const addr = (await adena.GetAccount())?.data?.address;
       if (!addr) throw new Error("Adena did not return an address.");
@@ -254,9 +269,9 @@ export default function AccountClient() {
   return (
     <div style={{ display: "grid", gap: 24 }}>
       <p className="notice">
-        <strong>Hard security caps:</strong> Balances are capped at <strong>5 GNOT</strong> per Google identity and{" "}
-        <strong>2 GNOT</strong> per 1-hour browser session, because the team still holds all three <span className="mono">keys/v2</span>{" "}
-        attester keys and could theoretically forge a login after the public delay.
+        <strong>Hard security caps:</strong> Balances are capped at <strong>5 GNOT</strong> per Google identity and <strong>2 GNOT</strong>{" "}
+        per 1-hour browser session, with <strong>25 GNOT</strong> in the whole realm, because the team still holds all three{" "}
+        <span className="mono">keys/v2</span> attester keys and could theoretically forge a login after the public delay.
       </p>
 
       <div className="grid2">
@@ -266,7 +281,13 @@ export default function AccountClient() {
               <h2 id="acc-bal" className="hd" style={{ fontSize: 22, margin: "0 0 10px" }}>
                 Your Totient Account
               </h2>
-              <a href={realmUrl(REALMS.account)} target="_blank" rel="noreferrer" className="muted" style={{ fontSize: 13, textDecoration: "underline" }}>
+              <a
+                href={realmUrl(REALMS.account)}
+                target="_blank"
+                rel="noreferrer"
+                className="muted"
+                style={{ fontSize: 13, textDecoration: "underline" }}
+              >
                 view on gnoweb
               </a>
             </div>
@@ -285,9 +306,7 @@ export default function AccountClient() {
                     {fmtGnot(balance)} <span className="muted mono">({balance.toLocaleString()} ugnot)</span>
                   </dd>
                   <dt>Session spent</dt>
-                  <dd>
-                    {fmtGnot(sessionSpent)} / 2 GNOT limit
-                  </dd>
+                  <dd>{fmtGnot(sessionSpent)} / 2 GNOT limit</dd>
                   <dt>Your Identity</dt>
                   <dd className="mono" style={{ overflowWrap: "anywhere" }}>
                     {session.identity}
@@ -353,13 +372,28 @@ export default function AccountClient() {
               Send or Withdraw
             </h2>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button type="button" className={`btn ${mode === "send" ? "primary" : ""}`} style={{ padding: "8px 14px", fontSize: 13 }} onClick={() => setMode("send")}>
+              <button
+                type="button"
+                className={`btn ${mode === "send" ? "primary" : ""}`}
+                style={{ padding: "8px 14px", fontSize: 13 }}
+                onClick={() => setMode("send")}
+              >
                 Send to g1 address
               </button>
-              <button type="button" className={`btn ${mode === "transfer" ? "primary" : ""}`} style={{ padding: "8px 14px", fontSize: 13 }} onClick={() => setMode("transfer")}>
+              <button
+                type="button"
+                className={`btn ${mode === "transfer" ? "primary" : ""}`}
+                style={{ padding: "8px 14px", fontSize: 13 }}
+                onClick={() => setMode("transfer")}
+              >
                 Pay Google ID
               </button>
-              <button type="button" className={`btn ${mode === "withdraw" ? "primary" : ""}`} style={{ padding: "8px 14px", fontSize: 13 }} onClick={() => setMode("withdraw")}>
+              <button
+                type="button"
+                className={`btn ${mode === "withdraw" ? "primary" : ""}`}
+                style={{ padding: "8px 14px", fontSize: 13 }}
+                onClick={() => setMode("withdraw")}
+              >
                 Withdraw (Linked Wallet)
               </button>
             </div>
@@ -416,7 +450,11 @@ export default function AccountClient() {
             )}
 
             {note && (
-              <p className={`notice ${note.kind === "err" ? "err" : ""}`} role={note.kind === "err" ? "alert" : "status"} style={{ margin: 0 }}>
+              <p
+                className={`notice ${note.kind === "err" ? "err" : ""}`}
+                role={note.kind === "err" ? "alert" : "status"}
+                style={{ margin: 0 }}
+              >
                 {note.text}
               </p>
             )}
