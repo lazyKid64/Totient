@@ -10,7 +10,7 @@
 #   5. r/nym-totient000/totient/poll/v2
 #   6. r/nym-totient000/totient/guestbook/v2
 #   7. r/nym-totient000/totient/lab
-#   8. r/nym-totient000/totient/account   (only with WITH_ACCOUNT=1)
+#   8. r/nym-totient000/totient/account/v2   (only with WITH_ACCOUNT=1)
 #
 # Usage:
 #   ADMIN=g1... ATTESTERS=g1a,g1b,g1c ATT_KEYS="att1 att2" \
@@ -152,9 +152,9 @@ rm -rf "$LAB_STAGE"
 # Totient Account (GNOT escrow, 5 GNOT per identity, 25 GNOT realm-wide) goes
 # to mainnet only after its go/no-go: pass WITH_ACCOUNT=1 to include it.
 if [ "${WITH_ACCOUNT:-0}" = 1 ]; then
-	[ -d "gno/r/$NS/totient/account" ] || { echo "WITH_ACCOUNT=1 but gno/r/$NS/totient/account is missing (merge PR 5 first)"; exit 1; }
-	deploy_pkg "gno.land/r/$NS/totient/account" "gno/r/$NS/totient/account"
-	echo "   then set NEXT_PUBLIC_ACCOUNT_REALM=gno.land/r/$NS/totient/account in Vercel"
+	[ -d "gno/r/$NS/totient/account/v2" ] || { echo "WITH_ACCOUNT=1 but gno/r/$NS/totient/account/v2 is missing"; exit 1; }
+	deploy_pkg "gno.land/r/$NS/totient/account/v2" "gno/r/$NS/totient/account/v2"
+	echo "   then set NEXT_PUBLIC_ACCOUNT_REALM=gno.land/r/$NS/totient/account/v2 in Vercel"
 fi
 
 echo ""

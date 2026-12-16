@@ -147,6 +147,10 @@ export type AccountStatsView = {
   deposits: number;
   sends: number;
   transfers: number;
+  /** Claim links (account v2 and later). */
+  openClaims?: number;
+  claimsMade?: number;
+  claimsDone?: number;
 };
 
 async function evalAccount(expr: string) {
@@ -168,6 +172,20 @@ export async function accountBalanceOf(identity: string): Promise<number> {
 export async function accountSessionSpent(sessionPubHex: string): Promise<number> {
   if (!/^[0-9a-f]{64}$/.test(sessionPubHex)) throw new Error("bad session key");
   return Number((await evalAccount(`SessionSpentOf(${goString(sessionPubHex)})`))[0]?.value ?? 0);
+}
+
+export type ClaimView = { status: "open" | "expired"; amount: number; sender: string; expires: number } | { status: "used" | "none" };
+
+/** What the chain knows about a claim link (account realm ClaimInfo). */
+export async function claimInfo(linkPub: string): Promise<ClaimView> {
+  if (!/^[0-9a-f]{64}$/.test(linkPub)) throw new Error("bad link key");
+  return JSON.parse(String((await evalAccount(`ClaimInfo(${goString(linkPub)})`))[0]?.value ?? "")) as ClaimView;
+}
+
+/** The open claim links of a sender (an identity or a g1 address). */
+export async function claimsBy(sender: string): Promise<string[]> {
+  if (!/^([0-9a-f]{64}|g1[02-9ac-hj-np-z]{38})$/.test(sender)) throw new Error("bad sender");
+  return JSON.parse(String((await evalAccount(`ClaimsBy(${goString(sender)})`))[0]?.value ?? "[]")) as string[];
 }
 
 /** The Google identity linked to wallet addr, if the link is current (login realm IdentityOf). */

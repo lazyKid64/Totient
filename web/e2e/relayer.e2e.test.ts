@@ -10,7 +10,11 @@ import { TransactionEndpoint } from "@gnolang/tm2-js-client";
 import { CLIENT_ID, LINK_SUFFIX, REALMS, VERSION } from "@/lib/config";
 import {
   actionMessage,
+  cancelGiftAction,
+  claimAction,
+  claimMessage,
   fromHex,
+  giftAction,
   identityOf,
   loginNonce,
   sendAccountAction,
@@ -399,5 +403,139 @@ describe("web relayer against a real node", () => {
       expect(after.stats).toMatchObject({ maxTotalEscrow: 25_000_000, totalEscrowed: 700_000, deposits: 1, sends: 1, transfers: 1 });
     },
     120_000,
+  );
+
+  it.runIf(VERSION === "v2" && REALMS.account !== "")(
+    "gifts GNOT by link: funded from an account or a wallet, claimed by a new Google user, or taken back",
+    async () => {
+      const subC = "104857600000000000301";
+      const subD = "104857600000000000302";
+      const c = session();
+      expect((await login(await token(c.pub, c.exp, subC), c.pub, c.exp)).status).toBe(200);
+      const d = session();
+      expect((await login(await token(d.pub, d.exp, subD), d.pub, d.exp)).status).toBe(200);
+      const idC = identityOf("https://accounts.google.com", CLIENT_ID, subC);
+      const idD = identityOf("https://accounts.google.com", CLIENT_ID, subD);
+      const bal = async (id: string) => (await (await fetch(`${WEB}/api/account?id=${id}`)).json()).balance as number;
+      const seqOf = async (pub: string) => (await (await fetch(`${WEB}/api/session?pub=${pub}`)).json()).session.nextSeq as number;
+      const post = async (body: Record<string, unknown>) => {
+        const r = await fetch(`${WEB}/api/claim`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-forwarded-for": `10.0.5.${Math.floor(Math.random() * 250)}` },
+          body: JSON.stringify(body),
+        });
+        return { status: r.status, body: await r.json() };
+      };
+      const linkKey = () => {
+        const sk = ed25519.utils.randomSecretKey();
+        return { sk, pub: toHex(ed25519.getPublicKey(sk)) };
+      };
+      const claimBody = async (S: typeof c, id: string, L: { sk: Uint8Array; pub: string }, signFor = id) => {
+        const seq = await seqOf(S.pub);
+        return {
+          mode: "claim",
+          link: L.pub,
+          linkSig: toHex(ed25519.sign(claimMessage(CHAIN, REALMS.account, L.pub, signFor), L.sk)),
+          sessionPub: S.pub,
+          seq,
+          sig: sign(S.sk, REALMS.account, claimAction(L.pub), seq),
+        };
+      };
+
+      // C's account is funded by a wallet, then C gifts 0.3 GNOT by link with no wallet.
+      const dep = await wallet.callMethod(
+        REALMS.account,
+        "Deposit",
+        [idC],
+        TransactionEndpoint.BROADCAST_TX_COMMIT,
+        new Map([["ugnot", 1_000_000]]),
+        undefined,
+        fee,
+      );
+      expect(dep.deliver_tx?.ResponseBase?.Error ?? null).toBeFalsy();
+      const L1 = linkKey();
+      let seq = await seqOf(c.pub);
+      const gift = await post({
+        mode: "gift",
+        link: L1.pub,
+        amount: 300_000,
+        ttl: 86_400,
+        sessionPub: c.pub,
+        seq,
+        sig: sign(c.sk, REALMS.account, giftAction(L1.pub, 300_000, 86_400), seq),
+      });
+      expect(gift.body).toMatchObject({ ok: true });
+      gas("Account GiftFromAccount", gift.body.gasUsed);
+      expect(await bal(idC)).toBe(700_000);
+      const mine = await (await fetch(`${WEB}/api/claim?by=${idC}`)).json();
+      expect(mine.claims).toEqual([expect.objectContaining({ link: L1.pub, status: "open", amount: 300_000, sender: idC })]);
+
+      // D, a brand-new Google user, claims it. Someone else's link signature is refused before gas.
+      const wrong = await post(await claimBody(d, idD, L1, idC));
+      expect(wrong.status).toBe(400);
+      expect(wrong.body.error).toMatch(/link signature/);
+      const ok = await post(await claimBody(d, idD, L1));
+      expect(ok.body).toMatchObject({ ok: true, identity: idD });
+      gas("Account ClaimGift", ok.body.gasUsed);
+      expect(await bal(idD)).toBe(300_000);
+      const again = await post(await claimBody(d, idD, L1));
+      expect(again.status).toBe(409);
+      expect((await (await fetch(`${WEB}/api/claim?link=${L1.pub}`)).json()).claim).toEqual({ status: "used" });
+
+      // A gift C takes back returns to C's account.
+      const L2 = linkKey();
+      seq = await seqOf(c.pub);
+      expect(
+        (
+          await post({
+            mode: "gift",
+            link: L2.pub,
+            amount: 200_000,
+            ttl: 3600,
+            sessionPub: c.pub,
+            seq,
+            sig: sign(c.sk, REALMS.account, giftAction(L2.pub, 200_000, 3600), seq),
+          })
+        ).body,
+      ).toMatchObject({ ok: true });
+      seq = await seqOf(d.pub);
+      const notYours = await post({
+        mode: "ungift",
+        link: L2.pub,
+        sessionPub: d.pub,
+        seq,
+        sig: sign(d.sk, REALMS.account, cancelGiftAction(L2.pub), seq),
+      });
+      expect(notYours.status).toBe(403);
+      seq = await seqOf(c.pub);
+      const back = await post({
+        mode: "ungift",
+        link: L2.pub,
+        sessionPub: c.pub,
+        seq,
+        sig: sign(c.sk, REALMS.account, cancelGiftAction(L2.pub), seq),
+      });
+      expect(back.body).toMatchObject({ ok: true });
+      expect(await bal(idC)).toBe(700_000);
+
+      // A wallet can fund a link too; D claims that one as well.
+      const L3 = linkKey();
+      const made = await wallet.callMethod(
+        REALMS.account,
+        "CreateClaim",
+        [L3.pub, "86400"],
+        TransactionEndpoint.BROADCAST_TX_COMMIT,
+        new Map([["ugnot", 250_000]]),
+        undefined,
+        fee,
+      );
+      expect(made.deliver_tx?.ResponseBase?.Error ?? null).toBeFalsy();
+      gas("Account CreateClaim", made.deliver_tx?.GasUsed);
+      expect((await post(await claimBody(d, idD, L3))).body).toMatchObject({ ok: true });
+      expect(await bal(idD)).toBe(550_000);
+      const stats = (await (await fetch(`${WEB}/api/account`)).json()).stats;
+      expect(stats).toMatchObject({ openClaims: 0, claimsMade: 3, claimsDone: 2 });
+    },
+    180_000,
   );
 });

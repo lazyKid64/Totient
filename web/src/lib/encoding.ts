@@ -86,3 +86,21 @@ export function sendAccountAction(to: string, amountUgnot: number): string {
 export function transferAccountAction(toIdentity: string, amountUgnot: number): string {
   return `account:pay:${toIdentity}:${amountUgnot}`;
 }
+
+// Claim links (totient/account v2). The link key signs claimMessage for the
+// identity that claims, so nobody who sees the claim can redirect the gift.
+export function claimAction(linkPub: string): string {
+  return `account:claim:${linkPub}`;
+}
+
+export function giftAction(linkPub: string, amountUgnot: number, ttlSeconds: number): string {
+  return `account:gift:${linkPub}:${amountUgnot}:${ttlSeconds}`;
+}
+
+export function cancelGiftAction(linkPub: string): string {
+  return `account:ungift:${linkPub}`;
+}
+
+export function claimMessage(chainId: string, accountRealm: string, linkPub: string, identity: string): Uint8Array {
+  return concat([field("totient/account/claim"), field(chainId), field(accountRealm), field(linkPub), field(identity)]);
+}

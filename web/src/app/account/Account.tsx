@@ -9,6 +9,7 @@ import { fmtGnot, parseGnotToUgnot } from "@/lib/gnot";
 import { type Active, loadActive, SESSION_EVENT, signAction } from "@/lib/session";
 import RelayerStrip from "@/components/RelayerStrip";
 import SignedBytes from "@/components/SignedBytes";
+import { ACCOUNT_EVENT } from "./GiftLinks";
 import { BorderBeam } from "@/components/ui/border-beam";
 
 type Stats = {
@@ -84,9 +85,11 @@ export default function AccountClient() {
     };
     void init();
     window.addEventListener(SESSION_EVENT, sync);
+    window.addEventListener(ACCOUNT_EVENT, sync);
     return () => {
       cancelled = true;
       window.removeEventListener(SESSION_EVENT, sync);
+      window.removeEventListener(ACCOUNT_EVENT, sync);
     };
   }, [refresh]);
 

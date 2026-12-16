@@ -2,7 +2,7 @@
 // (for example on a shared poll link) once the login is on chain. Only a few
 // same-site paths are accepted, so a crafted link cannot send anyone away.
 const KEY = "totient.returnTo";
-const ALLOWED = /^\/(poll|guestbook|verify|check|build|trust|gas|features)(?:[/?#][\w\-./?#=&%]*)?$/;
+const ALLOWED = /^\/(poll|guestbook|verify|check|build|trust|gas|features|account|claim)(?:[/?#][\w\-./?#=&%]*)?$/;
 
 /** The path if it is a safe place to return to, else null. */
 export function safeReturn(path: string | null | undefined): string | null {
