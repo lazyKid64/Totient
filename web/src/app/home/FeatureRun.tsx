@@ -22,7 +22,7 @@ const ITEMS = PICKED.map((t) => ALL.find((f) => f.title === t)).filter((f): f is
  *  who ask for less motion. The second copy only fills the loop. */
 export default function FeatureRun() {
   return (
-    <nav className="frun on-night" aria-label="Main features">
+    <nav className="frun" aria-label="Main features">
       <div className="frun__track">
         {[false, true].map((copy) => (
           <ul key={String(copy)} aria-hidden={copy || undefined}>

@@ -678,10 +678,9 @@
   /* The ribbon of features across the fade from black to grey. */
   .frun {
     position: absolute;
-    inset: auto 0 72px;
+    inset: auto 0 24px;
     overflow: hidden;
-    background: var(--night);
-    border-block: 1px solid var(--line2);
+    background: #e4e5e7;
   }
   .frun__track {
     display: flex;
@@ -709,16 +708,18 @@
     content: "";
     width: 7px;
     height: 7px;
-    background: var(--mark);
+    background: #066b40;
   }
   .frun a {
-    padding: 19px 34px 19px 16px;
-    color: var(--ink);
-    font-size: 19px;
-    letter-spacing: -0.02em;
+    padding: 15px 30px 15px 13px;
+    color: #000;
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
     white-space: nowrap;
   }
   .frun a:focus-visible {
+    outline-color: #066b40;
     outline-offset: -6px;
   }
   @keyframes feature-run {
