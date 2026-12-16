@@ -50,17 +50,24 @@ export default function ClaimIt() {
   }, []);
 
   useEffect(() => {
-    const t = setTimeout(() => {
+    const open = () => {
       const k = readKey();
       setSk(k);
+      setInfo(null);
+      setDone(null);
+      setErr(null);
       setSession(loadActive());
       setReady(true);
       if (k) void load(toHex(ed25519.getPublicKey(fromHex(k))));
-    }, 0);
+    };
+    const t = setTimeout(open, 0);
+    // A second gift link opened in this tab only changes the #fragment.
+    window.addEventListener("hashchange", open);
     const sync = () => setSession(loadActive());
     window.addEventListener(SESSION_EVENT, sync);
     return () => {
       clearTimeout(t);
+      window.removeEventListener("hashchange", open);
       window.removeEventListener(SESSION_EVENT, sync);
     };
   }, [load]);
