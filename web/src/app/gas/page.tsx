@@ -35,7 +35,7 @@ const LIMITS: [string, string][] = [
     "Relayer for wallet-less users",
     "Transactions from users without a wallet come from one relayer address that pays the gas. It can refuse service, but it cannot forge a login or a vote: the realm checks every signature.",
   ],
-  ["Google only, testnet only", "Other providers (Apple, Microsoft) use the same RS256 flow and could be added as more issuers."],
+  ["Google only", "Other providers (Apple, Microsoft) use the same RS256 flow and could be added as more issuers."],
 ];
 
 export default function GasPage() {

@@ -1,5 +1,5 @@
 # Checks every 6 hours that Google's current signing keys are registered and
-# not about to expire in the Totient key registry on onyx-1. It holds no keys
+# not about to expire in the Totient key registry on mainnet and on onyx-1. It holds no keys
 # and changes nothing: a failed run (GitHub emails the repo owner) means an
 # attester should run `node scripts/keeper.mjs --propose <key>` from web/.
 name: keeper
@@ -11,6 +11,15 @@ permissions:
   contents: read
 jobs:
   check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - chain: gnoland-1
+            rpc: https://rpc.gno.land:443
+          - chain: onyx-1
+            rpc: https://rpc.onyx.testnets.gno.land:443
+    name: check (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -25,3 +34,6 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci --ignore-scripts
       - run: node scripts/keeper.mjs
+        env:
+          CHAIN: ${{ matrix.chain }}
+          RPC: ${{ matrix.rpc }}
