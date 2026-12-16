@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SessionLink from "@/components/SessionLink";
 import { ACCOUNT_ENABLED, CHAIN_ID, REALMS, realmUrl } from "@/lib/config";
 
 /** `flush` joins a page that already ends in black. */
@@ -16,7 +17,7 @@ export default function Footer({ flush = false }: { flush?: boolean }) {
         </div>
         <nav aria-label="Product">
           <b>Product</b>
-          <Link href="/app">Sign in</Link>
+          <SessionLink />
           {ACCOUNT_ENABLED && <Link href="/account">Account and gifts</Link>}
           <Link href="/poll">Poll</Link>
           <Link href="/features">All features</Link>

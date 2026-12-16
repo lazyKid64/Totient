@@ -377,14 +377,20 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
               <span>Account</span>
             </Link>
           )}
+
+          {session && (
+            <Link href="/app" className={`gt-nav__item ${pathname === "/app" ? "is-active" : ""}`} onMouseEnter={closeFromHover}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+              <span>My Session</span>
+            </Link>
+          )}
         </nav>
 
         {/* Right Rectangular Greptile-Style Action Pair */}
         <div className="gt-actions">
-          <Link href="/trust" className="gt-cta gt-cta--dark" title={`Verified on ${CHAIN_ID} testnet`} onClick={close}>
-            <span className="gt-dot" aria-hidden="true" />
-            <span>{CHAIN_ID}</span>
-          </Link>
           <Button size="sm" variant={session ? "dark" : "light"} icon={null} disabled={authBusy} onClick={() => void handleAuth()}>
             {authBusy ? "Signing out…" : session ? "Sign Out" : "Sign In"}
           </Button>
@@ -450,6 +456,11 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
             <button type="button" disabled={authBusy} onClick={() => void handleAuth()}>
               {authBusy ? "Signing out…" : session ? "Sign Out" : "Sign In"}
             </button>
+            {session && (
+              <Link href="/app" onClick={() => setMobileOpen(false)}>
+                My Session
+              </Link>
+            )}
             {ACCOUNT_ENABLED && (
               <Link href="/account" onClick={() => setMobileOpen(false)}>
                 Account
