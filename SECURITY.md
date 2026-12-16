@@ -43,6 +43,16 @@ No finding allows forging a login, replaying a token or a signature into another
 - **XSS can still sign:** a non-extractable key cannot be copied, but injected script can sign with it while the page is open. Sessions last at most an hour, and since finding 1 a session cannot take over an account.
 - **Sybil resistance:** one identity per Google account is not proof of personhood.
 
+## Totient Account (beta)
+
+`totient/account` holds real GNOT and has had no outside audit. The caps (5 GNOT per identity, 2 per session, 25 in the realm) bound the loss; these risks remain:
+
+- **Forged sign-ins.** The team holds all three `keys/v2` attester keys. Two of them could approve a fake Google key and, after the 3 h public delay, sign in as anyone and spend their balance.
+- **Pause.** One attester or the admin can pause the registry, which freezes every deposit and every way out, linked wallets included, until two attesters unpause it. If the attester keys were lost while paused, the coins would be stuck.
+- **Losing Google access.** Without the Google account only a linked wallet can withdraw, and links expire. Link a wallet before you need it. If Google's keys in the registry were ever left to go stale, sessions could not be opened and the same applies.
+- **Deposits to nobody.** The realm cannot tell whether an identity has ever signed in, so a deposit made outside the web app to a mistyped identity is locked for good. The web app and the relayer refuse unless the chain confirms the identity.
+- **Filling the realm.** Anyone can use up the 25 GNOT cap with their own coins, which blocks new deposits. Nobody loses a balance.
+
 ## How it is tested
 
 - **Gno unit tests** for every package and realm, including each v2 fix.

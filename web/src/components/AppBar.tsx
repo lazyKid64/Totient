@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { promptAlertFromError } from "@/lib/alert";
-import { CHAIN_ID, REALMS, realmUrl, VERSION } from "@/lib/config";
+import { ACCOUNT_ENABLED, CHAIN_ID, REALMS, realmUrl, VERSION } from "@/lib/config";
 import { googleAuthUrl } from "@/lib/oauth";
 import { rememberFromLocation } from "@/lib/returnto";
 import { type Active, loadActive, logoutOnChain, newPending, nonceFor, SESSION_EVENT, signOut } from "@/lib/session";
@@ -44,6 +44,21 @@ const FEATURES_ITEMS: DrawerItem[] = [
       </svg>
     ),
   },
+  ...(ACCOUNT_ENABLED
+    ? [
+        {
+          title: "Totient Account",
+          desc: "Hold & send GNOT without a wallet (5 GNOT cap)",
+          href: "/account",
+          icon: (
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+              <rect x="2" y="5" width="20" height="14" rx="2" />
+              <path d="M16 12h4" />
+            </svg>
+          ),
+        },
+      ]
+    : []),
   {
     title: "All 12 Features",
     desc: "Every capability linked to live chain state",
@@ -437,6 +452,11 @@ export default function AppBar() {
             <Link href="/guestbook" onClick={() => setMobileOpen(false)}>
               Guestbook
             </Link>
+            {ACCOUNT_ENABLED && (
+              <Link href="/account" onClick={() => setMobileOpen(false)}>
+                Totient Account
+              </Link>
+            )}
             <Link href="/lab" onClick={() => setMobileOpen(false)}>
               Attack Lab
             </Link>

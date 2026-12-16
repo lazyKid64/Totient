@@ -179,6 +179,22 @@ The web app targets `v2` by default (`NEXT_PUBLIC_TOTIENT_VERSION=v2`). To deplo
 
 ---
 
+## Totient Account (beta)
+
+A GNOT balance keyed by a Google identity: [`totient/account`](gno/r/nym-totient000/totient/account/account.gno), a standalone realm on top of `totient/v2`.
+
+- **Receive:** anyone with a wallet can deposit to your share link (`/account?to=<identity>`).
+- **Spend:** pay another Google user, or send to any `g1` address, with the browser session key. No wallet, no seed phrase, and the relayer pays the gas. The recipient and the amount are part of what the session key signs, so the relayer cannot change them.
+- **Leave:** a linked Adena wallet can withdraw directly, without the relayer.
+
+| Limit | Enforced by the realm |
+| --- | --- |
+| One identity | 5 GNOT |
+| One browser session | 2 GNOT |
+| The whole realm | 25 GNOT |
+
+It is an **unaudited beta**; keep small amounts in it. [SECURITY.md](SECURITY.md#totient-account-beta) lists what can go wrong. It is off in the web app until `NEXT_PUBLIC_ACCOUNT_REALM` is set. Deploy it after the v2 realms with `scripts/deploy-account.sh`.
+
 ## Live Deployments on `onyx-1`
 
 Deployed and enabled by the `onyx-1` approvals oracle on `2026-12-09` (`v1` & core) and `2026-12-10` (`v2`):
