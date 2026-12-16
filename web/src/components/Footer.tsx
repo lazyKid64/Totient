@@ -39,7 +39,9 @@ export default function Footer({ flush = false }: { flush?: boolean }) {
           <a href={realmUrl(REALMS.login)}>Login realm</a>
         </nav>
         <div className="foot__end">
-          <p>Running on {CHAIN_ID}. Unaudited beta. Not affiliated with Google.</p>
+          <p>
+            Running on {CHAIN_ID}. Unaudited beta. Not affiliated with Google. <Link href="/privacy">Privacy policy</Link>
+          </p>
           <a className="gnobadge" href="https://gno.land" target="_blank" rel="noreferrer" aria-label="Built on gno.land">
             <span>Built on</span>
             <svg width="21" height="25" viewBox="0 0 24 28" fill="none" aria-hidden="true">
