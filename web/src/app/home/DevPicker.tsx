@@ -4,12 +4,16 @@ import { useState } from "react";
 import { REALMS } from "@/lib/config";
 import { PRESETS, realmFile } from "../build/presets";
 import Button from "@/components/ui/button";
+import CodeWindow from "@/components/CodeWindow";
 
-/** Working realm code for each /build preset, with the Totient calls lit. */
+const PATH = "gno.land/r/you/myapp";
+const code = (p: (typeof PRESETS)[number]) => realmFile(p, REALMS.login, "myapp:", PATH).trimEnd();
+const MOST_LINES = Math.max(...PRESETS.map((p) => code(p).split("\n").length));
+
+/** Working realm code for each /build preset, in an editor window. */
 export default function DevPicker() {
   const [id, setId] = useState(PRESETS[1].id);
   const preset = PRESETS.find((p) => p.id === id) ?? PRESETS[0];
-  const code = realmFile(preset, REALMS.login, "myapp:", "gno.land/r/you/myapp");
   return (
     <div className="dev">
       <div>
@@ -34,9 +38,13 @@ export default function DevPicker() {
           Open the realm builder
         </Button>
       </div>
-      <pre id="dev-code" role="tabpanel" aria-labelledby={`dev-${id}`} tabIndex={0}>
-        {code.split(/(totient\.\w+)/).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part))}
-      </pre>
+      <CodeWindow
+        code={code(preset)}
+        file="myapp.gno"
+        path={PATH}
+        minLines={MOST_LINES}
+        panel={{ id: "dev-code", role: "tabpanel", "aria-label": undefined, "aria-labelledby": `dev-${id}` }}
+      />
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { type Active, loadActive, SESSION_EVENT, saveLast, signAction } from "@/
 import RelayerStrip from "@/components/RelayerStrip";
 import SignedBytes from "@/components/SignedBytes";
 import { BorderBeam } from "@/components/ui/border-beam";
+import CodeWindow from "@/components/CodeWindow";
 import Button from "@/components/ui/button";
 
 type Entry = { id: string; message: string };
@@ -271,7 +272,7 @@ export default function Guestbook() {
           <h2 id="gb-code" className="hd" style={{ fontSize: 22, margin: "0 0 12px" }}>
             The realm&apos;s whole integration
           </h2>
-          <pre className="code">{CODE}</pre>
+          <CodeWindow code={CODE} file="guestbook.gno" path={REALMS.guestbook} />
           <p className="muted" style={{ fontSize: 13, margin: "10px 0 0" }}>
             Full source and tests on{" "}
             <a
