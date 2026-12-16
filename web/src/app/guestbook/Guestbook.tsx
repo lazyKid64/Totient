@@ -10,6 +10,8 @@ import { type Active, loadActive, SESSION_EVENT, saveLast, signAction } from "@/
 import RelayerStrip from "@/components/RelayerStrip";
 import SignedBytes from "@/components/SignedBytes";
 import { BorderBeam } from "@/components/ui/border-beam";
+import CodeWindow from "@/components/CodeWindow";
+import Button from "@/components/ui/button";
 
 type Entry = { id: string; message: string };
 type Note = { kind: "ok" | "err"; text: string };
@@ -97,6 +99,7 @@ export default function Guestbook() {
       setNote({ kind: "ok", text: `Signed in block ${r.height.toLocaleString()} for ${r.gasUsed.toLocaleString()} gas, with no wallet.` });
       setText("");
       await refresh();
+      return true;
     } catch (e) {
       const msg = (e as Error).message;
       setNote({ kind: "err", text: msg });
@@ -137,6 +140,7 @@ export default function Guestbook() {
       setNote({ kind: "ok", text: "Signed from your linked wallet: the realm looked up its Google identity with IdentityOf." });
       setText("");
       await refresh();
+      return true;
     } catch (e) {
       const msg = (e as Error).message;
       setNote({ kind: "err", text: msg });
@@ -177,18 +181,18 @@ export default function Guestbook() {
                 padding: "12px 14px",
                 borderRadius: 10,
                 border: "1px solid var(--line2)",
-                background: "#050505",
+                background: "var(--well)",
                 color: "var(--ink)",
                 font: "inherit",
               }}
             />
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <button className="btn primary" disabled={!session || busy} onClick={() => void sign()}>
+            <div className="btns">
+              <Button disabled={!session || busy} sentLabel="Signed" onClick={() => sign()}>
                 {busy ? "Signing…" : "Sign with my Google session"}
-              </button>
-              <button className="btn" disabled={busy} onClick={() => void signWithWallet()}>
+              </Button>
+              <Button variant="dark" disabled={busy} sentLabel="Signed" onClick={() => signWithWallet()}>
                 Sign with my linked wallet
-              </button>
+              </Button>
             </div>
             {trace && (
               <div className="trace">
@@ -268,7 +272,7 @@ export default function Guestbook() {
           <h2 id="gb-code" className="hd" style={{ fontSize: 22, margin: "0 0 12px" }}>
             The realm&apos;s whole integration
           </h2>
-          <pre className="code">{CODE}</pre>
+          <CodeWindow code={CODE} file="guestbook.gno" path={REALMS.guestbook} />
           <p className="muted" style={{ fontSize: 13, margin: "10px 0 0" }}>
             Full source and tests on{" "}
             <a

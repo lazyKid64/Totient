@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { ACCOUNT_ENABLED, CHAIN_ID, REALMS } from "@/lib/config";
@@ -8,6 +7,7 @@ import { claimAction, claimMessage, fromHex, toHex } from "@/lib/encoding";
 import { fmtGnot } from "@/lib/gnot";
 import { signInHref } from "@/lib/returnto";
 import { type Active, loadActive, SESSION_EVENT, signAction } from "@/lib/session";
+import Button from "@/components/ui/button";
 
 // The link's secret (after #) is kept in this tab only, so it survives the
 // Google sign-in round trip without ever going into a URL a server sees.
@@ -117,9 +117,7 @@ export default function ClaimIt() {
         <p style={{ margin: 0, fontSize: 18 }}>
           <strong>{fmtGnot(done.amount)}</strong> is now in your Totient Account (block {done.height.toLocaleString()}). You paid no gas.
         </p>
-        <Link className="btn primary" href="/account">
-          Open my account
-        </Link>
+        <Button href="/account">Open my account</Button>
       </>
     );
   } else if (!info) {
@@ -141,20 +139,19 @@ export default function ClaimIt() {
           From <span className="mono">{(info.sender ?? "").slice(0, 14)}…</span>. Whoever claims first with this link gets it.
         </p>
         {session ? (
-          <button className="btn primary" disabled={busy} onClick={() => void claim()}>
+          <Button disabled={busy} onClick={() => void claim()}>
             {busy ? "Claiming…" : "Claim it into my Totient Account"}
-          </button>
+          </Button>
         ) : (
-          <Link className="btn primary" href={signInHref("/claim")}>
-            Sign in with Google to claim
-          </Link>
+          <Button href={signInHref("/claim")}>Sign in with Google to claim</Button>
         )}
       </>
     );
   }
 
   return (
-    <section className="card" style={{ display: "grid", gap: 14, maxWidth: 740 }}>
+    <section className="card" style={{ display: "grid", gap: 14, justifyItems: "start" }}>
+      <h2 className="hd">Your gift</h2>
       {body}
       {err && info && (
         <p className="notice err" role="alert" style={{ margin: 0 }}>

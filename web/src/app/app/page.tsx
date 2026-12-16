@@ -1,5 +1,5 @@
 import AppBar from "@/components/AppBar";
-import FlowBackground from "@/components/FlowBackground";
+import Footer from "@/components/Footer";
 import SignIn from "./SignIn";
 
 export const metadata = { title: "Sign in · Totient" };
@@ -7,11 +7,11 @@ export const metadata = { title: "Sign in · Totient" };
 export default function AppPage() {
   return (
     <div className="stage">
-      <FlowBackground height={1100} />
       <AppBar />
-      <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96 }}>
+      <main className="wrap" style={{ paddingTop: 56, paddingBottom: 24 }}>
         <SignIn />
       </main>
+      <Footer />
     </div>
   );
 }

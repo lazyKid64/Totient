@@ -11,6 +11,7 @@ import RelayerStrip from "@/components/RelayerStrip";
 import SignedBytes from "@/components/SignedBytes";
 import { ACCOUNT_EVENT } from "./GiftLinks";
 import { BorderBeam } from "@/components/ui/border-beam";
+import Button from "@/components/ui/button";
 
 type Stats = {
   maxBalance: number;
@@ -105,9 +106,7 @@ export default function AccountClient() {
             <span className="mono">NEXT_PUBLIC_ACCOUNT_REALM</span> is unset) while the core <span className="mono">totient/v2</span>{" "}
             deployment stays active.
           </p>
-          <Link className="btn primary" href="/app">
-            Back to Sign In
-          </Link>
+          <Button href="/app">Back to Sign In</Button>
         </section>
       </BorderBeam>
     );
@@ -179,6 +178,7 @@ export default function AccountClient() {
       if (res?.status !== "success") throw new Error(res?.message ?? "The wallet did not send the transaction.");
       setNote({ kind: "ok", text: `Deposited ${fmtGnot(ugnot)} into Totient identity ${id.slice(0, 12)}….` });
       await refresh(loadActive());
+      return true;
     } catch (e) {
       const msg = (e as Error).message;
       setNote({ kind: "err", text: msg });
@@ -233,7 +233,7 @@ export default function AccountClient() {
         if (res?.status !== "success") throw new Error(res?.message ?? "The wallet did not send the transaction.");
         setNote({ kind: "ok", text: `Withdrew ${fmtGnot(ugnot)} to ${target} via your linked Adena wallet.` });
         await refresh(loadActive());
-        return;
+        return true;
       }
 
       if (!s) throw new Error("Sign in with Google to send from a browser session.");
@@ -254,6 +254,7 @@ export default function AccountClient() {
         text: `${mode === "send" ? "Sent" : "Transferred"} ${fmtGnot(ugnot)} in block ${r.height.toLocaleString()} for ${r.gasUsed.toLocaleString()} gas, with no wallet.`,
       });
       await refresh(s);
+      return true;
     } catch (e) {
       const msg = (e as Error).message;
       setNote({ kind: "err", text: msg });
@@ -317,9 +318,9 @@ export default function AccountClient() {
                     {session.identity}
                   </dd>
                 </dl>
-                <button className="btn" type="button" onClick={() => void copyShareLink()}>
+                <Button variant="dark" style={{ width: "100%" }} onClick={() => void copyShareLink()}>
                   {copied ? "Copied pay link ✓" : "Copy shareable pay link"}
-                </button>
+                </Button>
               </>
             )}
 
@@ -342,7 +343,7 @@ export default function AccountClient() {
                   padding: "10px 12px",
                   borderRadius: 10,
                   border: "1px solid var(--line2)",
-                  background: "#050505",
+                  background: "var(--well)",
                   color: "var(--ink)",
                   fontSize: 12,
                 }}
@@ -365,13 +366,13 @@ export default function AccountClient() {
                   padding: "10px 12px",
                   borderRadius: 10,
                   border: "1px solid var(--line2)",
-                  background: "#050505",
+                  background: "var(--well)",
                   color: "var(--ink)",
                 }}
               />
-              <button className="btn primary" disabled={busy} onClick={() => void depositWithAdena()}>
+              <Button style={{ width: "100%" }} disabled={busy} sentLabel="Deposited" onClick={() => depositWithAdena()}>
                 {busy ? "Working…" : "Deposit GNOT with Adena"}
-              </button>
+              </Button>
             </div>
           </section>
         </BorderBeam>
@@ -381,29 +382,14 @@ export default function AccountClient() {
             <h2 id="acc-send" className="hd" style={{ fontSize: 22, margin: 0 }}>
               Send or Withdraw
             </h2>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button
-                type="button"
-                className={`btn ${mode === "send" ? "primary" : ""}`}
-                style={{ padding: "8px 14px", fontSize: 13 }}
-                onClick={() => setMode("send")}
-              >
+            <div className="segs">
+              <button type="button" className="seg" aria-pressed={mode === "send"} onClick={() => setMode("send")}>
                 Send to g1 address
               </button>
-              <button
-                type="button"
-                className={`btn ${mode === "transfer" ? "primary" : ""}`}
-                style={{ padding: "8px 14px", fontSize: 13 }}
-                onClick={() => setMode("transfer")}
-              >
+              <button type="button" className="seg" aria-pressed={mode === "transfer"} onClick={() => setMode("transfer")}>
                 Pay Google ID
               </button>
-              <button
-                type="button"
-                className={`btn ${mode === "withdraw" ? "primary" : ""}`}
-                style={{ padding: "8px 14px", fontSize: 13 }}
-                onClick={() => setMode("withdraw")}
-              >
+              <button type="button" className="seg" aria-pressed={mode === "withdraw"} onClick={() => setMode("withdraw")}>
                 Withdraw (Linked Wallet)
               </button>
             </div>
@@ -423,7 +409,7 @@ export default function AccountClient() {
                   padding: "10px 12px",
                   borderRadius: 10,
                   border: "1px solid var(--line2)",
-                  background: "#050505",
+                  background: "var(--well)",
                   color: "var(--ink)",
                   fontSize: 12,
                 }}
@@ -441,13 +427,18 @@ export default function AccountClient() {
                   padding: "10px 12px",
                   borderRadius: 10,
                   border: "1px solid var(--line2)",
-                  background: "#050505",
+                  background: "var(--well)",
                   color: "var(--ink)",
                 }}
               />
-              <button className="btn primary" disabled={busy || (mode !== "withdraw" && !session)} onClick={() => void submitOut()}>
+              <Button
+                style={{ width: "100%" }}
+                disabled={busy || (mode !== "withdraw" && !session)}
+                sentLabel={mode === "withdraw" ? "Withdrawn" : "Sent"}
+                onClick={() => submitOut()}
+              >
                 {busy ? "Sending…" : mode === "withdraw" ? "Withdraw with linked wallet" : "Send without wallet"}
-              </button>
+              </Button>
             </div>
 
             {note && (

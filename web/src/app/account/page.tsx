@@ -1,5 +1,5 @@
 import AppBar from "@/components/AppBar";
-import FlowBackground from "@/components/FlowBackground";
+import Footer from "@/components/Footer";
 import PageBanner from "@/components/PageBanner";
 import { ACCOUNT_ENABLED, CHAIN_ID } from "@/lib/config";
 import AccountClient from "./Account";
@@ -10,10 +10,9 @@ export const metadata = { title: "Totient Account · GNOT Escrow" };
 export default function AccountPage() {
   return (
     <div className="stage">
-      <FlowBackground height={1200} seed={37} />
       <AppBar />
-      <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96 }}>
-        <PageBanner eyebrow={`${CHAIN_ID} · totient/account`} title="Totient Account" maxWidth={740}>
+      <main className="wrap" style={{ paddingTop: 56, paddingBottom: 24 }}>
+        <PageBanner eyebrow={`${CHAIN_ID} · totient/account`} title="Totient Account">
           A standalone GNOT escrow realm keyed by your Google identity. Fund anyone via their share link, spend from a browser session with
           no wallet, or withdraw directly with a linked Adena wallet.
         </PageBanner>
@@ -24,6 +23,7 @@ export default function AccountPage() {
           </div>
         )}
       </main>
+      <Footer />
     </div>
   );
 }

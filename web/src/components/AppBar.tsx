@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { promptAlertFromError } from "@/lib/alert";
 import { ACCOUNT_ENABLED, CHAIN_ID, REALMS, realmUrl, VERSION } from "@/lib/config";
-import { googleAuthUrl } from "@/lib/oauth";
-import { rememberFromLocation } from "@/lib/returnto";
-import { type Active, loadActive, logoutOnChain, newPending, nonceFor, SESSION_EVENT, signOut } from "@/lib/session";
+import Button from "@/components/ui/button";
+import { FEATURE_COUNT } from "@/lib/features";
+import { signInHref } from "@/lib/returnto";
+import { type Active, loadActive, logoutOnChain, SESSION_EVENT, signOut } from "@/lib/session";
 
 type DrawerKey = "features" | "protocol" | null;
 
@@ -44,23 +44,8 @@ const FEATURES_ITEMS: DrawerItem[] = [
       </svg>
     ),
   },
-  ...(ACCOUNT_ENABLED
-    ? [
-        {
-          title: "Totient Account",
-          desc: "Hold & send GNOT without a wallet (5 GNOT cap)",
-          href: "/account",
-          icon: (
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-              <rect x="2" y="5" width="20" height="14" rx="2" />
-              <path d="M16 12h4" />
-            </svg>
-          ),
-        },
-      ]
-    : []),
   {
-    title: "All 12 Features",
+    title: `All ${FEATURE_COUNT} Features`,
     desc: "Every capability linked to live chain state",
     href: "/features",
     icon: (
@@ -143,12 +128,14 @@ const PROTOCOL_ITEMS: DrawerItem[] = [
   },
 ];
 
-export default function AppBar() {
+/** The site header. `overlay` floats it, clear, over the dark home hero. */
+export default function AppBar({ overlay = false }: { overlay?: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState<DrawerKey>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [session, setSession] = useState<Active | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
+  const [atTop, setAtTop] = useState(true);
   const headerRef = useRef<HTMLElement | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hoverStamp = useRef<{ key: DrawerKey; time: number }>({ key: null, time: 0 });
@@ -235,6 +222,18 @@ export default function AppBar() {
     };
   }, [pathname]);
 
+  useEffect(() => {
+    if (!overlay) return;
+    const onScroll = () => setAtTop(window.scrollY < window.innerHeight * 0.5);
+    const t = setTimeout(onScroll, 0);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [overlay]);
+  const clear = overlay && atTop && !open && !mobileOpen;
+
   const handleAuth = async () => {
     close();
     setMobileOpen(false);
@@ -251,15 +250,10 @@ export default function AppBar() {
       }
       return;
     }
-    setAuthBusy(true);
-    try {
-      const p = await newPending();
-      rememberFromLocation();
-      window.location.assign(googleAuthUrl(`${window.location.origin}/app`, nonceFor(p), p.state));
-    } catch (e) {
-      setAuthBusy(false);
-      promptAlertFromError(e, "Could not start sign-in");
-    }
+    // The sign-in page explains what happens, then brings the person back here.
+    // Only a poll link needs its hash: a gift link keeps its secret there.
+    if (pathname === "/app") window.scrollTo({ top: 0, behavior: "smooth" });
+    else window.location.assign(signInHref(pathname === "/poll" ? pathname + window.location.hash : pathname));
   };
 
   const drawerItems = open === "features" ? FEATURES_ITEMS : open === "protocol" ? PROTOCOL_ITEMS : null;
@@ -267,20 +261,25 @@ export default function AppBar() {
   const isProtocolActive = pathname === "/gas";
 
   return (
-    <header ref={headerRef} className="gt-bar" onMouseLeave={scheduleClose} onMouseEnter={clearTimer}>
+    <header
+      ref={headerRef}
+      className={`gt-bar${overlay ? " gt-bar--overlay" : ""}${clear ? " gt-bar--clear" : ""}`}
+      onMouseLeave={scheduleClose}
+      onMouseEnter={clearTimer}
+    >
       <div className="wrap gt-bar__inner">
         {/* Left Brand */}
         <Link href="/" className="brand hd gt-brand" aria-label="Totient home" onClick={close}>
           <svg width="22" height="22" viewBox="64 64 384 384" fill="none" aria-hidden="true">
-            <path d="M 106 92 H 346 V 132 H 276 V 300 H 236 V 132 H 106 Z" fill="#f2f2f2" />
-            <rect x="366" y="92" width="40" height="40" fill="#6fd3a0" />
+            <path d="M 106 92 H 346 V 132 H 276 V 300 H 236 V 132 H 106 Z" fill="currentColor" />
+            <rect x="366" y="92" width="40" height="40" fill="var(--mark)" />
             <path
               d="M 216 202 H 195 A 69 69 0 0 0 195 340 H 317 A 69 69 0 0 0 317 202 H 296"
-              stroke="#f2f2f2"
+              stroke="currentColor"
               strokeWidth="40"
               strokeLinecap="butt"
             />
-            <rect x="236" y="380" width="40" height="40" fill="#f2f2f2" />
+            <rect x="236" y="380" width="40" height="40" fill="currentColor" />
           </svg>
           <span>Totient</span>
         </Link>
@@ -368,6 +367,16 @@ export default function AppBar() {
             </svg>
             <span>Live Poll</span>
           </Link>
+
+          {ACCOUNT_ENABLED && (
+            <Link href="/account" className={`gt-nav__item ${pathname === "/account" ? "is-active" : ""}`} onMouseEnter={closeFromHover}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21a8 8 0 0 1 16 0" />
+              </svg>
+              <span>Account</span>
+            </Link>
+          )}
         </nav>
 
         {/* Right Rectangular Greptile-Style Action Pair */}
@@ -376,14 +385,9 @@ export default function AppBar() {
             <span className="gt-dot" aria-hidden="true" />
             <span>{CHAIN_ID}</span>
           </Link>
-          <button
-            type="button"
-            className={`gt-cta ${session ? "gt-cta--signout" : "gt-cta--emerald"}`}
-            disabled={authBusy}
-            onClick={() => void handleAuth()}
-          >
-            {authBusy ? (session ? "Signing out…" : "Signing in…") : session ? "Sign Out" : "Sign In"}
-          </button>
+          <Button size="sm" variant={session ? "dark" : "light"} icon={null} disabled={authBusy} onClick={() => void handleAuth()}>
+            {authBusy ? "Signing out…" : session ? "Sign Out" : "Sign In"}
+          </Button>
           <button
             type="button"
             className="gt-burger"
@@ -444,19 +448,19 @@ export default function AppBar() {
         <div className="gt-mobile">
           <div className="wrap gt-mobile__list">
             <button type="button" disabled={authBusy} onClick={() => void handleAuth()}>
-              {authBusy ? (session ? "Signing out…" : "Signing in…") : session ? "Sign Out" : "Sign In"}
+              {authBusy ? "Signing out…" : session ? "Sign Out" : "Sign In"}
             </button>
+            {ACCOUNT_ENABLED && (
+              <Link href="/account" onClick={() => setMobileOpen(false)}>
+                Account
+              </Link>
+            )}
             <Link href="/poll" onClick={() => setMobileOpen(false)}>
               Demo Poll
             </Link>
             <Link href="/guestbook" onClick={() => setMobileOpen(false)}>
               Guestbook
             </Link>
-            {ACCOUNT_ENABLED && (
-              <Link href="/account" onClick={() => setMobileOpen(false)}>
-                Totient Account
-              </Link>
-            )}
             <Link href="/lab" onClick={() => setMobileOpen(false)}>
               Attack Lab
             </Link>

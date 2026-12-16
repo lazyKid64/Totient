@@ -5,16 +5,17 @@ import { BorderBeam } from "@/components/ui/border-beam";
 import { CHAIN_ID, REALMS } from "@/lib/config";
 import { actionMessage, toHex } from "@/lib/encoding";
 import { PRESETS, realmFile } from "./presets";
+import CodeWindow from "@/components/CodeWindow";
 
 export default function BuildIt() {
   const [preset, setPreset] = useState(PRESETS[0]);
   const [realm, setRealm] = useState("gno.land/r/you/myapp");
   const [prefix, setPrefix] = useState("myapp:");
-  const [copied, setCopied] = useState(false);
 
   const realmOk = /^gno\.land\/r\/[a-z0-9_]+(\/[a-z0-9_]+)+$/.test(realm);
   const prefixOk = /^[a-z0-9_-]{1,24}:$/.test(prefix) && prefix !== "totient:";
-  const code = realmFile(preset, REALMS.login, prefixOk ? prefix : "myapp:", realmOk ? realm : "gno.land/r/you/myapp");
+  const path = realmOk ? realm : "gno.land/r/you/myapp";
+  const code = realmFile(preset, REALMS.login, prefixOk ? prefix : "myapp:", path);
   const action = preset.action(prefixOk ? prefix : "myapp:");
   const bytes = useMemo(
     () => (action && realmOk ? toHex(actionMessage(CHAIN_ID, REALMS.login, realm, action, 0)) : ""),
@@ -25,17 +26,17 @@ export default function BuildIt() {
     <div style={{ display: "grid", gap: 24 }}>
       <BorderBeam className="grid min-w-0 rounded-2xl" speed={8} delay={-1} length={11}>
         <section className="card" style={{ display: "grid", gap: 16 }}>
-          <div role="radiogroup" aria-label="What are you building?" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <h2 className="hd">What are you building?</h2>
+          <div role="radiogroup" aria-label="What are you building?" className="segs">
             {PRESETS.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 role="radio"
                 aria-checked={p.id === preset.id}
-                className={p.id === preset.id ? "btn primary" : "btn"}
+                className="seg"
                 onClick={() => {
                   setPreset(p);
-                  setCopied(false);
                 }}
               >
                 {p.name}
@@ -78,17 +79,8 @@ export default function BuildIt() {
 
       <BorderBeam className="grid min-w-0 rounded-2xl" speed={7} delay={-2} length={12}>
         <section className="card" style={{ display: "grid", gap: 12 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-            <h2 className="hd" style={{ fontSize: 20, margin: 0 }}>
-              Your realm
-            </h2>
-            <button className="btn" type="button" onClick={() => void navigator.clipboard.writeText(code).then(() => setCopied(true))}>
-              {copied ? "Copied" : "Copy code"}
-            </button>
-          </div>
-          <pre className="code" style={{ margin: 0 }}>
-            {code}
-          </pre>
+          <h2 className="hd">Your realm</h2>
+          <CodeWindow code={code} file={`${path.split("/").at(-1)}.gno`} path={path} />
         </section>
       </BorderBeam>
 

@@ -6,6 +6,7 @@ import { REALMS } from "@/lib/config";
 import { type Active, loadLast, signAction } from "@/lib/session";
 import SignedBytes from "./SignedBytes";
 import { BorderBeam } from "@/components/ui/border-beam";
+import Button from "@/components/ui/button";
 
 type Result = { kind: "ok" | "err"; text: string; detail?: string };
 type Attack = "replay" | "reuse" | "cross";
@@ -134,9 +135,9 @@ export default function BreakIt({ session }: { session: Active }) {
                     {r.what} <span className="mono">({r.rule})</span>
                   </p>
                 </div>
-                <button className="btn" disabled={busy !== null || Boolean(r.disabled)} onClick={r.run}>
+                <Button variant="dark" disabled={busy !== null || Boolean(r.disabled)} onClick={r.run}>
                   {busy === r.id ? "Sending…" : "Try it"}
-                </button>
+                </Button>
               </div>
               {r.disabled && (
                 <p className="muted" style={{ margin: "8px 0 0", fontSize: 13 }}>

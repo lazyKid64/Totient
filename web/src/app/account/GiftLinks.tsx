@@ -8,6 +8,7 @@ import { REALMS } from "@/lib/config";
 import { cancelGiftAction, giftAction, toHex } from "@/lib/encoding";
 import { fmtGnot, parseGnotToUgnot } from "@/lib/gnot";
 import { type Active, loadActive, SESSION_EVENT, signAction } from "@/lib/session";
+import Button from "@/components/ui/button";
 
 /** Fired after a gift moves coins, so the account card reloads its balance. */
 export const ACCOUNT_EVENT = "totient:account";
@@ -31,7 +32,7 @@ const input = {
   padding: "10px 12px",
   borderRadius: 10,
   border: "1px solid var(--line2)",
-  background: "#050505",
+  background: "var(--well)",
   color: "var(--ink)",
 } as const;
 
@@ -163,10 +164,14 @@ export default function GiftLinks() {
         void openGiftsOf(addr).then(setWalletOpen);
       }
       await show();
+      return true;
     } catch (e) {
       // The payment may have landed even though its reply did not.
-      if (asked && (await giftIsOpen(pub))) await show();
-      else fail((e as Error).message);
+      if (asked && (await giftIsOpen(pub))) {
+        await show();
+        return true;
+      }
+      fail((e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -252,9 +257,9 @@ export default function GiftLinks() {
             {c.status === "expired" ? "expired" : `until ${new Date((c.expires ?? 0) * 1000).toLocaleDateString()}`} · {c.link.slice(0, 10)}
             …
           </span>
-          <button className="btn" disabled={busy} onClick={() => void takeBack(c.link)}>
+          <Button variant="dark" disabled={busy} onClick={() => void takeBack(c.link)}>
             Take back
-          </button>
+          </Button>
         </div>
       ))}
     </div>
@@ -293,13 +298,13 @@ export default function GiftLinks() {
         </label>
       </div>
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-        <button className="btn primary" disabled={busy || !session} onClick={() => void make("account")}>
-          {busy ? "Working…" : "Make link from my account (no wallet)"}
-        </button>
-        <button className="btn" disabled={busy} onClick={() => void make("adena")}>
+      <div className="btns">
+        <Button disabled={busy || !session} sentLabel="Link ready" onClick={() => make("account")}>
+          {busy ? "Working…" : "Make a gift link"}
+        </Button>
+        <Button variant="dark" disabled={busy} sentLabel="Link ready" onClick={() => make("adena")}>
           Make link with Adena
-        </button>
+        </Button>
       </div>
 
       {err && (
@@ -321,9 +326,9 @@ export default function GiftLinks() {
               Copy it now: the secret after # is never sent to our server or stored anywhere, so it cannot be shown again.
             </span>
             <div>
-              <button className="btn" onClick={() => void copy()}>
+              <Button variant="dark" onClick={() => void copy()}>
                 {copied ? "Copied" : "Copy gift link"}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -337,10 +342,10 @@ export default function GiftLinks() {
         </p>
       )}
       {!walletOpen && (
-        <div>
-          <button className="btn" disabled={busy} onClick={() => void findWalletGifts()}>
+        <div className="btns">
+          <Button variant="dark" disabled={busy} onClick={() => void findWalletGifts()}>
             Find gifts I made with Adena
-          </button>
+          </Button>
         </div>
       )}
     </section>

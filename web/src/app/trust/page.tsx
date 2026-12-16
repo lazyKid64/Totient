@@ -1,5 +1,5 @@
 import AppBar from "@/components/AppBar";
-import FlowBackground from "@/components/FlowBackground";
+import Footer from "@/components/Footer";
 import PageBanner from "@/components/PageBanner";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { CHAIN_ID, VERSION } from "@/lib/config";
@@ -11,10 +11,9 @@ export const metadata = { title: "Who you are trusting · Totient" };
 export default function TrustPage() {
   return (
     <div className="stage">
-      <FlowBackground height={1200} seed={17} />
       <AppBar />
-      <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96 }}>
-        <PageBanner eyebrow={`${CHAIN_ID} · keys/${VERSION}`} title="Who you are trusting" maxWidth={780}>
+      <main className="wrap" style={{ paddingTop: 56, paddingBottom: 24 }}>
+        <PageBanner eyebrow={`${CHAIN_ID} · keys/${VERSION}`} title="Who you are trusting">
           The chain can&apos;t fetch Google&apos;s public keys itself, so attesters post them. A key becomes usable only after enough
           attesters agree and a public delay passes, during which any attester can veto it. Everything else is checked on chain.
         </PageBanner>
@@ -68,6 +67,7 @@ export default function TrustPage() {
           </section>
         </BorderBeam>
       </main>
+      <Footer />
     </div>
   );
 }

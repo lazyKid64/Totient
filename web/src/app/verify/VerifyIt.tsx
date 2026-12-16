@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { REALMS, realmUrl } from "@/lib/config";
 import { loadActive } from "@/lib/session";
+import Button from "@/components/ui/button";
 
 type Proof = {
   chain: string;
@@ -61,6 +62,7 @@ export default function VerifyIt() {
     <>
       <BorderBeam className="grid min-w-0 rounded-2xl" speed={8} delay={-1} length={11}>
         <section className="card">
+          <h2 className="hd">Who to look up</h2>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -81,20 +83,20 @@ export default function VerifyIt() {
               autoComplete="off"
               style={{ flex: "1 1 320px", minWidth: 0 }}
             />
-            <button className="btn" type="submit" disabled={state.kind === "working" || q.trim() === ""}>
+            <Button variant="dark" type="submit" disabled={state.kind === "working" || q.trim() === ""}>
               {state.kind === "working" ? "Reading…" : "Show proof"}
-            </button>
+            </Button>
             {mine && (
-              <button
-                className="btn"
-                type="button"
+              <Button
+                variant="dark"
+
                 onClick={() => {
                   setQ(mine);
                   void run(mine);
                 }}
               >
                 Use my identity
-              </button>
+              </Button>
             )}
           </form>
           {state.kind === "error" && (
@@ -159,16 +161,16 @@ export default function VerifyIt() {
                 on {state.proof.chain}
               </dd>
             </dl>
-            <button
-              className="btn"
-              type="button"
+            <Button
+              variant="dark"
+
               style={{ marginTop: 16 }}
               onClick={() => {
                 void navigator.clipboard.writeText(JSON.stringify(state.proof, null, 2)).then(() => setCopied(true));
               }}
             >
               {copied ? "Copied" : "Copy proof as JSON"}
-            </button>
+            </Button>
           </section>
         </BorderBeam>
       )}
