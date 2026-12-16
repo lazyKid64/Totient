@@ -1,4 +1,4 @@
-package home
+package totient
 
 import (
 	"strings"

@@ -1,6 +1,6 @@
-// Package home is Totient's front page on gnoweb. It stores nothing: every
+// Package totient is Totient's front page on gnoweb. It stores nothing: every
 // number on the page is read live from the Totient realms when it renders.
-package home
+package totient
 
 import (
 	"strconv"
@@ -11,7 +11,7 @@ import (
 	"gno.land/r/nym-totient000/totient/guestbook/v2"
 	"gno.land/r/nym-totient000/totient/lab"
 	"gno.land/r/nym-totient000/totient/poll/v2"
-	totient "gno.land/r/nym-totient000/totient/v2"
+	login "gno.land/r/nym-totient000/totient/v2"
 )
 
 const (
@@ -38,7 +38,7 @@ func Render(_ string) string {
 	w("<gno-columns>\n",
 		"### Google sign-in, checked on chain\n",
 		"Google's 2048-bit RSA signature is verified in GnoVM with `crypto/modexp`, for about 5.11M gas. **",
-		itoa(stat(totient.Render(""), "Logins")), "** sign-ins and **", itoa(stat(totient.Render(""), "Identities")),
+		itoa(stat(login.Render(""), "Logins")), "** sign-ins and **", itoa(stat(login.Render(""), "Identities")),
 		"** Google identities so far.\n\n",
 		`<gno-button href="`, ns, `/v2" label="Open the login realm" variant="outline" />`, "\n",
 		"<gno-columns-sep />\n",
