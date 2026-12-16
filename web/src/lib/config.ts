@@ -8,6 +8,17 @@ export const CHAIN_ID = process.env.NEXT_PUBLIC_CHAIN_ID ?? "onyx-1";
 export const RPC_URL = process.env.NEXT_PUBLIC_RPC_URL ?? "https://rpc.onyx.testnets.gno.land:443";
 export const GNOWEB_URL = process.env.NEXT_PUBLIC_GNOWEB_URL ?? "https://onyx.testnets.gno.land";
 
+/** Gno's public transaction indexer, for account history (server only).
+ *  Empty on a chain that has none: the page then says history is unavailable. */
+const INDEXERS: Record<string, string> = {
+  "onyx-1": "https://indexer.onyx.testnets.gno.land/graphql/query",
+  "gnoland-1": "https://indexer.gno.land/graphql/query",
+};
+export const INDEXER_URL = process.env.INDEXER_URL ?? INDEXERS[CHAIN_ID] ?? "";
+/** No account/v2 event is older than this block. Searching from it, not from
+ *  block 1, takes the query from seconds to under one. */
+export const HISTORY_FROM: number = { "onyx-1": 1_896_900, "gnoland-1": 2_326_000 }[CHAIN_ID] ?? 0;
+
 const NS = "gno.land/r/nym-totient000/totient";
 
 /** Which generation of realms the app uses. v2 (2-of-3 key registry, wallet

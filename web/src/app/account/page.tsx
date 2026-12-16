@@ -4,6 +4,7 @@ import PageBanner from "@/components/PageBanner";
 import { ACCOUNT_ENABLED, CHAIN_ID } from "@/lib/config";
 import AccountClient from "./Account";
 import GiftLinks from "./GiftLinks";
+import History from "./History";
 
 export const metadata = { title: "Totient Account · GNOT Escrow" };
 
@@ -18,8 +19,9 @@ export default function AccountPage() {
         </PageBanner>
         <AccountClient />
         {ACCOUNT_ENABLED && (
-          <div style={{ marginTop: 24 }}>
+          <div style={{ marginTop: 24, display: "grid", gap: 24 }}>
             <GiftLinks />
+            <History />
           </div>
         )}
       </main>
