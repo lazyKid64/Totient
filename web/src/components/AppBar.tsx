@@ -23,17 +23,6 @@ type DrawerItem = {
 
 const FEATURES_ITEMS: DrawerItem[] = [
   {
-    title: "Demo Poll",
-    desc: "One vote per Google account, verified on chain",
-    href: "/poll",
-    icon: (
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-        <rect x="3" y="4" width="18" height="16" rx="2" />
-        <path d="M8 12l2.5 2.5L16 9" />
-      </svg>
-    ),
-  },
-  {
     title: "Guestbook Realm",
     desc: "60-line importer: session key & linked wallet",
     href: "/guestbook",
@@ -260,7 +249,7 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
   };
 
   const drawerItems = open === "features" ? FEATURES_ITEMS : open === "protocol" ? PROTOCOL_ITEMS : null;
-  const isFeaturesActive = pathname === "/poll" || pathname === "/guestbook" || pathname === "/features";
+  const isFeaturesActive = pathname === "/guestbook" || pathname === "/features";
   const isProtocolActive = pathname === "/gas";
 
   return (
@@ -381,15 +370,13 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
             </Link>
           )}
 
-          {session && (
-            <Link href="/app" className={`gt-nav__item ${pathname === "/app" ? "is-active" : ""}`} onMouseEnter={closeFromHover}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7v5l3 2" />
-              </svg>
-              <span>My Session</span>
-            </Link>
-          )}
+          <Link href="/app" className={`gt-nav__item ${pathname === "/app" ? "is-active" : ""}`} onMouseEnter={closeFromHover}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+            <span>My Session</span>
+          </Link>
         </nav>
 
         {/* Right Rectangular Greptile-Style Action Pair */}
@@ -459,11 +446,9 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
             <button type="button" disabled={authBusy} onClick={() => void handleAuth()}>
               {authBusy ? "Signing out…" : session ? "Sign Out" : "Sign In"}
             </button>
-            {session && (
-              <Link href="/app" onClick={() => setMobileOpen(false)}>
-                My Session
-              </Link>
-            )}
+            <Link href="/app" onClick={() => setMobileOpen(false)}>
+              My Session
+            </Link>
             {ACCOUNT_ENABLED && (
               <Link href="/account" onClick={() => setMobileOpen(false)}>
                 Account
