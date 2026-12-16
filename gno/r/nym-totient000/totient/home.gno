@@ -33,7 +33,11 @@ func Render(_ string) string {
 		"**Sign in with Google. Use any Gno.land app. No wallet, no seed phrase.** ",
 		"Totient checks Google's RS256 signature directly inside a Gno realm, with no separate proving service, ",
 		"so any other realm can trust which Google account is acting with one call.\n\n",
-		`<gno-button href="`, app, `/app" label="Sign in with Google" />`, "\n\n")
+		`<gno-button href="`, app, `/app" label="Sign in with Google" />`, "\n",
+		`<gno-button href="`, app, `" label="Open the web app" variant="outline" />`, "\n",
+		`<gno-button href="`, repo, `" label="Source code" variant="outline" />`, "\n\n",
+		"**Try it in 2 minutes:** [sign in with Google](", app, "/app), [vote in the live poll](", app, "/poll), ",
+		"then [try to break it in the Attack Lab](", app, "/lab) and [re-check your own sign-in](", app, "/check) in your browser.\n\n")
 
 	w("<gno-columns>\n",
 		"### Google sign-in, checked on chain\n",
@@ -55,7 +59,7 @@ func Render(_ string) string {
 
 	w("<gno-columns>\n",
 		"### Try to break it\n",
-		"The Attack Lab runs **", itoa(lab.Count()), "** crafted tokens against the real verifier on chain: forged padding, `alg: none`, injected keys and more. None get in.\n\n",
+		"The Attack Lab runs **", itoa(lab.Count()-1), "** forged tokens, plus one real control, against the real verifier on chain: forged padding, `alg: none`, injected keys and more. None get in.\n\n",
 		`<gno-button href="`, ns, `/lab" label="Open the Attack Lab" variant="outline" />`, "\n",
 		"<gno-columns-sep />\n",
 		"### Check it yourself\n",
@@ -68,11 +72,50 @@ func Render(_ string) string {
 		`<gno-button href="`, app, `/build" label="Get starter code" variant="outline" />`, "\n",
 		"</gno-columns>\n\n")
 
+	w("## Every feature\n\n",
+		"**Sign-in and security**\n",
+		"- **RS256 verified in Gno:** encode-then-compare RSA checking, so padding forgeries can't work. Passes all 259 Wycheproof RSA test vectors.\n",
+		"- **Strict token parser:** one valid encoding per token, strict JSON, no duplicate fields, and dangerous header fields refused.\n",
+		"- **Single-use, bound logins:** each Google login is tied to the chain, the realm, a browser session key and an expiry, and works once.\n",
+		"- **No cross-app replay:** every action signature names the calling realm.\n",
+		"- **20 rules checked on chain,** each with its own error and test.\n\n",
+		"**Sessions and wallets**\n",
+		"- **Locked browser sessions:** the session key lasts at most 1 hour and can't be copied out, even by scripts on the page.\n",
+		"- **My Session page:** your live session and on-chain record, with one-click sign-out on chain.\n",
+		"- **Optional wallet link:** link Adena or `gnokey` to your Google identity, with both a wallet signature and a fresh Google sign-in. Lasts 90 days.\n",
+		"- **Storage refunds:** expired sessions are pruned, and anyone can call `Prune` to free storage.\n\n",
+		"**GNOT with a Google account (beta)**\n",
+		"- **Totient Account:** hold GNOT, pay another Google user or any `g1` address, and withdraw to a linked wallet. You sign the amount and recipient, so the relayer can't change them.\n",
+		"- **Gift links:** send GNOT as a link or QR code. Claims are bound to the claimer, so nobody can front-run them, and the sender can take an unclaimed gift back.\n",
+		"- **Account history:** every deposit, payment, withdrawal and gift, rebuilt from public chain events.\n\n",
+		"**Apps and tools**\n",
+		"- **[Live poll](", app, "/poll):** one vote per Google account, shareable by link or QR code.\n",
+		"- **[Attack Lab](", app, "/lab):** crafted forgeries run against the real verifier on chain.\n",
+		"- **[Check a login](", app, "/check):** your browser re-verifies any sign-in transaction with Google's published keys.\n",
+		"- **[Public proof](", app, "/verify):** what the chain holds for any identity or linked wallet, as JSON.\n",
+		"- **[Key watcher](", app, "/trust):** compares Google's keys with the on-chain registry every minute.\n",
+		"- **[Realm Builder](", app, "/build):** templates for a poll, one claim per person, a wallet gate and a signed board.\n",
+		"- **[Guestbook](", ns, "/guestbook/v2):** a small working realm built on Totient.\n\n")
+
 	w("## How a Google sign-in reaches a realm\n\n",
 		"1. **Your browser makes a session key** that can't be copied out, then sends you to Google, asking only for the basic `openid` login.\n",
 		"2. **The login realm checks Google's token:** the RSA signature against Google's keys on chain, every claim, and a nonce bound to this chain, this realm and your session key. Each token works once.\n",
 		"3. **Any realm calls `totient.Authorize`.** It checks your session key's signature, which names the calling realm, so it can't be replayed anywhere else.\n",
 		"4. **A relayer pays the gas** but can't change what you signed. It can refuse to send, never forge.\n\n")
+
+	w("## Add Google sign-in to your realm\n\n",
+		"Your realm never handles tokens, nonces or RSA keys. It gets one stable identity per Google account.\n\n",
+		"```go\n",
+		"import totient \"gno.land/r/nym-totient000/totient/v2\"\n\n",
+		"func Act(cur realm, payload, sessionPubHex string, seq int64, sigHex string) {\n",
+		"\tidentity := totient.Authorize(cross(cur), sessionPubHex, \"myrealm:\"+payload, seq, sigHex)\n",
+		"\t// identity is the same for this Google account in every realm.\n",
+		"}\n",
+		"```\n\n",
+		"| Step | Gas |\n|---|---|\n",
+		"| RS256 signature check | about 5.11M (0.17% of a block) |\n",
+		"| Sign-in, once per session | about 24M |\n",
+		"| Each action through `Authorize` | about 10M |\n\n")
 
 	w("## What you are trusting\n\n",
 		"Google's signature, the code of these realms (public, and fixed once deployed), and Google's public keys, which go on chain only with **",
