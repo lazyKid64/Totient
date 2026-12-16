@@ -64,7 +64,7 @@ Most people leave a web3 app at the "install a wallet, write down 12 words" step
 - **A relayer that can't cheat.** It pays gas for walletless users but holds no funds. It checks every request before spending, and it has rate limits, a daily budget and a balance floor. It fails closed.
 - **Attack Lab.** 15 forged tokens run on chain against the real verifier, and none pass. Signed-in users can also try to replay their own token and signatures.
 - **Reference apps.** A poll (one vote per Google account) and a guestbook, with sanitized `gnoweb` pages and refused disguising characters.
-- **Poll links and QR codes.** Share any poll by link or QR code. Whoever opens it can sign in and vote in seconds.
+- **Poll links and QR codes.** Share any poll by link or QR code. Whoever opens it comes back to the poll after signing in.
 
 **Check it yourself**
 - **`/check`** re-verifies any login transaction in your browser with Google's keys.
