@@ -3,7 +3,7 @@
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="logo/totient-banner-dark.svg" />
       <source media="(prefers-color-scheme: light)" srcset="logo/totient-banner-light.svg" />
-      <img alt="Totient: Google sign-in verified on chain for Gno.land" src="logo/totient-banner-dark.svg" width="100%" />
+      <img alt="Totient: Google sign-in verified on chain for Gno.land" src="logo/totient-banner-dark.svg" width="760" />
     </picture>
   </a>
 </p>
