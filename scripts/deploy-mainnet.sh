@@ -10,13 +10,16 @@
 #   5. r/nym-totient000/totient/poll/v2
 #   6. r/nym-totient000/totient/guestbook/v2
 #   7. r/nym-totient000/totient/lab
+#   8. r/nym-totient000/totient/account   (only with WITH_ACCOUNT=1)
 #
 # Usage:
 #   ADMIN=g1... ATTESTERS=g1a,g1b,g1c ATT_KEYS="att1 att2" \
-#     ./scripts/deploy-mainnet.sh <payer gnokey name>
+#     ./scripts/deploy-mainnet.sh deployer
 #
-# Use fresh hardware/offline addresses for ADMIN and ATTESTERS (not the exposed
-# hackathon deployer address). Defaults to CHAIN=gnoland-1 and https://rpc.gno.land:443.
+# The payer must be the SAME key that deployed on testnet (the hackathon rule),
+# i.e. `deployer`; it also receives the organisers' mainnet GNOT. ADMIN and
+# ATTESTERS must be fresh mainnet keys (mainadmin, att1..att3), never the
+# testnet ones. Defaults to CHAIN=gnoland-1 and https://rpc.gno.land:443.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -84,6 +87,12 @@ param() {
 
 PAYER_ADDR="$(gnokey list 2>/dev/null | sed -n "s/^[0-9]*\. $PAYER (.*addr: \(g1[0-9a-z]*\).*/\1/p" | head -1)"
 [ -n "$PAYER_ADDR" ] || { echo "No gnokey key named '$PAYER' (is GNOHOME set?)"; exit 1; }
+TESTNET_DEPLOYER="${TESTNET_DEPLOYER:-g1klqw9tsk75psgmtxptw04wrdux9nlck8x3esgr}"
+if [ "$CHAIN" = gnoland-1 ] && [ "$PAYER_ADDR" != "$TESTNET_DEPLOYER" ]; then
+	echo "Refusing: the hackathon needs mainnet published by the testnet deployer ($TESTNET_DEPLOYER), not $PAYER_ADDR."
+	echo "Run it with the 'deployer' key, or set TESTNET_DEPLOYER to override."
+	exit 1
+fi
 
 # ---- preflight: read-only facts about the chain and the payer -------------
 echo "== preflight on $CHAIN as $PAYER ($PAYER_ADDR)"
@@ -139,6 +148,14 @@ grep -q "for $CHAIN, gno.land/r/$NS/totient/v2" "$LAB_STAGE"/attacks.gno ||
 	echo "   note: the lab tokens were crafted for another chain; regenerate them with tools/gen_lab.py for $CHAIN"
 deploy_pkg "gno.land/r/$NS/totient/lab" "$LAB_STAGE"
 rm -rf "$LAB_STAGE"
+
+# Totient Account (GNOT escrow, 5 GNOT per identity, 25 GNOT realm-wide) goes
+# to mainnet only after its go/no-go: pass WITH_ACCOUNT=1 to include it.
+if [ "${WITH_ACCOUNT:-0}" = 1 ]; then
+	[ -d "gno/r/$NS/totient/account" ] || { echo "WITH_ACCOUNT=1 but gno/r/$NS/totient/account is missing (merge PR 5 first)"; exit 1; }
+	deploy_pkg "gno.land/r/$NS/totient/account" "gno/r/$NS/totient/account"
+	echo "   then set NEXT_PUBLIC_ACCOUNT_REALM=gno.land/r/$NS/totient/account in Vercel"
+fi
 
 echo ""
 echo "Mainnet v2 + Attack Lab deployed cleanly on $CHAIN ($REMOTE)."
