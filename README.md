@@ -128,7 +128,6 @@ sequenceDiagram
     T-->>A: Verified 32-byte hex Google Identity (seq -> 1)
 ```
 
-
 <details>
 <summary><strong>The 20 rules checked on chain</strong></summary>
 
@@ -185,18 +184,6 @@ Totient went through a 17-finding security review, and the `v2` realms fix all o
 - **Not proof of personhood.** One Google account is one identity. That raises the cost of sybils without promising one human.
 - **Beta money features.** Totient Account and gift links are unaudited, so keep amounts small.
 
-<details>
-<summary><strong>How Totient compares</strong></summary>
-
-| Approach | What Proves the User | On-Chain Trust Assumption | Privacy | Off-Chain Infrastructure Needed |
-| :--- | :--- | :--- | :--- | :--- |
-| **Totient (Gno.land)** | Google's raw RS256 signature checked directly inside a Gno realm via `crypto/modexp` | 2-of-3 attesters post Google's JWKS behind a 3 h public delay & veto | Pseudonymous (`sub` is public; zero email/name) | **None** beyond a standard Google OAuth redirect (optional gas relayer) |
-| **ZK OAuth** *(Sui zkLogin, Aptos Keyless)* | Groth16 ZK proof of a valid RS256 JWT | Validators or governance publish provider JWKS | `sub` hidden behind a user salt | Heavy ZK proving service + ceremony/circuits |
-| **Email DKIM Proofs** | Mail server's RSA DKIM signature over an email | DNS-published DKIM keys mirrored on chain | Domain or email address exposed unless wrapped in ZK | User must send an email + DKIM parser/prover |
-| **Passkeys (WebAuthn)** | Device P-256 hardware signature | None beyond the chain | Unlinked to any Web2 identity | Per-device passkey sync; no Google account recovery |
-
-</details>
-
 ## Roadmap: hiding the Google ID
 
 Today Totient is pseudonymous. No email, name or photo reaches the chain, but Google's per-account `sub` is inside the token in the public `Login` transaction. The next step is to keep `sub` off chain entirely.
@@ -209,7 +196,7 @@ Today Totient is pseudonymous. No email, name or photo reaches the chain, but Go
 **Open problems, stated plainly**
 - **Curve choice.** Cheap Groth16 verification needs BN254, which mainnet has natively. The Ethereum Foundation flagged BN254's security margin, and Gno is discussing whether to keep allowing it in new mainnet realms ([#6572](https://github.com/gnolang/gno/issues/6572), [#6636](https://github.com/gnolang/gno/issues/6636)). We will follow that decision.
 - **Salt custody.** A lost salt means a lost identity, and a salt service means trusting it. We want a design that keeps "no seed phrase" true, for example a salt derived inside a threshold service or recoverable through the linked wallet.
-- **Circuit and setup.** An RS256 + SHA-256 + JWT circuit is about a million constraints, as in [Sui's zkLogin](https://arxiv.org/abs/2401.11735). It needs a multi-party setup, a prover that works on phones, and an outside audit before any real GNOT depends on it.
+- **Circuit and setup.** An RS256 + SHA-256 + JWT circuit is about a million constraints. It needs a multi-party setup, a prover that works on phones, and an outside audit before any real GNOT depends on it.
 - **The past stays public.** Logins made before the switch keep their `sub` on chain. Users who care can start a fresh identity.
 
 We are not shipping a rushed version: a bug in a proof system would let anyone act as any user. This work starts after the hackathon, once Gno settles the curve question.
@@ -248,7 +235,6 @@ Live on `onyx-1`. Deployed code is immutable, so hardened versions ship at new p
 | `ProbeTampered`: 1 byte altered, rejected | `1,733,648` | **4,409,820** | `4,409,882` |
 | `poll.Vote` from a live Google sign-in | `1,762,995` | **10,016,633** | `10,016,598` |
 | `keys/v2.ProposeKey`: 1st approval / 2nd approval (threshold) | `1,763,577` / `1,763,594` | **11,860,838** / **14,378,695** | — |
-
 
 | Transaction | `v1` Realms | `v2` Hardened Realms |
 | :--- | ---: | :--- |
