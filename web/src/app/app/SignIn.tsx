@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { promptAlertFromError } from "@/lib/alert";
 import { ACCOUNT_ENABLED, CHAIN_ID, REALMS, realmUrl, VERSION } from "@/lib/config";
 import { googleAuthUrl, parseReturn, peek } from "@/lib/oauth";
@@ -93,6 +94,7 @@ const GOOGLE = (
 );
 
 export default function SignIn() {
+  const router = useRouter();
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [autoLink, setAutoLink] = useState(false);
 
@@ -308,7 +310,7 @@ export default function SignIn() {
                         void logoutOnChain(s)
                           .then(() => {
                             signOut();
-                            setPhase({ kind: "idle" });
+                            router.push("/");
                           })
                           .catch((e: Error) => {
                             promptAlertFromError(e, "On-chain sign out failed");
@@ -323,7 +325,7 @@ export default function SignIn() {
                     variant="dark"
                     onClick={() => {
                       signOut();
-                      setPhase({ kind: "idle" });
+                      router.push("/");
                     }}
                   >
                     Forget this session

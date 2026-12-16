@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ACCOUNT_ENABLED, CHAIN_ID, REALMS, realmUrl, VERSION } from "@/lib/config";
 import Button from "@/components/ui/button";
@@ -131,6 +131,7 @@ const PROTOCOL_ITEMS: DrawerItem[] = [
 /** The site header. `overlay` floats it, clear, over the dark home hero. */
 export default function AppBar({ overlay = false }: { overlay?: boolean }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState<DrawerKey>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [session, setSession] = useState<Active | null>(null);
@@ -248,6 +249,8 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
       } finally {
         setAuthBusy(false);
       }
+      // After signing out, go back to the landing page.
+      router.push("/");
       return;
     }
     // The sign-in page explains what happens, then brings the person back here.
