@@ -11,8 +11,8 @@ export default function AccountPage() {
   return (
     <div className="stage">
       <AppBar />
-      <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96 }}>
-        <PageBanner eyebrow={`${CHAIN_ID} · totient/account`} title="Totient Account" maxWidth={740}>
+      <main className="wrap" style={{ paddingTop: 56, paddingBottom: 24 }}>
+        <PageBanner eyebrow={`${CHAIN_ID} · totient/account`} title="Totient Account">
           A standalone GNOT escrow realm keyed by your Google identity. Fund anyone via their share link, spend from a browser session with
           no wallet, or withdraw directly with a linked Adena wallet.
         </PageBanner>

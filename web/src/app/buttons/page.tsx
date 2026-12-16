@@ -9,8 +9,8 @@ export default function ButtonsPage() {
   return (
     <div className="stage">
       <AppBar />
-      <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96 }}>
-        <PageBanner title="The button" maxWidth={640}>
+      <main className="wrap" style={{ paddingTop: 56, paddingBottom: 24 }}>
+        <PageBanner title="The button">
           Point at any of them. On the real site, the take-off plays only after a payment, gift, vote or signature succeeds.
         </PageBanner>
         <ButtonDemo />

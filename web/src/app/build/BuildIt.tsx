@@ -27,7 +27,7 @@ export default function BuildIt() {
       <BorderBeam className="grid min-w-0 rounded-2xl" speed={8} delay={-1} length={11}>
         <section className="card" style={{ display: "grid", gap: 16 }}>
           <h2 className="hd">What are you building?</h2>
-          <div role="radiogroup" aria-label="What are you building?" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <div role="radiogroup" aria-label="What are you building?" className="segs">
             {PRESETS.map((p) => (
               <button
                 key={p.id}

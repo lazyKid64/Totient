@@ -10,8 +10,8 @@ export default function ClaimPage() {
   return (
     <div className="stage">
       <AppBar />
-      <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96 }}>
-        <PageBanner eyebrow={`${CHAIN_ID} · claim link`} title="Someone sent you GNOT" maxWidth={740}>
+      <main className="wrap" style={{ paddingTop: 56, paddingBottom: 24 }}>
+        <PageBanner eyebrow={`${CHAIN_ID} · claim link`} title="Someone sent you GNOT">
           Sign in with Google and the GNOT lands in your Totient Account. No wallet, no seed phrase, no gas.
         </PageBanner>
         <ClaimIt />

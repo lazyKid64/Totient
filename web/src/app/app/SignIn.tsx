@@ -214,7 +214,7 @@ export default function SignIn() {
             </p>
           )}
           <h1 className="hd signin-title">{phase.kind === "in" ? "You're signed in on chain" : "Sign in with Google"}</h1>
-          <p className="muted" style={{ margin: "0 0 24px", maxWidth: 560 }}>
+          <p className="muted page-banner__desc" style={{ margin: "0 0 28px" }}>
             {phase.kind === "in"
               ? "This tab holds a session key that the realm accepts until it expires. No wallet was needed."
               : "No wallet and no seed phrase. Google signs a token, and the Gno realm checks that signature itself."}
@@ -295,7 +295,7 @@ export default function SignIn() {
                         : "not found"}
                   </dd>
                 </dl>
-                <div style={{ display: "flex", gap: 12, marginTop: 24, flexWrap: "wrap" }}>
+                <div className="btns" style={{ marginTop: 24 }}>
                   <Button variant="dark" href={realmUrl(REALMS.login)} target="_blank" rel="noreferrer">
                     View the realm
                   </Button>

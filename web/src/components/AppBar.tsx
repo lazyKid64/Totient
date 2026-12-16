@@ -3,13 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { promptAlertFromError } from "@/lib/alert";
 import { ACCOUNT_ENABLED, CHAIN_ID, REALMS, realmUrl, VERSION } from "@/lib/config";
 import Button from "@/components/ui/button";
 import { FEATURE_COUNT } from "@/lib/features";
-import { googleAuthUrl } from "@/lib/oauth";
-import { rememberFromLocation } from "@/lib/returnto";
-import { type Active, loadActive, logoutOnChain, newPending, nonceFor, SESSION_EVENT, signOut } from "@/lib/session";
+import { signInHref } from "@/lib/returnto";
+import { type Active, loadActive, logoutOnChain, SESSION_EVENT, signOut } from "@/lib/session";
 
 type DrawerKey = "features" | "protocol" | null;
 
@@ -46,21 +44,6 @@ const FEATURES_ITEMS: DrawerItem[] = [
       </svg>
     ),
   },
-  ...(ACCOUNT_ENABLED
-    ? [
-        {
-          title: "Totient Account",
-          desc: "Hold, send and gift GNOT without a wallet",
-          href: "/account",
-          icon: (
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-              <rect x="2" y="5" width="20" height="14" rx="2" />
-              <path d="M16 12h4" />
-            </svg>
-          ),
-        },
-      ]
-    : []),
   {
     title: `All ${FEATURE_COUNT} Features`,
     desc: "Every capability linked to live chain state",
@@ -267,15 +250,10 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
       }
       return;
     }
-    setAuthBusy(true);
-    try {
-      const p = await newPending();
-      rememberFromLocation();
-      window.location.assign(googleAuthUrl(`${window.location.origin}/app`, nonceFor(p), p.state));
-    } catch (e) {
-      setAuthBusy(false);
-      promptAlertFromError(e, "Could not start sign-in");
-    }
+    // The sign-in page explains what happens, then brings the person back here.
+    // Only a poll link needs its hash: a gift link keeps its secret there.
+    if (pathname === "/app") window.scrollTo({ top: 0, behavior: "smooth" });
+    else window.location.assign(signInHref(pathname === "/poll" ? pathname + window.location.hash : pathname));
   };
 
   const drawerItems = open === "features" ? FEATURES_ITEMS : open === "protocol" ? PROTOCOL_ITEMS : null;
@@ -389,6 +367,16 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
             </svg>
             <span>Live Poll</span>
           </Link>
+
+          {ACCOUNT_ENABLED && (
+            <Link href="/account" className={`gt-nav__item ${pathname === "/account" ? "is-active" : ""}`} onMouseEnter={closeFromHover}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21a8 8 0 0 1 16 0" />
+              </svg>
+              <span>Account</span>
+            </Link>
+          )}
         </nav>
 
         {/* Right Rectangular Greptile-Style Action Pair */}
@@ -398,7 +386,7 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
             <span>{CHAIN_ID}</span>
           </Link>
           <Button size="sm" variant={session ? "dark" : "light"} icon={null} disabled={authBusy} onClick={() => void handleAuth()}>
-            {authBusy ? (session ? "Signing out…" : "Signing in…") : session ? "Sign Out" : "Sign In"}
+            {authBusy ? "Signing out…" : session ? "Sign Out" : "Sign In"}
           </Button>
           <button
             type="button"
@@ -460,19 +448,19 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
         <div className="gt-mobile">
           <div className="wrap gt-mobile__list">
             <button type="button" disabled={authBusy} onClick={() => void handleAuth()}>
-              {authBusy ? (session ? "Signing out…" : "Signing in…") : session ? "Sign Out" : "Sign In"}
+              {authBusy ? "Signing out…" : session ? "Sign Out" : "Sign In"}
             </button>
+            {ACCOUNT_ENABLED && (
+              <Link href="/account" onClick={() => setMobileOpen(false)}>
+                Account
+              </Link>
+            )}
             <Link href="/poll" onClick={() => setMobileOpen(false)}>
               Demo Poll
             </Link>
             <Link href="/guestbook" onClick={() => setMobileOpen(false)}>
               Guestbook
             </Link>
-            {ACCOUNT_ENABLED && (
-              <Link href="/account" onClick={() => setMobileOpen(false)}>
-                Totient Account
-              </Link>
-            )}
             <Link href="/lab" onClick={() => setMobileOpen(false)}>
               Attack Lab
             </Link>

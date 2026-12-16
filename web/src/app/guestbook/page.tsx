@@ -10,8 +10,8 @@ export default function GuestbookPage() {
   return (
     <div className="stage">
       <AppBar />
-      <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96 }}>
-        <PageBanner eyebrow={`${CHAIN_ID} · guestbook/${VERSION}`} title="Guestbook" maxWidth={720}>
+      <main className="wrap" style={{ paddingTop: 56, paddingBottom: 24 }}>
+        <PageBanner eyebrow={`${CHAIN_ID} · guestbook/${VERSION}`} title="Guestbook">
           A separate realm that uses Totient, to show that any realm can. It keeps one entry per Google account. It never sees a token: it
           asks the login realm who signed, and trusts the answer.
         </PageBanner>

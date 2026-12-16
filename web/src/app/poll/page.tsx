@@ -10,8 +10,8 @@ export default function PollPage() {
   return (
     <div className="stage">
       <AppBar />
-      <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96 }}>
-        <PageBanner eyebrow={`${CHAIN_ID} · poll/${VERSION}`} title="Demo poll" maxWidth={680}>
+      <main className="wrap" style={{ paddingTop: 56, paddingBottom: 24 }}>
+        <PageBanner eyebrow={`${CHAIN_ID} · poll/${VERSION}`} title="Demo poll">
           One vote per Google account, counted on chain. Your browser&apos;s session key signs the vote; the poll realm asks the login realm
           which Google account signed it. No wallet pop-up, no gas from you.
         </PageBanner>

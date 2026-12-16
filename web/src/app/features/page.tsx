@@ -12,7 +12,7 @@ export default function FeaturesPage() {
     <div className="stage">
       <AppBar />
       <main className="wrap" style={{ paddingTop: 64, paddingBottom: 24 }}>
-        <PageBanner eyebrow={`Live on ${CHAIN_ID}`} title="Everything Totient does" maxWidth={640}>
+        <PageBanner eyebrow={`Live on ${CHAIN_ID}`} title="Everything Totient does">
           Each feature links to the place where you can see it working.
         </PageBanner>
         {FEATURE_GROUPS.map((g) => (

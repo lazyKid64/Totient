@@ -10,8 +10,8 @@ export default function CheckPage() {
   return (
     <div className="stage">
       <AppBar />
-      <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96 }}>
-        <PageBanner eyebrow={`${CHAIN_ID} · client verifier`} title="Don't trust us. Check it yourself." maxWidth={780}>
+      <main className="wrap" style={{ paddingTop: 56, paddingBottom: 24 }}>
+        <PageBanner eyebrow={`${CHAIN_ID} · client verifier`} title="Don't trust us. Check it yourself.">
           Paste the hash of any Totient sign-in. Your browser downloads the raw transaction, checks that it hashes to what you pasted,
           decodes it, fetches Google&apos;s public keys straight from Google, and re-verifies the RS256 signature and every rule the realm
           applied. Our server only relays public bytes, and it can&apos;t change them without the hash check failing.

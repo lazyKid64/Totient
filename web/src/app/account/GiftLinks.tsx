@@ -298,7 +298,7 @@ export default function GiftLinks() {
         </label>
       </div>
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+      <div className="btns">
         <Button disabled={busy || !session} sentLabel="Link ready" onClick={() => make("account")}>
           {busy ? "Working…" : "Make a gift link"}
         </Button>
@@ -342,7 +342,7 @@ export default function GiftLinks() {
         </p>
       )}
       {!walletOpen && (
-        <div>
+        <div className="btns">
           <Button variant="dark" disabled={busy} onClick={() => void findWalletGifts()}>
             Find gifts I made with Adena
           </Button>

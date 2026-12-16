@@ -42,8 +42,8 @@ export default function GasPage() {
   return (
     <div className="stage">
       <AppBar />
-      <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96, display: "grid", gap: 24 }}>
-        <PageBanner eyebrow={`${CHAIN_ID} · gas & limits`} title="What it costs, and what it can't do" maxWidth={760} marginBottom={0}>
+      <main className="wrap" style={{ paddingTop: 56, paddingBottom: 24, display: "grid", gap: 24 }}>
+        <PageBanner eyebrow={`${CHAIN_ID} · gas & limits`} title="What it costs, and what it can't do" marginBottom={0}>
           RSA-2048 runs on chain through Gno&apos;s native <span className="mono">crypto/modexp</span>; SHA-256 and ed25519 are native too.
           Parsing the token is pure Gno. Every number below is measured, not estimated.
         </PageBanner>

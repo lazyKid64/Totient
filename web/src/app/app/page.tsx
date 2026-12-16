@@ -8,7 +8,7 @@ export default function AppPage() {
   return (
     <div className="stage">
       <AppBar />
-      <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96 }}>
+      <main className="wrap" style={{ paddingTop: 56, paddingBottom: 24 }}>
         <SignIn />
       </main>
       <Footer />

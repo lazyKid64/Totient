@@ -110,7 +110,7 @@ export default function LinkWallet({ session, autoStart = false }: { session?: A
         and pays its gas.
         {VERSION === "v2" && " You approve with Google for this wallet only, so a stolen session key can never link a wallet."}
       </p>
-      <Button variant="dark" onClick={() => void link()} disabled={state.kind === "busy"}>
+      <Button variant="dark" style={{ width: "100%" }} onClick={() => void link()} disabled={state.kind === "busy"}>
         {state.kind === "busy" ? "Connecting Adena…" : "Link with Adena"}
       </Button>
       {state.text && (

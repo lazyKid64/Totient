@@ -318,7 +318,7 @@ export default function AccountClient() {
                     {session.identity}
                   </dd>
                 </dl>
-                <Button variant="dark" onClick={() => void copyShareLink()}>
+                <Button variant="dark" style={{ width: "100%" }} onClick={() => void copyShareLink()}>
                   {copied ? "Copied pay link ✓" : "Copy shareable pay link"}
                 </Button>
               </>
@@ -370,7 +370,7 @@ export default function AccountClient() {
                   color: "var(--ink)",
                 }}
               />
-              <Button disabled={busy} sentLabel="Deposited" onClick={() => depositWithAdena()}>
+              <Button style={{ width: "100%" }} disabled={busy} sentLabel="Deposited" onClick={() => depositWithAdena()}>
                 {busy ? "Working…" : "Deposit GNOT with Adena"}
               </Button>
             </div>
@@ -382,7 +382,7 @@ export default function AccountClient() {
             <h2 id="acc-send" className="hd" style={{ fontSize: 22, margin: 0 }}>
               Send or Withdraw
             </h2>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <div className="segs">
               <button type="button" className="seg" aria-pressed={mode === "send"} onClick={() => setMode("send")}>
                 Send to g1 address
               </button>
@@ -432,6 +432,7 @@ export default function AccountClient() {
                 }}
               />
               <Button
+                style={{ width: "100%" }}
                 disabled={busy || (mode !== "withdraw" && !session)}
                 sentLabel={mode === "withdraw" ? "Withdrawn" : "Sent"}
                 onClick={() => submitOut()}

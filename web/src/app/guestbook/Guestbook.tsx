@@ -185,7 +185,7 @@ export default function Guestbook() {
                 font: "inherit",
               }}
             />
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+            <div className="btns">
               <Button disabled={!session || busy} sentLabel="Signed" onClick={() => sign()}>
                 {busy ? "Signing…" : "Sign with my Google session"}
               </Button>
