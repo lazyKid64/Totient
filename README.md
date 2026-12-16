@@ -181,7 +181,7 @@ Totient went through a 17-finding security review, and the `v2` realms fix all o
 
 **Honest limits**
 - **One attested step.** GnoVM can't fetch Google's keys, so 2 of 3 attesters post them behind a public delay. Everything after that is checked on chain.
-- **Pseudonymous, not anonymous.** No email or name goes on chain, but Google's per-account `sub` appears in the login transaction. Hiding it needs a ZK proof, which is on the roadmap.
+- **Pseudonymous, not anonymous.** No email or name goes on chain, but Google's per-account `sub` appears in the login transaction. Hiding it needs a ZK proof: see [Roadmap: hiding the Google ID](#roadmap-hiding-the-google-id).
 - **Not proof of personhood.** One Google account is one identity. That raises the cost of sybils without promising one human.
 - **Beta money features.** Totient Account and gift links are unaudited, so keep amounts small.
 
@@ -196,6 +196,23 @@ Totient went through a 17-finding security review, and the `v2` realms fix all o
 | **Passkeys (WebAuthn)** | Device P-256 hardware signature | None beyond the chain | Unlinked to any Web2 identity | Per-device passkey sync; no Google account recovery |
 
 </details>
+
+## Roadmap: hiding the Google ID
+
+Today Totient is pseudonymous. No email, name or photo reaches the chain, but Google's per-account `sub` is inside the token in the public `Login` transaction. The next step is to keep `sub` off chain entirely.
+
+**The plan**
+- **Prove instead of reveal.** The browser (or a prover it chooses) makes a zero-knowledge proof that it holds a Google token with a valid RS256 signature, the right audience, and a nonce bound to the session key. The token itself never goes on chain.
+- **A salted identity.** The realm sees only `Identity = H(issuer, clientID, sub, salt)`. Without the salt, nobody can link that identity to a Google account.
+- **Verified in Gno.** A Groth16 verifier in a new login realm checks the proof, then opens the same kind of session as today. Importing realms keep calling `Authorize` and don't change.
+
+**Open problems, stated plainly**
+- **Curve choice.** Cheap Groth16 verification needs BN254, which mainnet has natively. The Ethereum Foundation flagged BN254's security margin, and Gno is discussing whether to keep allowing it in new mainnet realms ([#6572](https://github.com/gnolang/gno/issues/6572), [#6636](https://github.com/gnolang/gno/issues/6636)). We will follow that decision.
+- **Salt custody.** A lost salt means a lost identity, and a salt service means trusting it. We want a design that keeps "no seed phrase" true, for example a salt derived inside a threshold service or recoverable through the linked wallet.
+- **Circuit and setup.** An RS256 + SHA-256 + JWT circuit is about a million constraints, as in [Sui's zkLogin](https://arxiv.org/abs/2401.11735). It needs a multi-party setup, a prover that works on phones, and an outside audit before any real GNOT depends on it.
+- **The past stays public.** Logins made before the switch keep their `sub` on chain. Users who care can start a fresh identity.
+
+We are not shipping a rushed version: a bug in a proof system would let anyone act as any user. This work starts after the hackathon, once Gno settles the curve question.
 
 ## Deployments
 
