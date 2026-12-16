@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img alt="Gno.land onyx-1 live" src="https://img.shields.io/badge/Gno.land-onyx--1_live-050505?style=flat-square&labelColor=141418&color=6fd3a0" />
+  <img alt="Gno.land mainnet live" src="https://img.shields.io/badge/Gno.land-mainnet_live-050505?style=flat-square&labelColor=141418&color=6fd3a0" />
   <img alt="RS256 verify 5.11M gas" src="https://img.shields.io/badge/RS256_verify-5.11M_gas-050505?style=flat-square&labelColor=141418&color=f2f2f2" />
   <img alt="Wycheproof 259/259" src="https://img.shields.io/badge/Wycheproof_RSA-259%2F259-050505?style=flat-square&labelColor=141418&color=6fd3a0" />
   <img alt="Mutation checks 25/25" src="https://img.shields.io/badge/mutation_checks-25%2F25-050505?style=flat-square&labelColor=141418&color=f2f2f2" />
@@ -203,7 +203,25 @@ We are not shipping a rushed version: a bug in a proof system would let anyone a
 
 ## Deployments
 
-Live on `onyx-1`. Deployed code is immutable, so hardened versions ship at new paths and older ones stay live.
+### Mainnet (`gnoland-1`)
+
+The web app runs on mainnet. Google keys use a 3-hour public delay.
+
+| What | Path |
+| :--- | :--- |
+| Front page | [`gno.land/r/nym-totient000/totient`](https://gno.land/r/nym-totient000/totient) |
+| RS256 verifier | [`gno.land/p/nym-totient000/rs256`](https://gno.land/p/nym-totient000/rs256) |
+| Token parser | [`gno.land/p/nym-totient000/jwt`](https://gno.land/p/nym-totient000/jwt) |
+| Login realm | [`gno.land/r/nym-totient000/totient/v2`](https://gno.land/r/nym-totient000/totient/v2) |
+| 2-of-3 key registry | [`gno.land/r/nym-totient000/totient/keys/v2`](https://gno.land/r/nym-totient000/totient/keys/v2) |
+| Account and gift links | [`gno.land/r/nym-totient000/totient/account/v2`](https://gno.land/r/nym-totient000/totient/account/v2) |
+| Poll | [`gno.land/r/nym-totient000/totient/poll/v2`](https://gno.land/r/nym-totient000/totient/poll/v2) |
+| Guestbook | [`gno.land/r/nym-totient000/totient/guestbook/v2`](https://gno.land/r/nym-totient000/totient/guestbook/v2) |
+| Attack Lab | [`gno.land/r/nym-totient000/totient/lab`](https://gno.land/r/nym-totient000/totient/lab) |
+
+### Testnet (`onyx-1`)
+
+Deployed code is immutable, so hardened versions ship at new paths and older ones stay live.
 
 <details>
 <summary><strong>All packages and realms</strong></summary>
