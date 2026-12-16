@@ -456,36 +456,33 @@ export default function AccountClient() {
                 {note.text}
               </p>
             )}
+
+            {stats && (
+              <dl className="cp-stats">
+                <div>
+                  <dt>GNOT held</dt>
+                  <dd>{fmtGnot(stats.totalEscrowed).replace(" GNOT", "")}</dd>
+                </div>
+                <div>
+                  <dt>Accounts</dt>
+                  <dd>{stats.accounts}</dd>
+                </div>
+                <div>
+                  <dt>Deposits</dt>
+                  <dd>{stats.deposits}</dd>
+                </div>
+                <div>
+                  <dt>Sends</dt>
+                  <dd>{stats.sends + stats.transfers}</dd>
+                </div>
+              </dl>
+            )}
           </section>
         </BorderBeam>
       </div>
-
-      {stats && (
-        <dl className="cp-stats">
-          <div>
-            <dt>Escrowed</dt>
-            <dd>{fmtGnot(stats.totalEscrowed)}</dd>
-          </div>
-          <div>
-            <dt>Accounts</dt>
-            <dd>{stats.accounts}</dd>
-          </div>
-          <div>
-            <dt>Deposits</dt>
-            <dd>{stats.deposits}</dd>
-          </div>
-          <div>
-            <dt>Sends</dt>
-            <dd>{stats.sends + stats.transfers}</dd>
-          </div>
-        </dl>
-      )}
-
       {trace && (
-        <details className="card trace">
-          <summary style={{ cursor: "pointer" }}>
-            See exactly what your session signed for <span className="mono">{REALMS.account}</span>
-          </summary>
+        <details className="card signed-panel">
+          <summary>See exactly what you signed</summary>
           <SignedBytes callerRealm={REALMS.account} action={trace.action} seq={trace.seq} sig={trace.sig} />
         </details>
       )}

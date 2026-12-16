@@ -370,6 +370,13 @@
     margin-top: 10px;
     font-size: 13px;
   }
+  .signed-panel > summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .signed-panel[open] > summary {
+    margin-bottom: 14px;
+  }
   .signed summary,
   .checks summary {
     cursor: pointer;
