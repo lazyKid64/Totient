@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
-import ButtonSwitch from "@/components/ButtonSwitch";
+import { Geist, Geist_Mono } from "next/font/google";
 import PromptAlertHost from "@/components/PromptAlertHost";
 import "./globals.css";
-import "./silver.css";
+import "./theme.css";
+
+// Served from our own site: next/font downloads them once at build time.
+const sans = Geist({ subsets: ["latin"], variable: "--font-geist" });
+const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {
   title: "Totient: Google sign-in verified on Gno.land",
@@ -12,10 +16,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-btn="keystone">
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <body>
         {children}
-        {process.env.NEXT_PUBLIC_UI_PREVIEW === "1" && <ButtonSwitch />}
         <PromptAlertHost />
       </body>
     </html>

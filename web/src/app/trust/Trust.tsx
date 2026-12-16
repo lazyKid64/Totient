@@ -150,9 +150,7 @@ function Stat({ big, label, delay = 0 }: { big: string; label: string; delay?: n
   return (
     <BorderBeam className="grid min-w-0 rounded-2xl" speed={6} delay={delay} length={14}>
       <div className="card" style={{ padding: 18 }}>
-        <p className="mono" style={{ margin: 0, fontSize: 28 }}>
-          {big}
-        </p>
+        <p style={{ margin: 0, fontSize: 28 }}>{big}</p>
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>
           {label}
         </p>

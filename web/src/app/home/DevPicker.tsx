@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { REALMS } from "@/lib/config";
 import { PRESETS, realmFile } from "../build/presets";
+import Button from "@/components/ui/button";
 
 /** Working realm code for each /build preset, with the Totient calls lit. */
 export default function DevPicker() {
@@ -30,9 +30,9 @@ export default function DevPicker() {
             </button>
           ))}
         </div>
-        <Link className="btn" href="/build" style={{ marginTop: 28 }}>
+        <Button variant="dark" href="/build" style={{ marginTop: 28 }}>
           Open the realm builder
-        </Link>
+        </Button>
       </div>
       <pre id="dev-code" role="tabpanel" aria-labelledby={`dev-${id}`} tabIndex={0}>
         {code.split(/(totient\.\w+)/).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part))}

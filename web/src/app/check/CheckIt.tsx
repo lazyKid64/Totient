@@ -6,6 +6,7 @@ import { CHAIN_ID, realmUrl } from "@/lib/config";
 import { signInHref } from "@/lib/returnto";
 import { loadActive } from "@/lib/session";
 import { base64ToBytes, checkLogin, googleModulus, normalizeHash, type Verdict } from "@/lib/txcheck";
+import Button from "@/components/ui/button";
 
 // Google's key list, fetched by the browser itself (CORS allows it).
 const GOOGLE_CERTS = "https://www.googleapis.com/oauth2/v3/certs";
@@ -103,15 +104,15 @@ export default function CheckIt() {
               autoComplete="off"
               style={{ flex: "1 1 320px", minWidth: 0 }}
             />
-            <button className="btn" type="submit" disabled={busy || input.trim() === ""}>
+            <Button variant="dark" type="submit" disabled={busy || input.trim() === ""}>
               {busy ? "Checking…" : "Check it"}
-            </button>
+            </Button>
           </form>
           <p className="muted" style={{ margin: "12px 0 0", fontSize: 14 }}>
             {mine ? (
-              <button
-                className="btn"
-                type="button"
+              <Button
+                variant="dark"
+
                 disabled={busy}
                 onClick={() => {
                   setInput(mine);
@@ -119,7 +120,7 @@ export default function CheckIt() {
                 }}
               >
                 Check my last sign-in
-              </button>
+              </Button>
             ) : (
               <>
                 No hash to hand?{" "}

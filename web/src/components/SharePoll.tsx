@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import QRCode from "qrcode";
+import Button from "@/components/ui/button";
 
 /** A link and a QR code for one poll: "vote with Google, no wallet". */
 export default function SharePoll({ id, question }: { id: number; question: string }) {
@@ -19,9 +20,9 @@ export default function SharePoll({ id, question }: { id: number; question: stri
 
   return (
     <div style={{ width: "100%" }}>
-      <button className="btn" type="button" onClick={() => void toggle()} aria-expanded={open} style={{ marginTop: 12 }}>
+      <Button variant="dark" onClick={() => void toggle()} aria-expanded={open} style={{ marginTop: 12 }}>
         {open ? "Hide share" : "Share this poll"}
-      </button>
+      </Button>
       {open && (
         <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "center", marginTop: 16 }}>
           {qr && (
@@ -33,14 +34,14 @@ export default function SharePoll({ id, question }: { id: number; question: stri
             <span className="mono muted" style={{ wordBreak: "break-all" }}>
               {url}
             </span>
-            <button
-              className="btn"
-              type="button"
+            <Button
+              variant="dark"
+
               onClick={() => void navigator.clipboard.writeText(url).then(() => setCopied(true))}
               style={{ justifySelf: "start" }}
             >
               {copied ? "Link copied" : "Copy link"}
-            </button>
+            </Button>
           </div>
         </div>
       )}

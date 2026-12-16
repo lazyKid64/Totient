@@ -11,6 +11,7 @@ import { type Active, loadActive, SESSION_EVENT, saveLast, signAction } from "@/
 import RelayerStrip from "@/components/RelayerStrip";
 import SignedBytes from "@/components/SignedBytes";
 import { BorderBeam } from "@/components/ui/border-beam";
+import Button from "@/components/ui/button";
 
 type Poll = { id: number; question: string; options: string[]; counts: number[]; closes: number; open: boolean };
 type Note = { pollId: number; kind: "ok" | "err"; text: string };
@@ -96,6 +97,7 @@ export default function Polls() {
         text: `Vote counted in block ${r.height.toLocaleString()} for ${r.gasUsed.toLocaleString()} gas. The poll realm asked the login realm who signed it, and got your identity back. Try reusing this signature on the Sign in page.`,
       });
       await refresh();
+      return true;
     } catch (e) {
       const msg = (e as Error).message;
       setNote({ pollId: p.id, kind: "err", text: msg });
@@ -138,6 +140,7 @@ export default function Polls() {
         text: "Vote recorded from your linked wallet: the poll realm looked up its Google identity with IdentityOf.",
       });
       await refresh();
+      return true;
     } catch (e) {
       const msg = (e as Error).message;
       setNote({ pollId: p.id, kind: "err", text: msg });
@@ -197,26 +200,28 @@ export default function Polls() {
                         </div>
                       </div>
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
-                        <button
-                          className="btn"
-                          style={{ padding: "8px 16px" }}
+                        <Button
+                          variant="dark"
+                          size="sm"
                           disabled={!session || !p.open || busy !== null}
-                          onClick={() => void vote(p, i)}
+                          sentLabel="Voted"
+                          onClick={() => vote(p, i)}
                           aria-label={`Vote for ${o}`}
                         >
                           {busy === p.id ? "…" : "Vote"}
-                        </button>
+                        </Button>
                         {canWalletVote && (
-                          <button
-                            className="btn"
-                            style={{ padding: "8px 14px", fontSize: 13 }}
+                          <Button
+                            variant="dark"
+                            size="sm"
                             disabled={!p.open || busy !== null}
-                            onClick={() => void voteWithWallet(p, i)}
+                            sentLabel="Voted"
+                            onClick={() => voteWithWallet(p, i)}
                             title="Vote directly using a wallet linked to your Google identity"
                             aria-label={`Vote with linked wallet for ${o}`}
                           >
                             Wallet
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </li>

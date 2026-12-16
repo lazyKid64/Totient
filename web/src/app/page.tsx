@@ -4,7 +4,9 @@ import Footer from "@/components/Footer";
 import Ribbon from "@/components/Ribbon";
 import { ACCOUNT_ENABLED } from "@/lib/config";
 import DevPicker from "./home/DevPicker";
+import CheckRing from "./home/CheckRing";
 import LiveStats from "./home/LiveStats";
+import Button from "@/components/ui/button";
 
 function Go({ children }: { children: string }) {
   return (
@@ -42,18 +44,29 @@ export default function Home() {
               Sign in with Google. A Gno realm checks the signature itself, so any realm can trust who you are. No wallet, no seed phrase.
             </p>
             <div className="row">
-              <Link className="btn primary" href="/app">
+              <Button size="lg" href="/app">
                 Sign in with Google
-              </Link>
-              <Link className="btn" href="/build">
+              </Button>
+              <Button size="lg" variant="dark" href="/build">
                 Build a realm
-              </Link>
+              </Button>
             </div>
           </div>
         </section>
 
         <div className="wrap">
           <LiveStats />
+
+          <section className="sec" aria-labelledby="h-checks">
+            <div className="sec__ring">
+              <div>
+                <h2 id="h-checks">Five checks, one transaction.</h2>
+                <p>Every login runs through all five inside the realm. If any one fails, nothing is written.</p>
+                <p>Drag the ring to turn it, or pick a check.</p>
+              </div>
+              <CheckRing />
+            </div>
+          </section>
 
           <section className="sec" aria-labelledby="h-use">
             <div className="sec__head">
@@ -142,9 +155,7 @@ export default function Home() {
               <div>
                 <h2 id="h-lab">Go ahead, try to break it.</h2>
                 <p>The Attack Lab sends 15 forged tokens to the live realm. Run any of them and watch the chain say no.</p>
-                <Link className="btn primary" href="/lab">
-                  Run an attack
-                </Link>
+                <Button href="/lab">Run an attack</Button>
               </div>
               <ul className="tries">
                 {ATTACKS.map(([t, why]) => (
@@ -166,9 +177,9 @@ export default function Home() {
                   The chain can&apos;t fetch Google&apos;s keys, so attesters post them. That is the one step you trust, and it happens
                   slowly and in public.
                 </p>
-                <Link className="btn" href="/trust">
+                <Button variant="dark" href="/trust">
                   See the key registry
-                </Link>
+                </Button>
               </div>
               <dl className="keys">
                 <div>
@@ -191,12 +202,12 @@ export default function Home() {
             <Ribbon tone="night" />
             <h2>Try it with your own Google account.</h2>
             <div className="row">
-              <Link className="btn primary" href="/app">
+              <Button size="lg" href="/app">
                 Sign in with Google
-              </Link>
-              <Link className="btn" href="/features">
+              </Button>
+              <Button size="lg" variant="dark" href="/features">
                 See every feature
-              </Link>
+              </Button>
             </div>
           </section>
         </div>

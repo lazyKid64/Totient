@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { promptAlertFromError } from "@/lib/alert";
 import { BorderBeam } from "@/components/ui/border-beam";
+import Button from "@/components/ui/button";
 
 type Attack = { id: number; name: string; what: string; expect: string; last: string; height: number; runs: number; ok: boolean | null };
 type LabView = { chain: string; runs: number; forgeries: number; attacks: Attack[] };
@@ -115,9 +116,9 @@ export default function Lab() {
                       )}
                     </td>
                     <td data-col="action" style={{ ...td, textAlign: "right" }}>
-                      <button className="btn" style={{ padding: "8px 16px" }} disabled={busy !== null} onClick={() => void run(a.id)}>
+                      <Button variant="dark" size="sm" disabled={busy !== null} onClick={() => void run(a.id)}>
                         {busy === a.id ? "…" : "Run"}
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 );
@@ -141,7 +142,7 @@ function Stat({ big, label, good, delay = 0 }: { big: string; label: string; goo
   return (
     <BorderBeam className="grid min-w-0 rounded-2xl" speed={6} delay={delay} length={14}>
       <div className="card" style={{ padding: 18 }}>
-        <p className={`mono ${good ? "ok" : ""}`} style={{ margin: 0, fontSize: 28 }}>
+        <p className={`${good ? "ok" : ""}`} style={{ margin: 0, fontSize: 28 }}>
           {big}
         </p>
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>

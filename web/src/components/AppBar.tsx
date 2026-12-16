@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { promptAlertFromError } from "@/lib/alert";
 import { ACCOUNT_ENABLED, CHAIN_ID, REALMS, realmUrl, VERSION } from "@/lib/config";
+import Button from "@/components/ui/button";
 import { FEATURE_COUNT } from "@/lib/features";
 import { googleAuthUrl } from "@/lib/oauth";
 import { rememberFromLocation } from "@/lib/returnto";
@@ -396,14 +397,9 @@ export default function AppBar({ overlay = false }: { overlay?: boolean }) {
             <span className="gt-dot" aria-hidden="true" />
             <span>{CHAIN_ID}</span>
           </Link>
-          <button
-            type="button"
-            className={`gt-cta ${session ? "gt-cta--signout" : "gt-cta--emerald"}`}
-            disabled={authBusy}
-            onClick={() => void handleAuth()}
-          >
+          <Button size="sm" variant={session ? "dark" : "light"} icon={null} disabled={authBusy} onClick={() => void handleAuth()}>
             {authBusy ? (session ? "Signing out…" : "Signing in…") : session ? "Sign Out" : "Sign In"}
-          </button>
+          </Button>
           <button
             type="button"
             className="gt-burger"

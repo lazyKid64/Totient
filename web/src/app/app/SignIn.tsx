@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { promptAlertFromError } from "@/lib/alert";
 import { CHAIN_ID, REALMS, realmUrl, VERSION } from "@/lib/config";
@@ -25,6 +24,7 @@ import {
   signOut,
   takePending,
 } from "@/lib/session";
+import Button from "@/components/ui/button";
 
 type Phase =
   | { kind: "loading" }
@@ -75,6 +75,21 @@ function Countdown({ until }: { until: number }) {
     </span>
   );
 }
+
+const GOOGLE = (
+  <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+    <path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.8-2.1 5.1-4.4 6.7v5.6h7.1c4.2-3.8 6.6-9.5 6.6-16.3z" />
+    <path
+      fill="#34A853"
+      d="M24 46c5.9 0 10.9-2 14.5-5.3l-7.1-5.6c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.8C8.1 41.3 15.5 46 24 46z"
+    />
+    <path fill="#FBBC05" d="M11.8 28.2c-.4-1.3-.7-2.7-.7-4.2s.3-2.9.7-4.2V14H4.5C3 17 2 20.4 2 24s1 7 2.5 10l7.3-5.8z" />
+    <path
+      fill="#EA4335"
+      d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.2 29.9 2 24 2 15.5 2 8.1 6.7 4.5 14l7.3 5.8c1.7-5.2 6.5-9 12.2-9z"
+    />
+  </svg>
+);
 
 export default function SignIn() {
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
@@ -209,24 +224,9 @@ export default function SignIn() {
 
             {phase.kind === "idle" && (
               <>
-                <button className="btn primary" onClick={() => void start()}>
-                  <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-                    <path
-                      fill="#4285F4"
-                      d="M45.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.8-2.1 5.1-4.4 6.7v5.6h7.1c4.2-3.8 6.6-9.5 6.6-16.3z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M24 46c5.9 0 10.9-2 14.5-5.3l-7.1-5.6c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.8C8.1 41.3 15.5 46 24 46z"
-                    />
-                    <path fill="#FBBC05" d="M11.8 28.2c-.4-1.3-.7-2.7-.7-4.2s.3-2.9.7-4.2V14H4.5C3 17 2 20.4 2 24s1 7 2.5 10l7.3-5.8z" />
-                    <path
-                      fill="#EA4335"
-                      d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.2 29.9 2 24 2 15.5 2 8.1 6.7 4.5 14l7.3 5.8c1.7-5.2 6.5-9 12.2-9z"
-                    />
-                  </svg>
+                <Button size="lg" icon={GOOGLE} onClick={() => void start()}>
                   Continue with Google
-                </button>
+                </Button>
                 <ul className="facts" aria-label="At a glance">
                   <li>
                     <b>0</b> wallets or seed phrases
@@ -290,15 +290,13 @@ export default function SignIn() {
                   </dd>
                 </dl>
                 <div style={{ display: "flex", gap: 12, marginTop: 24, flexWrap: "wrap" }}>
-                  <a className="btn" href={realmUrl(REALMS.login)} target="_blank" rel="noreferrer">
+                  <Button variant="dark" href={realmUrl(REALMS.login)} target="_blank" rel="noreferrer">
                     View the realm
-                  </a>
-                  <Link className="btn primary" href="/poll">
-                    Vote in the demo poll
-                  </Link>
+                  </Button>
+                  <Button href="/poll">Vote in the demo poll</Button>
                   {VERSION === "v2" && (
-                    <button
-                      className="btn"
+                    <Button
+                      variant="dark"
                       onClick={() => {
                         const s = phase.session;
                         void logoutOnChain(s)
@@ -313,17 +311,17 @@ export default function SignIn() {
                       }}
                     >
                       Sign out on chain
-                    </button>
+                    </Button>
                   )}
-                  <button
-                    className="btn"
+                  <Button
+                    variant="dark"
                     onClick={() => {
                       signOut();
                       setPhase({ kind: "idle" });
                     }}
                   >
                     Forget this session
-                  </button>
+                  </Button>
                 </div>
                 {phase.notice && (
                   <p className="notice" role="status" style={{ marginTop: 16 }}>
@@ -339,9 +337,9 @@ export default function SignIn() {
                 <p className="notice err" role="alert">
                   {phase.message}
                 </p>
-                <button className="btn" style={{ marginTop: 16 }} onClick={() => setPhase({ kind: "idle" })}>
+                <Button variant="dark" style={{ marginTop: 16 }} onClick={() => setPhase({ kind: "idle" })}>
                   Try again
-                </button>
+                </Button>
               </>
             )}
           </section>

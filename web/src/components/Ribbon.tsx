@@ -3,8 +3,8 @@
 import { useEffect, useRef } from "react";
 
 // The light ribbons of the Totient hero, as one WebGL pass. `tone="night"`
-// is the hero: silver light on black that melts into the silver page below.
-// `tone="silver"` is the same ribbon pressed into the grey page, drawn once
+// is the hero: silver light on black that melts into the grey page below.
+// `tone="page"` is the same ribbon pressed into the grey page, drawn once
 // and left still, behind page titles.
 const FS = `precision highp float;
 uniform vec2 R;uniform float T,B,S;uniform vec2 P;uniform vec3 G;
@@ -34,7 +34,7 @@ void main(){
  vec3 col;
  if(S>.5){
   float fade=smoothstep(.02,.62,uv.y)*mix(.25,1.,smoothstep(.1,.8,uv.x));
-  col=G+(vec3(1.)-G)*clamp(c.x*1.15,0.,1.)*fade-vec3(.085)*clamp(c.y,0.,1.)*fade+n*.008;
+  col=G+(vec3(1.)-G)*clamp(c.x,0.,1.)*.34*fade+n*.008;
  }else{
   float l=c.x*.85*mix(.25,1.,smoothstep(0.,.85,uv.x))*smoothstep(-.32,.02,p.y);
   float hy=p.y-(.2-.22*p.x); l+=.02+.066*exp(-hy*hy/.09);
@@ -44,7 +44,7 @@ void main(){
  }
  gl_FragColor=vec4(col,1.);}`;
 
-export default function Ribbon({ tone, className }: { tone: "night" | "silver"; className?: string }) {
+export default function Ribbon({ tone, className }: { tone: "night" | "page"; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -70,18 +70,18 @@ export default function Ribbon({ tone, className }: { tone: "night" | "silver"; 
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     const u = (n: string) => gl.getUniformLocation(pr, n);
     const [uR, uT, uB, uP] = [u("R"), u("T"), u("B"), u("P")];
-    const page = /(\d+)\D+(\d+)\D+(\d+)/.exec(getComputedStyle(document.body).backgroundColor)?.slice(1, 4).map(Number) ?? [222, 223, 225];
+    const page = /(\d+)\D+(\d+)\D+(\d+)/.exec(getComputedStyle(document.body).backgroundColor)?.slice(1, 4).map(Number) ?? [30, 31, 34];
     gl.uniform3f(u("G"), page[0] / 255, page[1] / 255, page[2] / 255);
-    gl.uniform1f(u("S"), tone === "silver" ? 1 : 0);
+    gl.uniform1f(u("S"), tone === "page" ? 1 : 0);
 
-    const still = tone === "silver" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = tone === "page" || matchMedia("(prefers-reduced-motion: reduce)").matches;
     let t = 4;
     let last = performance.now();
     let raf = 0;
     let seen = true;
     const ptr = { x: 0.3, y: 0.2 };
     const to = { x: 0.3, y: 0.2 };
-    let bend = tone === "silver" ? 0 : 0.2;
+    let bend = tone === "page" ? 0 : 0.2;
     let inside = false;
 
     const draw = () => {

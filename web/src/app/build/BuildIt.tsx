@@ -5,6 +5,7 @@ import { BorderBeam } from "@/components/ui/border-beam";
 import { CHAIN_ID, REALMS } from "@/lib/config";
 import { actionMessage, toHex } from "@/lib/encoding";
 import { PRESETS, realmFile } from "./presets";
+import Button from "@/components/ui/button";
 
 export default function BuildIt() {
   const [preset, setPreset] = useState(PRESETS[0]);
@@ -32,7 +33,7 @@ export default function BuildIt() {
                 type="button"
                 role="radio"
                 aria-checked={p.id === preset.id}
-                className={p.id === preset.id ? "btn primary" : "btn"}
+                className="seg"
                 onClick={() => {
                   setPreset(p);
                   setCopied(false);
@@ -82,9 +83,9 @@ export default function BuildIt() {
             <h2 className="hd" style={{ fontSize: 20, margin: 0 }}>
               Your realm
             </h2>
-            <button className="btn" type="button" onClick={() => void navigator.clipboard.writeText(code).then(() => setCopied(true))}>
+            <Button variant="dark" onClick={() => void navigator.clipboard.writeText(code).then(() => setCopied(true))}>
               {copied ? "Copied" : "Copy code"}
-            </button>
+            </Button>
           </div>
           <pre className="code" style={{ margin: 0 }}>
             {code}

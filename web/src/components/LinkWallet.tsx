@@ -12,6 +12,7 @@ import { promptAlertFromError } from "@/lib/alert";
 import { googleAuthUrl } from "@/lib/oauth";
 import { REALMS, VERSION } from "@/lib/config";
 import { type Active, newPending, nonceFor, signAction } from "@/lib/session";
+import Button from "@/components/ui/button";
 
 type AdenaResponse = { status?: string; data?: { address?: string; hash?: string }; message?: string };
 type Adena = {
@@ -109,9 +110,9 @@ export default function LinkWallet({ session, autoStart = false }: { session?: A
         and pays its gas.
         {VERSION === "v2" && " You approve with Google for this wallet only, so a stolen session key can never link a wallet."}
       </p>
-      <button className="btn" onClick={() => void link()} disabled={state.kind === "busy"}>
+      <Button variant="dark" onClick={() => void link()} disabled={state.kind === "busy"}>
         {state.kind === "busy" ? "Connecting Adena…" : "Link with Adena"}
-      </button>
+      </Button>
       {state.text && (
         <p
           className={`notice ${state.kind === "err" ? "err" : ""}`}

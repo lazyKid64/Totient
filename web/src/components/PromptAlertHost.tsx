@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ALERT_EVENT, type PromptAlertPayload } from "@/lib/alert";
+import Button from "@/components/ui/button";
 
 /** Global frosted-glass prompt alert dialog for reverts, missing wallet, and errors. */
 export default function PromptAlertHost() {
@@ -55,17 +55,17 @@ export default function PromptAlertHost() {
         <div className="gt-alert__actions">
           {alert.action &&
             (alert.action.external ? (
-              <a href={alert.action.href} target="_blank" rel="noreferrer" className="btn" onClick={() => setAlert(null)}>
+              <Button variant="dark" href={alert.action.href} target="_blank" rel="noreferrer" onClick={() => setAlert(null)}>
                 {alert.action.label} ↗
-              </a>
+              </Button>
             ) : (
-              <Link href={alert.action.href} className="btn" onClick={() => setAlert(null)}>
+              <Button variant="dark" href={alert.action.href} onClick={() => setAlert(null)}>
                 {alert.action.label}
-              </Link>
+              </Button>
             ))}
-          <button ref={okRef} type="button" className="btn primary" onClick={() => setAlert(null)}>
+          <Button ref={okRef} onClick={() => setAlert(null)}>
             OK
-          </button>
+          </Button>
         </div>
       </div>
     </div>

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ACCOUNT_ENABLED, REALMS, realmUrl } from "@/lib/config";
 import type { Active } from "@/lib/session";
 import { BorderBeam } from "@/components/ui/border-beam";
+import Button from "@/components/ui/button";
 
 type Me = {
   session: { identity: string; expires: number; nextSeq: number } | null;
@@ -53,9 +54,9 @@ export default function MyAccount({ session }: { session: Active }) {
           <h2 id="me-title" className="hd" style={{ fontSize: 22, margin: 0 }}>
             What the chain knows about you
           </h2>
-          <button className="btn" style={{ padding: "8px 16px", fontSize: 13 }} disabled={refreshing} onClick={() => void load()}>
+          <Button variant="dark" size="sm" disabled={refreshing} onClick={() => void load()}>
             {refreshing ? "Refreshing…" : "Refresh"}
-          </button>
+          </Button>
         </div>
 
         {err && <p className="notice err">{err}</p>}
@@ -143,19 +144,19 @@ export default function MyAccount({ session }: { session: Active }) {
               </div>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                 {ACCOUNT_ENABLED && (
-                  <Link className="btn" style={{ padding: "8px 16px", fontSize: 13 }} href="/account">
+                  <Button variant="dark" size="sm" href="/account">
                     Totient Account
-                  </Link>
+                  </Button>
                 )}
-                <Link className="btn" style={{ padding: "8px 16px", fontSize: 13 }} href="/guestbook">
+                <Button variant="dark" size="sm" href="/guestbook">
                   {me.guestbook ? "Update guestbook entry" : "Sign the guestbook"}
-                </Link>
-                <Link className="btn" style={{ padding: "8px 16px", fontSize: 13 }} href="/lab">
+                </Button>
+                <Button variant="dark" size="sm" href="/lab">
                   Try Attack Lab
-                </Link>
-                <Link className="btn" style={{ padding: "8px 16px", fontSize: 13 }} href="/gas">
+                </Button>
+                <Button variant="dark" size="sm" href="/gas">
                   Inspect gas
-                </Link>
+                </Button>
               </div>
             </div>
 
