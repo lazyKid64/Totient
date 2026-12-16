@@ -207,6 +207,13 @@ We are not shipping a rushed version: a bug in a proof system would let anyone a
 
 The web app runs on mainnet. Google keys use a 3-hour public delay.
 
+**Ran for real on mainnet**
+- Google sign-ins accepted by the [login realm](https://gno.land/r/nym-totient000/totient/v2), which shows the live count
+- A vote from a Google user with no wallet: [transaction](https://gnoscan.io/transactions/details?txhash=9fEw1LyP%2F%2FYShfJXHkC3yLzYXCZDW3bURVUdESXMHZo%3D)
+- A guestbook entry: [transaction](https://gnoscan.io/transactions/details?txhash=ApilpeI5kE6%2BUjA0XgrSdRCrD4x0zHr8hsK0Oi0ZgQo%3D)
+- A gift link made by one Google account and claimed by another: [created](https://gnoscan.io/transactions/details?txhash=UBiY0DuFIlGY%2Be7zuGU3%2FsnrQbbF0umQ8AGJZKo8t%2F0%3D), [claimed](https://gnoscan.io/transactions/details?txhash=cw3k3hDAgJrf0%2F%2FEj2UrOOuP40PcydzIRuTww22DyNg%3D)
+- All 15 Attack Lab forgeries refused, 0 accepted: [results on chain](https://gno.land/r/nym-totient000/totient/lab)
+
 | What | Path |
 | :--- | :--- |
 | Front page | [`gno.land/r/nym-totient000/totient`](https://gno.land/r/nym-totient000/totient) |
