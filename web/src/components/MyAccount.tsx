@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ACCOUNT_ENABLED, REALMS, realmUrl } from "@/lib/config";
+import { REALMS, realmUrl } from "@/lib/config";
 import type { Active } from "@/lib/session";
 import { BorderBeam } from "@/components/ui/border-beam";
 import Button from "@/components/ui/button";
@@ -127,38 +127,6 @@ export default function MyAccount({ session }: { session: Active }) {
                 pseudonym, not anonymous
               </dd>
             </dl>
-
-            <div
-              style={{
-                borderTop: "1px solid var(--line)",
-                paddingTop: 16,
-                display: "grid",
-                gap: 10,
-              }}
-            >
-              <div
-                className="muted"
-                style={{ fontSize: 12, fontFamily: "var(--mono)", textTransform: "uppercase", letterSpacing: "0.08em" }}
-              >
-                Use this session across realms
-              </div>
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                {ACCOUNT_ENABLED && (
-                  <Button variant="dark" size="sm" href="/account">
-                    Totient Account
-                  </Button>
-                )}
-                <Button variant="dark" size="sm" href="/guestbook">
-                  {me.guestbook ? "Update guestbook entry" : "Sign the guestbook"}
-                </Button>
-                <Button variant="dark" size="sm" href="/lab">
-                  Try Attack Lab
-                </Button>
-                <Button variant="dark" size="sm" href="/gas">
-                  Inspect gas
-                </Button>
-              </div>
-            </div>
 
             <dl className="cp-stats">
               <div>

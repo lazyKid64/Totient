@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { promptAlertFromError } from "@/lib/alert";
-import { CHAIN_ID, REALMS, realmUrl, VERSION } from "@/lib/config";
+import { ACCOUNT_ENABLED, CHAIN_ID, REALMS, realmUrl, VERSION } from "@/lib/config";
 import { googleAuthUrl, parseReturn, peek } from "@/lib/oauth";
 import { rememberFromLocation, takeReturn } from "@/lib/returnto";
 import BreakIt from "@/components/BreakIt";
@@ -335,6 +335,7 @@ export default function SignIn() {
                   </p>
                 )}
                 <LinkWallet session={phase.session} autoStart={autoLink} />
+                <SessionLinks />
               </>
             )}
 
@@ -384,6 +385,37 @@ export default function SignIn() {
       )}
       <RelayerStrip />
     </>
+  );
+}
+
+/** Other realms and pages that accept this session, as equal buttons. */
+function SessionLinks() {
+  return (
+    <nav aria-labelledby="links-title" style={{ marginTop: 32, borderTop: "1px solid var(--line)", paddingTop: 24 }}>
+      <h2 id="links-title" className="hd" style={{ fontSize: 22, margin: "0 0 16px" }}>
+        Use this session across realms
+      </h2>
+      <div className="btns">
+        {ACCOUNT_ENABLED ? (
+          <Button variant="dark" href="/account">
+            Totient Account
+          </Button>
+        ) : (
+          <Button variant="dark" href="/poll">
+            Live poll
+          </Button>
+        )}
+        <Button variant="dark" href="/guestbook">
+          Guestbook
+        </Button>
+        <Button variant="dark" href="/lab">
+          Attack Lab
+        </Button>
+        <Button variant="dark" href="/gas">
+          Gas and limits
+        </Button>
+      </div>
+    </nav>
   );
 }
 
