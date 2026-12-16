@@ -656,12 +656,12 @@
   /* ---------- Home ---------- */
   .hero {
     position: relative;
-    min-height: calc(100svh + 170px);
+    min-height: calc(100svh + 212px);
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    gap: clamp(40px, 8svh, 84px);
-    padding: 130px 0 200px;
+    gap: clamp(36px, 5svh, 56px);
+    padding: 184px 0 222px;
   }
   .hero .wrap {
     width: 100%;
@@ -674,6 +674,72 @@
       rgba(0, 0, 0, 0.28) calc(100% - 66px),
       transparent
     );
+  }
+  /* The ribbon of features across the fade from black to grey. */
+  .frun {
+    position: absolute;
+    inset: auto 0 72px;
+    overflow: hidden;
+    background: var(--night);
+    border-block: 1px solid var(--line2);
+  }
+  .frun__track {
+    display: flex;
+    width: max-content;
+    min-width: 200%;
+    animation: feature-run 52s linear infinite;
+  }
+  .frun:hover .frun__track,
+  .frun:focus-within .frun__track {
+    animation-play-state: paused;
+  }
+  .frun ul {
+    flex: 1 0 auto;
+    display: flex;
+    justify-content: space-around;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .frun li {
+    display: flex;
+    align-items: center;
+  }
+  .frun li::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    background: var(--mark);
+  }
+  .frun a {
+    padding: 19px 34px 19px 16px;
+    color: var(--ink);
+    font-size: 19px;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .frun a:focus-visible {
+    outline-offset: -6px;
+  }
+  @keyframes feature-run {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .frun {
+      overflow-x: auto;
+    }
+    .frun__track {
+      min-width: 100%;
+      animation: none;
+    }
+    .frun ul + ul {
+      display: none;
+    }
+  }
+  .hero + .wrap > .sec:first-child {
+    padding-top: 48px;
   }
   .hero h1 {
     margin: 0 0 26px;

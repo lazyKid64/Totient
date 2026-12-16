@@ -5,6 +5,7 @@ import Ribbon from "@/components/Ribbon";
 import { ACCOUNT_ENABLED } from "@/lib/config";
 import DevPicker from "./home/DevPicker";
 import CheckRing from "./home/CheckRing";
+import FeatureRun from "./home/FeatureRun";
 import LiveStats from "./home/LiveStats";
 import Button from "@/components/ui/button";
 
@@ -57,6 +58,7 @@ export default function Home() {
           <div className="wrap">
             <LiveStats />
           </div>
+          <FeatureRun />
         </section>
 
         <div className="wrap">

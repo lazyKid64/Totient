@@ -56,10 +56,10 @@
 }
 .dark {
   --accent: #6fd3a0;
-  --neutral-1: #2b2c30;
-  --neutral-2: #1d1e21;
-  --edge-1: rgba(255, 255, 255, 0.22);
-  --edge-2: rgba(255, 255, 255, 0.08);
+  --neutral-1: #000;
+  --neutral-2: #000;
+  --edge-1: rgba(255, 255, 255, 0.34);
+  --edge-2: rgba(255, 255, 255, 0.16);
   --shine: rgba(255, 255, 255, 0.18);
   color: #f2f2f2;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
