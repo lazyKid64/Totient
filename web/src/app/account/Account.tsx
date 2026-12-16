@@ -342,7 +342,7 @@ export default function AccountClient() {
                   padding: "10px 12px",
                   borderRadius: 10,
                   border: "1px solid var(--line2)",
-                  background: "#050505",
+                  background: "var(--well)",
                   color: "var(--ink)",
                   fontSize: 12,
                 }}
@@ -365,7 +365,7 @@ export default function AccountClient() {
                   padding: "10px 12px",
                   borderRadius: 10,
                   border: "1px solid var(--line2)",
-                  background: "#050505",
+                  background: "var(--well)",
                   color: "var(--ink)",
                 }}
               />
@@ -423,7 +423,7 @@ export default function AccountClient() {
                   padding: "10px 12px",
                   borderRadius: 10,
                   border: "1px solid var(--line2)",
-                  background: "#050505",
+                  background: "var(--well)",
                   color: "var(--ink)",
                   fontSize: 12,
                 }}
@@ -441,7 +441,7 @@ export default function AccountClient() {
                   padding: "10px 12px",
                   borderRadius: 10,
                   border: "1px solid var(--line2)",
-                  background: "#050505",
+                  background: "var(--well)",
                   color: "var(--ink)",
                 }}
               />

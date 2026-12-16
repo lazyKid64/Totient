@@ -1,5 +1,6 @@
 import AppBar from "@/components/AppBar";
 import FlowBackground from "@/components/FlowBackground";
+import Footer from "@/components/Footer";
 import PageBanner from "@/components/PageBanner";
 import { CHAIN_ID } from "@/lib/config";
 import Lab from "./Lab";
@@ -9,7 +10,7 @@ export const metadata = { title: "Attack Lab · Totient" };
 export default function LabPage() {
   return (
     <div className="stage">
-      <FlowBackground height={1400} seed={13} />
+      <FlowBackground />
       <AppBar />
       <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96 }}>
         <PageBanner eyebrow={`${CHAIN_ID} · totient/lab`} title="Attack Lab" maxWidth={760}>
@@ -19,6 +20,7 @@ export default function LabPage() {
         </PageBanner>
         <Lab />
       </main>
+      <Footer />
     </div>
   );
 }

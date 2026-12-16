@@ -10,8 +10,7 @@ const isDev = process.env.NODE_ENV === "development";
 // be read out at all. Script files are hash-checked (experimental.sri).
 // Inline scripts stay allowed: Next streams page data in inline scripts, and
 // nonces would force every page to render per request, which cacheComponents
-// (partial prerendering) does not support. The landing page sets its own,
-// stricter policy in src/app/route.ts.
+// (partial prerendering) does not support.
 const cspWith = (connect: string) =>
   [
     "default-src 'self'",
@@ -40,7 +39,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/:path((?!$|check$).*)",
+        source: "/:path((?!check$).*)",
         headers: [{ key: "Content-Security-Policy", value: CSP }, ...SECURITY_HEADERS],
       },
       {

@@ -1,5 +1,6 @@
 import AppBar from "@/components/AppBar";
 import FlowBackground from "@/components/FlowBackground";
+import Footer from "@/components/Footer";
 import PageBanner from "@/components/PageBanner";
 import { CHAIN_ID } from "@/lib/config";
 import CheckIt from "./CheckIt";
@@ -9,7 +10,7 @@ export const metadata = { title: "Check a login yourself · Totient" };
 export default function CheckPage() {
   return (
     <div className="stage">
-      <FlowBackground height={1200} seed={23} />
+      <FlowBackground />
       <AppBar />
       <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96 }}>
         <PageBanner eyebrow={`${CHAIN_ID} · client verifier`} title="Don't trust us. Check it yourself." maxWidth={780}>
@@ -19,6 +20,7 @@ export default function CheckPage() {
         </PageBanner>
         <CheckIt />
       </main>
+      <Footer />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import AppBar from "@/components/AppBar";
 import FlowBackground from "@/components/FlowBackground";
+import Footer from "@/components/Footer";
 import PageBanner from "@/components/PageBanner";
 import { CHAIN_ID } from "@/lib/config";
 import BuildIt from "./BuildIt";
@@ -9,7 +10,7 @@ export const metadata = { title: "Add Google sign-in to your realm · Totient" }
 export default function BuildPage() {
   return (
     <div className="stage">
-      <FlowBackground height={1200} seed={41} />
+      <FlowBackground />
       <AppBar />
       <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96 }}>
         <PageBanner eyebrow={`${CHAIN_ID} · realm builder`} title="Add Google sign-in to your realm" maxWidth={780}>
@@ -19,6 +20,7 @@ export default function BuildPage() {
         </PageBanner>
         <BuildIt />
       </main>
+      <Footer />
     </div>
   );
 }

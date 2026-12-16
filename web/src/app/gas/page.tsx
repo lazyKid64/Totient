@@ -1,5 +1,6 @@
 import AppBar from "@/components/AppBar";
 import FlowBackground from "@/components/FlowBackground";
+import Footer from "@/components/Footer";
 import PageBanner from "@/components/PageBanner";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { CHAIN_ID } from "@/lib/config";
@@ -41,7 +42,7 @@ const LIMITS: [string, string][] = [
 export default function GasPage() {
   return (
     <div className="stage">
-      <FlowBackground height={1300} seed={19} />
+      <FlowBackground />
       <AppBar />
       <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96, display: "grid", gap: 24 }}>
         <PageBanner eyebrow={`${CHAIN_ID} · gas & limits`} title="What it costs, and what it can't do" maxWidth={760} marginBottom={0}>
@@ -93,6 +94,7 @@ export default function GasPage() {
           ))}
         </div>
       </main>
+      <Footer />
     </div>
   );
 }

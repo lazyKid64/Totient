@@ -177,7 +177,7 @@ export default function Guestbook() {
                 padding: "12px 14px",
                 borderRadius: 10,
                 border: "1px solid var(--line2)",
-                background: "#050505",
+                background: "var(--well)",
                 color: "var(--ink)",
                 font: "inherit",
               }}

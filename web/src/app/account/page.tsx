@@ -1,5 +1,6 @@
 import AppBar from "@/components/AppBar";
 import FlowBackground from "@/components/FlowBackground";
+import Footer from "@/components/Footer";
 import PageBanner from "@/components/PageBanner";
 import { ACCOUNT_ENABLED, CHAIN_ID } from "@/lib/config";
 import AccountClient from "./Account";
@@ -10,7 +11,7 @@ export const metadata = { title: "Totient Account · GNOT Escrow" };
 export default function AccountPage() {
   return (
     <div className="stage">
-      <FlowBackground height={1200} seed={37} />
+      <FlowBackground />
       <AppBar />
       <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96 }}>
         <PageBanner eyebrow={`${CHAIN_ID} · totient/account`} title="Totient Account" maxWidth={740}>
@@ -24,6 +25,7 @@ export default function AccountPage() {
           </div>
         )}
       </main>
+      <Footer />
     </div>
   );
 }

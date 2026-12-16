@@ -1,5 +1,6 @@
 import AppBar from "@/components/AppBar";
 import FlowBackground from "@/components/FlowBackground";
+import Footer from "@/components/Footer";
 import PageBanner from "@/components/PageBanner";
 import { CHAIN_ID, VERSION } from "@/lib/config";
 import VerifyIt from "./VerifyIt";
@@ -9,7 +10,7 @@ export const metadata = { title: "Public proof of an identity · Totient" };
 export default function VerifyPage() {
   return (
     <div className="stage">
-      <FlowBackground height={1200} seed={31} />
+      <FlowBackground />
       <AppBar />
       <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96 }}>
         <PageBanner eyebrow={`${CHAIN_ID} · totient/${VERSION}`} title="Public proof" maxWidth={780}>
@@ -19,6 +20,7 @@ export default function VerifyPage() {
         </PageBanner>
         <VerifyIt />
       </main>
+      <Footer />
     </div>
   );
 }

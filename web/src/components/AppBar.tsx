@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { promptAlertFromError } from "@/lib/alert";
 import { ACCOUNT_ENABLED, CHAIN_ID, REALMS, realmUrl, VERSION } from "@/lib/config";
+import { FEATURE_COUNT } from "@/lib/features";
 import { googleAuthUrl } from "@/lib/oauth";
 import { rememberFromLocation } from "@/lib/returnto";
 import { type Active, loadActive, logoutOnChain, newPending, nonceFor, SESSION_EVENT, signOut } from "@/lib/session";
@@ -48,7 +49,7 @@ const FEATURES_ITEMS: DrawerItem[] = [
     ? [
         {
           title: "Totient Account",
-          desc: "Hold & send GNOT without a wallet (5 GNOT cap)",
+          desc: "Hold, send and gift GNOT without a wallet",
           href: "/account",
           icon: (
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
@@ -60,7 +61,7 @@ const FEATURES_ITEMS: DrawerItem[] = [
       ]
     : []),
   {
-    title: "All 12 Features",
+    title: `All ${FEATURE_COUNT} Features`,
     desc: "Every capability linked to live chain state",
     href: "/features",
     icon: (
@@ -143,12 +144,14 @@ const PROTOCOL_ITEMS: DrawerItem[] = [
   },
 ];
 
-export default function AppBar() {
+/** The site header. `overlay` floats it, clear, over the dark home hero. */
+export default function AppBar({ overlay = false }: { overlay?: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState<DrawerKey>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [session, setSession] = useState<Active | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
+  const [atTop, setAtTop] = useState(true);
   const headerRef = useRef<HTMLElement | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hoverStamp = useRef<{ key: DrawerKey; time: number }>({ key: null, time: 0 });
@@ -235,6 +238,18 @@ export default function AppBar() {
     };
   }, [pathname]);
 
+  useEffect(() => {
+    if (!overlay) return;
+    const onScroll = () => setAtTop(window.scrollY < window.innerHeight * 0.5);
+    const t = setTimeout(onScroll, 0);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [overlay]);
+  const clear = overlay && atTop && !open && !mobileOpen;
+
   const handleAuth = async () => {
     close();
     setMobileOpen(false);
@@ -267,20 +282,25 @@ export default function AppBar() {
   const isProtocolActive = pathname === "/gas";
 
   return (
-    <header ref={headerRef} className="gt-bar" onMouseLeave={scheduleClose} onMouseEnter={clearTimer}>
+    <header
+      ref={headerRef}
+      className={`gt-bar${overlay ? " gt-bar--overlay" : ""}${clear ? " gt-bar--clear" : ""}`}
+      onMouseLeave={scheduleClose}
+      onMouseEnter={clearTimer}
+    >
       <div className="wrap gt-bar__inner">
         {/* Left Brand */}
         <Link href="/" className="brand hd gt-brand" aria-label="Totient home" onClick={close}>
           <svg width="22" height="22" viewBox="64 64 384 384" fill="none" aria-hidden="true">
-            <path d="M 106 92 H 346 V 132 H 276 V 300 H 236 V 132 H 106 Z" fill="#f2f2f2" />
-            <rect x="366" y="92" width="40" height="40" fill="#6fd3a0" />
+            <path d="M 106 92 H 346 V 132 H 276 V 300 H 236 V 132 H 106 Z" fill="currentColor" />
+            <rect x="366" y="92" width="40" height="40" fill="var(--mark)" />
             <path
               d="M 216 202 H 195 A 69 69 0 0 0 195 340 H 317 A 69 69 0 0 0 317 202 H 296"
-              stroke="#f2f2f2"
+              stroke="currentColor"
               strokeWidth="40"
               strokeLinecap="butt"
             />
-            <rect x="236" y="380" width="40" height="40" fill="#f2f2f2" />
+            <rect x="236" y="380" width="40" height="40" fill="currentColor" />
           </svg>
           <span>Totient</span>
         </Link>

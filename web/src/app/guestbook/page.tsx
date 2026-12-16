@@ -1,5 +1,6 @@
 import AppBar from "@/components/AppBar";
 import FlowBackground from "@/components/FlowBackground";
+import Footer from "@/components/Footer";
 import PageBanner from "@/components/PageBanner";
 import { CHAIN_ID, VERSION } from "@/lib/config";
 import Guestbook from "./Guestbook";
@@ -9,7 +10,7 @@ export const metadata = { title: "Guestbook · Totient" };
 export default function GuestbookPage() {
   return (
     <div className="stage">
-      <FlowBackground height={1200} seed={23} />
+      <FlowBackground />
       <AppBar />
       <main className="wrap" style={{ paddingTop: 64, paddingBottom: 96 }}>
         <PageBanner eyebrow={`${CHAIN_ID} · guestbook/${VERSION}`} title="Guestbook" maxWidth={720}>
@@ -18,6 +19,7 @@ export default function GuestbookPage() {
         </PageBanner>
         <Guestbook />
       </main>
+      <Footer />
     </div>
   );
 }
