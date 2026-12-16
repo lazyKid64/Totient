@@ -680,7 +680,8 @@
     position: absolute;
     inset: auto 0 24px;
     overflow: hidden;
-    background: #f8f8f9;
+    background: rgba(255, 255, 255, 0.32);
+    border-block: 1px solid rgba(255, 255, 255, 0.45);
   }
   .frun__track {
     display: flex;
