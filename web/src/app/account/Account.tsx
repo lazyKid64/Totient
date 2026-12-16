@@ -10,6 +10,7 @@ import { type Active, loadActive, SESSION_EVENT, signAction } from "@/lib/sessio
 import RelayerStrip from "@/components/RelayerStrip";
 import SignedBytes from "@/components/SignedBytes";
 import { ACCOUNT_EVENT } from "./GiftLinks";
+import { MOVED_EVENT } from "./History";
 import { BorderBeam } from "@/components/ui/border-beam";
 import Button from "@/components/ui/button";
 
@@ -178,6 +179,7 @@ export default function AccountClient() {
       if (res?.status !== "success") throw new Error(res?.message ?? "The wallet did not send the transaction.");
       setNote({ kind: "ok", text: `Deposited ${fmtGnot(ugnot)} into Totient identity ${id.slice(0, 12)}….` });
       await refresh(loadActive());
+      window.dispatchEvent(new Event(MOVED_EVENT));
       return true;
     } catch (e) {
       const msg = (e as Error).message;
@@ -233,6 +235,7 @@ export default function AccountClient() {
         if (res?.status !== "success") throw new Error(res?.message ?? "The wallet did not send the transaction.");
         setNote({ kind: "ok", text: `Withdrew ${fmtGnot(ugnot)} to ${target} via your linked Adena wallet.` });
         await refresh(loadActive());
+        window.dispatchEvent(new Event(MOVED_EVENT));
         return true;
       }
 
@@ -254,6 +257,7 @@ export default function AccountClient() {
         text: `${mode === "send" ? "Sent" : "Transferred"} ${fmtGnot(ugnot)} in block ${r.height.toLocaleString()} for ${r.gasUsed.toLocaleString()} gas, with no wallet.`,
       });
       await refresh(s);
+      window.dispatchEvent(new Event(MOVED_EVENT));
       return true;
     } catch (e) {
       const msg = (e as Error).message;
