@@ -72,7 +72,7 @@ export default function GasPage() {
           </section>
         </BorderBeam>
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-          A login fits well inside one transaction: onyx-1 blocks hold 3 billion gas, and a login uses under 1% of that.
+          A login fits well inside one transaction: Gno.land blocks hold 3 billion gas, and a login uses under 1% of that.
         </p>
         <section className="card">
           <h2 className="hd">Honest limits</h2>
