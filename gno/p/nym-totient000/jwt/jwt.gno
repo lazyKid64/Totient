@@ -178,11 +178,11 @@ func (t *Token) Expiry() int64 { return t.Claims["exp"].Int }
 // Nonce returns the nonce a session must put in its Google sign-in request
 // (rule 14): base64url(SHA-256 of the length-prefixed fields below).
 // Length prefixes stop two different field splits from hashing alike.
-func Nonce(chainID, realm string, sessionPub []byte, sessionExpiry int64) string {
+func Nonce(chainID, realmPath string, sessionPub []byte, sessionExpiry int64) string {
 	var buf []byte
 	buf = appendField(buf, []byte("totient/v1/nonce"))
 	buf = appendField(buf, []byte(chainID))
-	buf = appendField(buf, []byte(realm))
+	buf = appendField(buf, []byte(realmPath))
 	buf = appendField(buf, sessionPub)
 	var e [8]byte
 	binary.BigEndian.PutUint64(e[:], uint64(sessionExpiry))
