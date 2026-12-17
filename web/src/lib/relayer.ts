@@ -2,7 +2,8 @@ import "server-only";
 import { GnoWallet } from "@gnolang/gno-js-client";
 import { TransactionEndpoint } from "@gnolang/tm2-js-client";
 import { getProvider } from "./chain";
-import { withRelayerLock } from "./guard";
+import { REALMS } from "./config";
+import { FLOOR, once, withRelayerLock } from "./guard";
 
 // The relayer signs and pays for MsgCall transactions on behalf of users who
 // have no wallet. Its mnemonic comes only from the server environment
@@ -98,4 +99,23 @@ export async function relayerInfo(): Promise<{ address: string; balance: number 
   const v = { address: await w.getAddress(), balance: await w.getBalance("ugnot") };
   info = { at: Date.now(), v };
   return v;
+}
+
+// Each sign-in locks about 1.2 GNOT of storage deposit until its session
+// expires. Whoever calls Prune then gets it back. A sign-in prunes too, but
+// not once the balance has passed the floor, so the relayer does it here.
+const PRUNE_GAS = 80_000_000;
+
+/** The relayer's balance. Close to the floor, it first clears expired
+ *  sign-ins to take their deposits back, at most once every 5 minutes. */
+export async function spendableBalance(): Promise<number> {
+  const { balance } = await relayerInfo();
+  if (balance >= FLOOR + 2_000_000 || !(await once("prune", 300))) return balance;
+  try {
+    await relayCall(REALMS.login, "Prune", ["20"], PRUNE_GAS);
+  } catch {
+    return balance; // nothing was reclaimed
+  }
+  info = null;
+  return (await relayerInfo()).balance;
 }

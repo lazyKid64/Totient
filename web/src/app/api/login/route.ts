@@ -3,11 +3,13 @@ import { REALMS } from "@/lib/config";
 import { keyStatus, readSession } from "@/lib/chain";
 import { realmReason } from "@/lib/errors";
 import { admitRequest, admitSpend, put, sha256hex } from "@/lib/guard";
-import { relayCall, relayerInfo } from "@/lib/relayer";
+import { relayCall, spendableBalance } from "@/lib/relayer";
 import { parseEval } from "@/lib/evalparse";
 import { LoginRejected, precheckLogin } from "@/lib/verify";
 
-const LOGIN_GAS = 40_000_000; // measured 25.1M on a gno v1.8.1-rc.1 node
+// A login also deletes up to 8 expired sessions and nonces. Measured: 29-38M
+// with nothing to delete, 51M with 8.
+const LOGIN_GAS = 80_000_000;
 
 function fail(status: number, error: string) {
   return NextResponse.json({ ok: false, error }, { status });
@@ -46,7 +48,7 @@ export async function POST(req: Request) {
     subjectWindowSec: 86400,
     globalPerHour: 120,
     gas: LOGIN_GAS,
-    balance: async () => (await relayerInfo()).balance,
+    balance: spendableBalance,
     onceKey: `login:${sessionPub}`,
   });
   if (stop) return stop;

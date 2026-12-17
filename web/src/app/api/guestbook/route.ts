@@ -5,7 +5,7 @@ import { readGuestbook, readSession } from "@/lib/chain";
 import { actionMessage, fromHex } from "@/lib/encoding";
 import { realmReason } from "@/lib/errors";
 import { admitRequest, admitSpend } from "@/lib/guard";
-import { relayCall, relayerInfo } from "@/lib/relayer";
+import { relayCall, spendableBalance } from "@/lib/relayer";
 import { PUB_RE } from "@/lib/verify";
 import { cleanMessage, signAction } from "@/lib/guestbook";
 
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
     subjectWindowSec: 3600,
     globalPerHour: 300,
     gas: SIGN_GAS,
-    balance: async () => (await relayerInfo()).balance,
+    balance: spendableBalance,
     onceKey: `act:${sessionPub}:${seq}`,
   });
   if (stop) return stop;

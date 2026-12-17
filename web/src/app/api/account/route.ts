@@ -4,7 +4,7 @@ import { AccountRejected, parseAccountTx, precheckAccountTx } from "@/lib/accoun
 import { accountBalanceOf, accountSessionSpent, knownIdentity, readAccountStats } from "@/lib/chain";
 import { realmReason } from "@/lib/errors";
 import { admitRequest, admitSpend } from "@/lib/guard";
-import { relayCall, relayerInfo } from "@/lib/relayer";
+import { relayCall, spendableBalance } from "@/lib/relayer";
 
 const ACCOUNT_GAS = 22_000_000;
 
@@ -61,7 +61,7 @@ export async function POST(req: Request) {
     subjectWindowSec: 3600,
     globalPerHour: 300,
     gas: ACCOUNT_GAS,
-    balance: async () => (await relayerInfo()).balance,
+    balance: spendableBalance,
     onceKey: `act:${tx.sessionPub}:${tx.seq}`,
   });
   if (stop) return stop;

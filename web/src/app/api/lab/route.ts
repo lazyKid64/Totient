@@ -5,7 +5,7 @@ import { realmReason } from "@/lib/errors";
 import { parseEval } from "@/lib/evalparse";
 import { allow, clientIp } from "@/lib/ratelimit";
 import { admitRequest, admitSpend } from "@/lib/guard";
-import { relayCall, relayerInfo } from "@/lib/relayer";
+import { relayCall, spendableBalance } from "@/lib/relayer";
 
 const LAB_GAS = 40_000_000;
 const LAB_ATTACKS = 16; // lab.Count() on chain
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
     subjectWindowSec: 3600,
     globalPerHour: 60,
     gas: LAB_GAS,
-    balance: async () => (await relayerInfo()).balance,
+    balance: spendableBalance,
   });
   if (stop) return stop;
   try {

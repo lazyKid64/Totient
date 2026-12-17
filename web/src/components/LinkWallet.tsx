@@ -47,8 +47,8 @@ export async function finishLink(wallet: string, token: string, pub: string, exp
         value: { caller: addr, send: "", pkg_path: REALMS.login, func: "LinkWallet", args: [token, pub, String(exp)] },
       },
     ],
-    gasFee: 60000,
-    gasWanted: 50000000,
+    gasFee: 90000,
+    gasWanted: 90000000,
   });
   if (res?.status !== "success") throw new Error(res?.message ?? "The wallet did not send the transaction.");
   return `Linked ${addr.slice(0, 10)}…${addr.slice(-6)} to this Google identity for 90 days.`;
