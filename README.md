@@ -15,6 +15,7 @@
 
 <p align="center">
   <a href="https://totient-phi.vercel.app"><strong>Open the app</strong></a> ·
+  <a href="https://youtu.be/ki_N0AQHWrE"><strong>Demo video (3 min)</strong></a> ·
   <a href="docs/INTEGRATE.md">Integrate</a> ·
   <a href="#feature-guide-what-each-feature-does-and-how-it-works">Feature guide</a> ·
   <a href="https://totient-phi.vercel.app/features">Features</a> ·
