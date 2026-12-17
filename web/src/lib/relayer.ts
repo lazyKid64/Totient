@@ -104,6 +104,7 @@ export async function relayerInfo(): Promise<{ address: string; balance: number 
 // Each sign-in locks about 1.2 GNOT of storage deposit until its session
 // expires. Whoever calls Prune then gets it back. A sign-in prunes too, but
 // not once the balance has passed the floor, so the relayer does it here.
+// Measured 51M gas for a login that deleted 8 entries, so 8 per Prune fits.
 const PRUNE_GAS = 80_000_000;
 
 /** The relayer's balance. Close to the floor, it first clears expired
@@ -112,7 +113,7 @@ export async function spendableBalance(): Promise<number> {
   const { balance } = await relayerInfo();
   if (balance >= FLOOR + 2_000_000 || !(await once("prune", 300))) return balance;
   try {
-    await relayCall(REALMS.login, "Prune", ["20"], PRUNE_GAS);
+    await relayCall(REALMS.login, "Prune", ["8"], PRUNE_GAS);
   } catch {
     return balance; // nothing was reclaimed
   }
