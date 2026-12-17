@@ -7,7 +7,6 @@ import { b64url, concat, field, fromHex, toHex } from "./encoding";
 
 export const MIN_INVITES = 2;
 export const MAX_INVITES = 1024;
-export const MAX_OPEN = 3;
 
 export type NewBallot = { org: string; question: string; options: string[]; root: string; invites: number; duration: number };
 export type Invite = { ballot: number; index: number; sk: string; proof: string };

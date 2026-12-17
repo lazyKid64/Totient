@@ -92,16 +92,12 @@ func TestOrg(cur realm, t *testing.T) {
 		t.Fatal(s)
 	}
 
-	// An organiser has at most three open votes; closed ones free the slot.
-	create("Acme Ltd", "Q1?", "Yes|No", fxRoot, 5, 3600, 1, fxCreate1)
-	create("Acme Ltd", "Q2?", "Yes|No", fxRoot, 5, 3600, 2, fxCreate2)
-	mustPanic(t, "at most 3", func() { create("Acme Ltd", "Q3?", "Yes|No", fxRoot, 5, 3600, 3, fxCreate3) })
-	if org.OpenBy(fxAliceID) != 3 || org.Count() != 3 {
-		t.Fatal("OpenBy")
+	if create("Acme Ltd", "Q1?", "Yes|No", fxRoot, 5, 3600, 1, fxCreate1) != 2 || org.Count() != 2 {
+		t.Fatal("second vote")
 	}
 	setTime(fxNow + 3600)
 	mustPanic(t, "closed", func() { vote(0, 2, fxInv2, fxProof2, fxBobInvite2, fxPubC, 1, fxBobAgain) })
-	if org.OpenBy(fxAliceID) != 0 || !strings.Contains(org.Render(""), "2 of 5 invites used") {
+	if !strings.Contains(org.Render(""), "2 of 5 invites used") {
 		t.Fatal(org.Render(""))
 	}
 }

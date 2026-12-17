@@ -13,8 +13,9 @@ import (
 
 // key is one of GitHub's signing keys.
 type key struct {
-	modulus []byte
-	from    int64 // usable from this time
+	kid     string
+	modulus string // hex
+	from    int64  // usable from this time
 	off     bool
 }
 
@@ -22,7 +23,7 @@ type key struct {
 // https://token.actions.githubusercontent.com/.well-known/jwks. Later keys
 // need the same attesters, threshold and public delay as Google's keys.
 var (
-	ghKeys    avl.Tree // kid -> *key
+	ghKeys    []*key
 	approvals avl.Tree // kid + "/" + modulus hex -> []address
 )
 
@@ -34,7 +35,7 @@ func init() {
 }
 
 func seed(kid, nHex string) {
-	ghKeys.Set(kid, &key{modulus: mustModulus(nHex)})
+	ghKeys = append(ghKeys, &key{kid: kid, modulus: mustModulus(nHex)})
 }
 
 // ApproveKey approves a new GitHub key. When enough current attesters of the
@@ -46,10 +47,11 @@ func ApproveKey(cur realm, kid, nHex string) {
 		panic("repo: bad kid")
 	}
 	n := mustModulus(nHex)
-	if v := ghKeys.Get(kid); v != nil && !v.(*key).off {
+	old := find(kid)
+	if old != nil && !old.off {
 		panic("repo: this kid is already registered")
 	}
-	id := kid + "/" + hex.EncodeToString(n)
+	id := kid + "/" + n
 	var list []address
 	if v := approvals.Get(id); v != nil {
 		list = v.([]address)
@@ -71,7 +73,11 @@ func ApproveKey(cur realm, kid, nHex string) {
 	}
 	approvals.Remove(id)
 	from := time.Now().Unix() + keys.Delay
-	ghKeys.Set(kid, &key{modulus: n, from: from})
+	if old == nil {
+		old = &key{kid: kid}
+		ghKeys = append(ghKeys, old)
+	}
+	old.modulus, old.from, old.off = n, from, false
 	chain.Emit("GitHubKeyAdded", "kid", kid, "from", strconv.FormatInt(from, 10))
 }
 
@@ -80,11 +86,11 @@ func ApproveKey(cur realm, kid, nHex string) {
 func DisableKey(cur realm, kid string) {
 	by := cur.Previous().Address()
 	mustAttester(by)
-	v := ghKeys.Get(kid)
-	if v == nil || v.(*key).off {
+	k := find(kid)
+	if k == nil || k.off {
 		panic("repo: no such active key")
 	}
-	v.(*key).off = true
+	k.off = true
 	chain.Emit("GitHubKeyDisabled", "kid", kid, "by", by.String())
 }
 
@@ -94,15 +100,15 @@ func KeyStatus(kid string) string {
 }
 
 func keyStatus(kid string, now int64) string {
-	v := ghKeys.Get(kid)
+	k := find(kid)
 	switch {
 	case keys.Paused():
 		return "the key registry is paused"
-	case v == nil:
+	case k == nil:
 		return "unknown GitHub key"
-	case v.(*key).off:
+	case k.off:
 		return "this GitHub key was disabled"
-	case now < v.(*key).from:
+	case now < k.from:
 		return "this GitHub key is in its public delay"
 	}
 	return "active"
@@ -112,14 +118,26 @@ func modulus(kid string, now int64) []byte {
 	if s := keyStatus(kid, now); s != "active" {
 		panic("repo: " + s)
 	}
-	return ghKeys.Get(kid).(*key).modulus
+	n, err := hex.DecodeString(find(kid).modulus)
+	check(err)
+	return n
 }
 
-func mustModulus(nHex string) []byte {
+func find(kid string) *key {
+	for _, k := range ghKeys {
+		if k.kid == kid {
+			return k
+		}
+	}
+	return nil
+}
+
+// mustModulus checks an RSA modulus and returns it in lowercase hex.
+func mustModulus(nHex string) string {
 	n, err := hex.DecodeString(nHex)
 	check(err)
 	check(rs256.CheckModulus(n))
-	return n
+	return hex.EncodeToString(n)
 }
 
 func mustAttester(a address) {

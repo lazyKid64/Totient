@@ -1,9 +1,9 @@
 import "server-only";
 import { ed25519 } from "@noble/curves/ed25519.js";
-import { ballotCount, ballotsOpenBy, ballotVoted, inviteUsed, readBallot, readSession } from "./chain";
+import { ballotCount, ballotVoted, inviteUsed, readBallot, readSession } from "./chain";
 import { CHAIN_ID, REALMS } from "./config";
 import { actionMessage, fromHex } from "./encoding";
-import { createAction, invited, inviteMessage, MAX_INVITES, MAX_OPEN, MIN_INVITES, type NewBallot, orgVoteAction } from "./org";
+import { createAction, invited, inviteMessage, MAX_INVITES, MIN_INVITES, type NewBallot, orgVoteAction } from "./org";
 import { PUB_RE } from "./verify";
 
 export class OrgRejected extends Error {
@@ -74,18 +74,15 @@ export function parseOrg(b: Record<string, unknown>): OrgInput {
 const verify = (sig: string, msg: Uint8Array, pub: string) => ed25519.verify(fromHex(sig), msg, fromHex(pub));
 
 /** Every check of the realm, done off chain first so the relayer does not pay
- *  for a call that would fail. Returns the identity. */
-export async function precheckOrg(v: OrgInput, now = Math.floor(Date.now() / 1000)): Promise<string> {
+ *  for a call that would fail. Returns the identity and the gas to allow. */
+export async function precheckOrg(v: OrgInput, now = Math.floor(Date.now() / 1000)): Promise<{ identity: string; gas: number }> {
   const action = v.mode === "create" ? createAction(v.ballot) : orgVoteAction(v.id, v.option, v.index);
   if (!verify(v.sig, actionMessage(CHAIN_ID, REALMS.login, REALMS.org, action, v.seq), v.sessionPub))
     throw new OrgRejected("session signature does not match this request");
   const s = await readSession(v.sessionPub);
   if (!s || now >= s.expires) throw new OrgRejected("your session has ended: sign in again", 401);
   if (s.nextSeq !== v.seq) throw new OrgRejected(`wrong sequence number: expected ${s.nextSeq}`, 409);
-  if (v.mode === "create") {
-    if ((await ballotsOpenBy(s.identity)) >= MAX_OPEN) throw new OrgRejected(`you already have ${MAX_OPEN} open votes`, 409);
-    return s.identity;
-  }
+  if (v.mode === "create") return { identity: s.identity, gas: 25_000_000 };
   if (v.id > (await ballotCount())) throw new OrgRejected("no such vote", 404);
   const b = await readBallot(v.id);
   if (!b.open) throw new OrgRejected("this vote is closed", 409);
@@ -96,7 +93,8 @@ export async function precheckOrg(v: OrgInput, now = Math.floor(Date.now() / 100
   const [used, voted] = await Promise.all([inviteUsed(v.id, v.index), ballotVoted(v.id, s.identity)]);
   if (voted) throw new OrgRejected("this Google account already voted", 409);
   if (used) throw new OrgRejected("this invite was already used", 409);
-  return s.identity;
+  // The realm scans the votes so far, about 17,000 gas each.
+  return { identity: s.identity, gas: 25_000_000 + 30_000 * b.counts.reduce((x, c) => x + c, 0) };
 }
 
 export function orgCall(v: OrgInput): { fn: string; args: string[] } {

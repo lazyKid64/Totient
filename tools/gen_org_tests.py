@@ -116,7 +116,7 @@ out = common + [
     ("fxTokAliceA", token(ALICE, pa)), ("fxTokAliceB", token(ALICE, pb)), ("fxTokBobC", token(BOB, pc)), ("fxTokCarolD", token(CAROL, pd)),
     ("fxRoot", root),
     ("fxCreate0", sig(ka, ORG, create("Move the office?"), 0)),
-    ("fxCreate1", sig(ka, ORG, create("Q1?"), 1)), ("fxCreate2", sig(ka, ORG, create("Q2?"), 2)), ("fxCreate3", sig(ka, ORG, create("Q3?"), 3)),
+    ("fxCreate1", sig(ka, ORG, create("Q1?"), 1)),
     ("fxBobVote", sig(kc, ORG, "org:vote:1:0:1", 0)), ("fxBobInvite", invite_sig(1, 1, B)),
     ("fxBobAgain", sig(kc, ORG, "org:vote:1:0:2", 1)), ("fxBobInvite2", invite_sig(2, 1, B)),
     ("fxCarolSteal", sig(kd, ORG, "org:vote:1:1:2", 0)),

@@ -36,7 +36,7 @@ export async function POST(req: Request) {
     subject: c.repositoryId,
     perSubject: 5,
     subjectWindowSec: 86400,
-    globalPerHour: 30,
+    globalPerHour: 10,
     gas: RELEASE_GAS,
     balance: async () => (await relayerInfo()).balance,
     onceKey: `repo:${c.jti}`,

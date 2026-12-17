@@ -345,9 +345,19 @@ function NewVote({ session, onCreated }: { session: Active | null; onCreated: ()
               Download links
             </Button>
           </div>
-          <ol style={{ margin: "16px 0 0", paddingLeft: 28, display: "grid", gap: 8, maxHeight: 280, overflowY: "auto" }}>
+          <ol
+            style={{
+              margin: "16px 0 0",
+              paddingLeft: 28,
+              display: "grid",
+              gridTemplateColumns: "minmax(0, 1fr)",
+              gap: 8,
+              maxHeight: 280,
+              overflowY: "auto",
+            }}
+          >
             {links.urls.map((u, i) => (
-              <li key={u}>
+              <li key={u} style={{ minWidth: 0 }}>
                 <span style={{ display: "flex", gap: 12, alignItems: "center", minWidth: 0 }}>
                   <span
                     className="mono muted"
@@ -359,7 +369,14 @@ function NewVote({ session, onCreated }: { session: Active | null; onCreated: ()
                     type="button"
                     onClick={() => void copy(i)}
                     aria-label={`Copy invite link ${i + 1}`}
-                    style={{ textDecoration: "underline" }}
+                    style={{
+                      textDecoration: "underline",
+                      background: "none",
+                      border: 0,
+                      padding: "4px 0",
+                      color: "inherit",
+                      cursor: "pointer",
+                    }}
                   >
                     {copied === i ? "Copied" : "Copy"}
                   </button>

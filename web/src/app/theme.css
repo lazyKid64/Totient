@@ -237,6 +237,18 @@
     color: var(--ink);
     font-size: 14.5px;
   }
+  .stage textarea {
+    padding-block: 11px;
+    font-family: inherit;
+    line-height: 1.5;
+  }
+  .stage input[type="file"] {
+    padding-block: 9px;
+    max-width: 100%;
+  }
+  .stage :is(input[type="radio"], input[type="checkbox"]) {
+    accent-color: var(--ink);
+  }
   .stage :is(input, select, textarea):focus-visible {
     outline: 2px solid var(--mark);
     outline-offset: 1px;

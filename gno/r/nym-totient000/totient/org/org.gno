@@ -23,7 +23,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"gno.land/p/nt/avl/v0"
 	"gno.land/p/nt/markdown/sanitize/v0"
 	totient "gno.land/r/nym-totient000/totient/v2"
 )
@@ -31,29 +30,24 @@ import (
 const (
 	MinInvites        = 2
 	MaxInvites        = 1024
-	MaxOpen           = 3 // open votes per organiser
 	MaxDuration int64 = 30 * 24 * 3600
 )
 
-// Ballot is one vote.
+// Ballot is one vote. It is kept flat, because each slice or tree would cost
+// its own storage deposit.
 type Ballot struct {
 	ID       int
 	Org      string
 	Question string
-	Options  []string
-	Counts   []int
+	Options  string // separated by "|"
 	Invites  int
-	Root     []byte
+	Root     string // hex
 	Creator  string // identity
 	Closes   int64
-	used     avl.Tree // invite index -> true
-	voters   avl.Tree // identity -> option
+	votes    string // one record per vote: see record
 }
 
-var (
-	ballots []*Ballot
-	open    avl.Tree // identity -> []int, its ballots that may still be open
-)
+var ballots []*Ballot
 
 // CreateAction is what the organiser's session key signs. It commits to
 // every argument of Create.
@@ -90,23 +84,11 @@ func Create(cur realm, name, question, options, rootHex string, invites int, dur
 	}
 	id := totient.Authorize(cross(cur), sessionPubHex, CreateAction(name, question, options, rootHex, invites, durationSec), seq, sigHex)
 	now := time.Now().Unix()
-	var mine []int
-	if v := open.Get(id); v != nil {
-		for _, n := range v.([]int) {
-			if now < ballots[n-1].Closes {
-				mine = append(mine, n)
-			}
-		}
-	}
-	if len(mine) >= MaxOpen {
-		panic("org: at most 3 open votes per organiser")
-	}
 	b := &Ballot{
-		ID: len(ballots) + 1, Org: name, Question: question, Options: opts, Counts: make([]int, len(opts)),
-		Invites: invites, Root: root, Creator: id, Closes: now + durationSec,
+		ID: len(ballots) + 1, Org: name, Question: question, Options: options,
+		Invites: invites, Root: hex.EncodeToString(root), Creator: id, Closes: now + durationSec,
 	}
 	ballots = append(ballots, b)
-	open.Set(id, append(mine, b.ID))
 	chain.Emit("OrgVoteCreated", "id", strconv.Itoa(b.ID), "by", id, "invites", strconv.Itoa(invites))
 	return b.ID
 }
@@ -134,14 +116,18 @@ func Vote(cur realm, ballotID, option, index int, invitePubHex, proofHex, invite
 	if time.Now().Unix() >= b.Closes {
 		panic("org: this vote is closed")
 	}
-	if option < 0 || option >= len(b.Options) {
+	if option < 0 || option >= len(strings.Split(b.Options, "|")) {
 		panic("org: no such option")
 	}
+	root, err := hex.DecodeString(b.Root)
+	if err != nil {
+		panic(err.Error())
+	}
 	pub, err := hex.DecodeString(invitePubHex)
-	if err != nil || len(pub) != 32 || !Invited(b.Root, b.Invites, index, pub, proofHex) {
+	if err != nil || len(pub) != 32 || !Invited(root, b.Invites, index, pub, proofHex) {
 		panic("org: this invite is not for this vote")
 	}
-	if b.used.Has(strconv.Itoa(index)) {
+	if b.has(0, number(index)) {
 		panic("org: this invite was already used")
 	}
 	id := totient.Authorize(cross(cur), sessionPubHex, VoteAction(ballotID, option, index), seq, sigHex)
@@ -149,12 +135,10 @@ func Vote(cur realm, ballotID, option, index int, invitePubHex, proofHex, invite
 	if err != nil || len(sig) != 64 || !ed25519.Verify(pub, InviteMessage(runtime.ChainID(), cur.PkgPath(), ballotID, index, id), sig) {
 		panic("org: the invite key did not sign for this account")
 	}
-	if b.voters.Has(id) {
+	if b.has(4, id[:32]) {
 		panic("org: this Google account already voted")
 	}
-	b.used.Set(strconv.Itoa(index), true)
-	b.voters.Set(id, option)
-	b.Counts[option]++
+	b.votes += number(index) + id[:32] + strconv.Itoa(option)
 	chain.Emit("OrgVoted", "id", strconv.Itoa(ballotID), "option", strconv.Itoa(option), "identity", id)
 	return id
 }
@@ -189,23 +173,12 @@ func Invited(root []byte, invites, index int, pub []byte, proofHex string) bool 
 }
 
 // HasVoted reports whether identity voted in a ballot.
-func HasVoted(ballotID int, identity string) bool { return get(ballotID).voters.Has(identity) }
+func HasVoted(ballotID int, identity string) bool {
+	return len(identity) == 64 && get(ballotID).has(4, identity[:32])
+}
 
 // InviteUsed reports whether invite number index was used.
-func InviteUsed(ballotID, index int) bool { return get(ballotID).used.Has(strconv.Itoa(index)) }
-
-// OpenBy is how many votes of identity are still open.
-func OpenBy(identity string) int {
-	n := 0
-	if v := open.Get(identity); v != nil {
-		for _, id := range v.([]int) {
-			if time.Now().Unix() < ballots[id-1].Closes {
-				n++
-			}
-		}
-	}
-	return n
-}
+func InviteUsed(ballotID, index int) bool { return get(ballotID).has(0, number(index)) }
 
 // Count is the number of votes; IDs run from 1 to Count().
 func Count() int { return len(ballots) }
@@ -214,17 +187,18 @@ func Count() int { return len(ballots) }
 func JSON(ballotID int) string {
 	b := get(ballotID)
 	opts, counts := "", ""
-	for i, o := range b.Options {
+	tally := b.Counts()
+	for i, o := range strings.Split(b.Options, "|") {
 		if i > 0 {
 			opts += ","
 			counts += ","
 		}
 		opts += quote(o)
-		counts += strconv.Itoa(b.Counts[i])
+		counts += strconv.Itoa(tally[i])
 	}
 	return `{"id":` + strconv.Itoa(b.ID) + `,"org":` + quote(b.Org) + `,"question":` + quote(b.Question) +
 		`,"options":[` + opts + `],"counts":[` + counts + `],"invites":` + strconv.Itoa(b.Invites) +
-		`,"root":"` + hex.EncodeToString(b.Root) + `","creator":"` + b.Creator +
+		`,"root":"` + b.Root + `","creator":"` + b.Creator +
 		`","closes":` + strconv.FormatInt(b.Closes, 10) + `,"open":` + strconv.FormatBool(time.Now().Unix() < b.Closes) + `}`
 }
 
@@ -242,14 +216,43 @@ func Render(_ string) string {
 			state = "closed"
 		}
 		out += "## " + strconv.Itoa(b.ID) + ". " + sanitize.InlineText(b.Question) + " (" + state + ")\n\nOrganiser: " +
-			sanitize.InlineText(b.Org) + ". " + strconv.Itoa(b.voters.Size()) + " of " + strconv.Itoa(b.Invites) +
+			sanitize.InlineText(b.Org) + ". " + strconv.Itoa(len(b.votes)/record) + " of " + strconv.Itoa(b.Invites) +
 			" invites used.\n\n| Option | Votes |\n| --- | --- |\n"
-		for j, o := range b.Options {
-			out += "| " + sanitize.TableCell(o) + " | " + strconv.Itoa(b.Counts[j]) + " |\n"
+		tally := b.Counts()
+		for j, o := range strings.Split(b.Options, "|") {
+			out += "| " + sanitize.TableCell(o) + " | " + strconv.Itoa(tally[j]) + " |\n"
 		}
 		out += "\n"
 	}
 	return out
+}
+
+// record is one vote in Ballot.votes: the invite number in 4 digits, the first
+// 128 bits of the identity in hex, then the option.
+const record = 4 + 32 + 1
+
+// Counts is the number of votes for each option.
+func (b *Ballot) Counts() []int {
+	out := make([]int, strings.Count(b.Options, "|")+1)
+	for i := record - 1; i < len(b.votes); i += record {
+		out[b.votes[i]-'0']++
+	}
+	return out
+}
+
+// has reports whether a record holds v at offset.
+func (b *Ballot) has(offset int, v string) bool {
+	for i := offset; i < len(b.votes); i += record {
+		if b.votes[i:i+len(v)] == v {
+			return true
+		}
+	}
+	return false
+}
+
+func number(index int) string {
+	s := strconv.Itoa(index)
+	return "0000"[:4-len(s)] + s
 }
 
 func get(id int) *Ballot {

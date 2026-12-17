@@ -264,6 +264,5 @@ export async function readBallots(): Promise<BallotView[]> {
 }
 
 export const ballotCount = async () => Number((await evalOrg("Count()")) ?? 0);
-export const ballotsOpenBy = async (identity: string) => Number(await evalOrg(`OpenBy(${goString(identity)})`));
 export const ballotVoted = async (id: number, identity: string) => (await evalOrg(`HasVoted(${id}, ${goString(identity)})`)) === true;
 export const inviteUsed = async (id: number, index: number) => (await evalOrg(`InviteUsed(${id}, ${index})`)) === true;

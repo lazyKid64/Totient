@@ -38,9 +38,12 @@ type Build struct {
 
 var (
 	used   avl.Tree // expiry + token ID -> true, until the token expires
-	byName avl.Tree // repository ID + "/" + name -> *Build
-	builds []*Build
+	byName avl.Tree // repository ID + "/" + name -> a Build, see encode
+	recent []string // keys of the newest releases in byName, at most maxRecent
+	count  int
 )
+
+const maxRecent = 50
 
 // Audience is the audience a workflow must ask GitHub for. caller is the path
 // of the realm that will call Authorize, or "" for a direct call and Release.
@@ -55,18 +58,9 @@ func Authorize(cur realm, token, action string) github.Run {
 	if strings.HasPrefix(action, "totient:") {
 		panic("repo: actions starting with \"totient:\" are reserved")
 	}
-	return authorize(cur.Previous().PkgPath(), token, action)
-}
-
-func authorize(caller, token, action string) github.Run {
-	if action == "" || len(action) > 256 {
-		panic("repo: action must be 1 to 256 bytes")
-	}
-	t, err := github.Parse(token)
-	check(err)
+	caller := cur.Previous().PkgPath()
 	now := time.Now().Unix()
-	run, err := t.Verify(modulus(t.KeyID, now), Audience(caller, action), now)
-	check(err)
+	run := verify(caller, token, action, now)
 	id := pad(run.Expires) + ":" + run.ID
 	if used.Has(id) {
 		panic("repo: token already used")
@@ -78,6 +72,17 @@ func authorize(caller, token, action string) github.Run {
 	return run
 }
 
+func verify(caller, token, action string, now int64) github.Run {
+	if action == "" || len(action) > 256 {
+		panic("repo: action must be 1 to 256 bytes")
+	}
+	t, err := github.Parse(token)
+	check(err)
+	run, err := t.Verify(modulus(t.KeyID, now), Audience(caller, action), now)
+	check(err)
+	return run
+}
+
 // ReleaseAction is the action a workflow signs to record a release.
 func ReleaseAction(name, digest string) string {
 	return "totient:release:" + name + ":" + digest
@@ -85,7 +90,7 @@ func ReleaseAction(name, digest string) string {
 
 // Release records that the file with SHA-256 digest was released as name by
 // the repository and commit in token. Anyone may send it. A name is recorded
-// once per repository and never changes.
+// once per repository and never changes, so its token cannot be used twice.
 func Release(cur realm, token, name, digest string) int {
 	if !validName(name) {
 		panic("repo: name must be 1 to 64 letters, digits, dots, dashes or underscores")
@@ -93,19 +98,41 @@ func Release(cur realm, token, name, digest string) int {
 	if b, err := hex.DecodeString(digest); err != nil || len(b) != 32 || strings.ToLower(digest) != digest {
 		panic("repo: digest must be a SHA-256 in lowercase hex")
 	}
-	run := authorize("", token, ReleaseAction(name, digest))
+	now := time.Now().Unix()
+	run := verify("", token, ReleaseAction(name, digest), now)
 	key := run.RepositoryID + "/" + name
 	if byName.Has(key) {
 		panic("repo: this repository already released " + name)
 	}
-	b := &Build{
+	byName.Set(key, encode(Build{
 		Repository: run.Repository, RepositoryID: run.RepositoryID, Name: name, Digest: digest,
-		Ref: run.Ref, SHA: run.SHA, Workflow: run.Workflow, RunID: run.RunID, Time: time.Now().Unix(),
+		Ref: run.Ref, SHA: run.SHA, Workflow: run.Workflow, RunID: run.RunID, Time: now,
+	}))
+	if len(recent) == maxRecent {
+		copy(recent, recent[1:])
+		recent[maxRecent-1] = key
+	} else {
+		recent = append(recent, key)
 	}
-	byName.Set(key, b)
-	builds = append(builds, b)
-	chain.Emit("Released", "repository", run.Repository, "name", name, "digest", digest, "sha", run.SHA)
-	return len(builds)
+	count++
+	chain.Emit("Released", "repository", run.Repository, "repositoryID", run.RepositoryID, "name", name,
+		"digest", digest, "ref", run.Ref, "sha", run.SHA, "run", run.RunID)
+	return count
+}
+
+// encode packs a Build in one string, which costs far less storage than a
+// struct. Token claims cannot hold a line break (github.Parse refuses them).
+func encode(b Build) string {
+	return strings.Join([]string{
+		b.Repository, b.RepositoryID, b.Name, b.Digest, b.Ref, b.SHA, b.Workflow, b.RunID, strconv.FormatInt(b.Time, 10),
+	}, "\n")
+}
+
+func decode(s string) Build {
+	f := strings.Split(s, "\n")
+	t, err := strconv.ParseInt(f[8], 10, 64)
+	check(err)
+	return Build{f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], t}
 }
 
 // Find returns the release name of a repository, by GitHub's repository ID.
@@ -114,21 +141,29 @@ func Find(repositoryID, name string) (Build, bool) {
 	if v == nil {
 		return Build{}, false
 	}
-	return *(v.(*Build)), true
+	return decode(v.(string)), true
+}
+
+// newest returns up to limit releases, newest first.
+func newest(limit int) []Build {
+	var out []Build
+	for i := len(recent) - 1; i >= 0 && len(out) < limit; i-- {
+		out = append(out, decode(byName.Get(recent[i]).(string)))
+	}
+	return out
 }
 
 // Count is the number of recorded releases.
-func Count() int { return len(builds) }
+func Count() int { return count }
 
 // JSON lists the newest releases, up to limit (at most 50).
 func JSON(limit int) string {
-	if limit < 1 || limit > 50 {
-		limit = 50
+	if limit < 1 || limit > maxRecent {
+		limit = maxRecent
 	}
 	out := "["
-	for i := len(builds) - 1; i >= 0 && len(builds)-i <= limit; i-- {
-		b := builds[i]
-		if len(out) > 1 {
+	for i, b := range newest(limit) {
+		if i > 0 {
 			out += ","
 		}
 		out += `{"repository":` + strconv.Quote(b.Repository) + `,"repositoryID":` + strconv.Quote(b.RepositoryID) +
@@ -142,12 +177,11 @@ func JSON(limit int) string {
 func Render(_ string) string {
 	out := "# Totient repo identity\n\nA GitHub repository can act here with no private key. This realm checks GitHub's own " +
 		"signature on each run, then records which commit a release came from.\n\n"
-	if len(builds) == 0 {
+	if count == 0 {
 		return out + "No releases yet.\n"
 	}
 	out += "| Repository | Release | Branch or tag | Commit | File SHA-256 |\n| --- | --- | --- | --- | --- |\n"
-	for i := len(builds) - 1; i >= 0 && len(builds)-i <= 20; i-- {
-		b := builds[i]
+	for _, b := range newest(20) {
 		out += "| " + sanitize.TableCell(b.Repository) + " | " + sanitize.TableCell(b.Name) + " | " +
 			sanitize.TableCell(b.Ref) + " | " + sanitize.TableCell(b.SHA) + " | " + b.Digest + " |\n"
 	}
