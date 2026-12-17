@@ -5,7 +5,7 @@ import { claimInfo, claimsBy } from "@/lib/chain";
 import { parseClaimTx, precheckClaimTx, relayArgs } from "@/lib/claim";
 import { realmReason } from "@/lib/errors";
 import { admitRequest, admitSpend } from "@/lib/guard";
-import { relayCall, relayerInfo } from "@/lib/relayer";
+import { relayCall, spendableBalance } from "@/lib/relayer";
 
 const CLAIM_GAS = 25_000_000;
 
@@ -59,7 +59,7 @@ export async function POST(req: Request) {
     subjectWindowSec: 3600,
     globalPerHour: 300,
     gas: CLAIM_GAS,
-    balance: async () => (await relayerInfo()).balance,
+    balance: spendableBalance,
     onceKey: `act:${tx.sessionPub}:${tx.seq}`,
   });
   if (stop) return stop;

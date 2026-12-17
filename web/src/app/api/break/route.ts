@@ -5,7 +5,7 @@ import { readSession } from "@/lib/chain";
 import { actionMessage, fromHex, voteAction } from "@/lib/encoding";
 import { realmReason } from "@/lib/errors";
 import { admitRequest, admitSpend, get, sha256hex } from "@/lib/guard";
-import { relayAttempt, relayerInfo } from "@/lib/relayer";
+import { relayAttempt, spendableBalance } from "@/lib/relayer";
 import { parseVote, VoteRejected } from "@/lib/vote";
 import { PUB_RE, TOKEN_RE } from "@/lib/verify";
 
@@ -78,7 +78,7 @@ export async function POST(req: Request) {
     subjectWindowSec: 3600,
     globalPerHour: 60,
     gas: call.gas,
-    balance: async () => (await relayerInfo()).balance,
+    balance: spendableBalance,
   });
   if (stop) return stop;
   try {

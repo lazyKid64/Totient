@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Sign in with Google. Use any Gno.land app. No wallet, no seed phrase.</strong><br />
+  <strong>Sign in with Google. Use Gno.land apps. No wallet, no seed phrase.</strong><br />
   Totient checks Google's RS256 signature inside a Gno realm, so any realm can trust which Google account is acting.
 </p>
 
@@ -66,7 +66,7 @@ Most people leave a web3 app at the "install a wallet, write down 12 words" step
 - **Attack Lab.** 15 forged tokens run on chain against the real verifier, and none pass. Signed-in users can also try to replay their own token and signatures.
 - **Reference apps.** A poll (one vote per Google account) and a guestbook, with sanitized `gnoweb` pages and refused disguising characters.
 - **Wallet voting** (mainnet). Polls also accept a vote straight from a linked wallet. The testnet poll is the older version and doesn't have this.
-- **Company votes.** Open a vote for a company, club or team and hand out one private link per person. Each person signs in with any Google account and votes once. The contract stores one hash for up to 1,024 invites and refuses everyone else. Votes are public, and the organiser's name is text they typed.
+- **Company votes.** Open a vote for a company, club or team and hand out one private link per person. Each person signs in with any Google account and votes once. The contract stores one hash for up to 1,024 invites and refuses everyone else. Votes are public, the organiser's name is text they typed, and the organiser, who makes every link, could vote with unused ones. It suits polls among people who trust the organiser, not secure elections.
 - **Poll links and QR codes.** Share any poll by link or QR code. Whoever opens it comes back to the poll after signing in.
 
 **Check it yourself**
@@ -174,13 +174,15 @@ Totient went through a 17-finding security review, and the `v2` realms fix all o
 | **Malicious Relayer** | Alter a vote/message or spend a user's signature in another realm | `ActionMessage` binds the exact `action`, `seq`, and `cur.Previous().PkgPath()` (**Rule 18**). A relayer can withhold service, never forge or redirect. |
 | **Cross-Chain / Cross-Realm Replay** | Reuse a token or action signature on another chain, login realm, or importing realm | `chainID`, `loginRealm`, and `callerRealm` are length-prefixed inside every hashed/signed payload (**Rules 14 & 18**). |
 | **Session-Key Thief (XSS)** | Exfiltrate the session key or permanently hijack the victim's wallet link | Key is **non-extractable WebCrypto** in IndexedDB, expires in ≤1 h, and in `totient/v2` cannot call `LinkWallet` (which requires a fresh Google OAuth token naming the wallet + the wallet's own signature). |
-| **Rogue Attester / Compromised Admin** | Slip in a fake Google key or swap attesters silently | `keys/v2` requires **2 of 3** attesters (team-held during the hackathon), a public delay (**24 h** on `onyx-1`, **3 h** in the mainnet build) with single-attester `Veto` and emergency `Pause`, and a **48 h** public notice on governance changes that threshold attesters can `CancelGovernance`. |
+| **Rogue Attester / Compromised Admin** | Slip in a fake Google key or swap attesters silently | `keys/v2` requires **2 of 3** attesters (team-held during the hackathon), a public delay (**24 h** on `onyx-1`, **3 h** in the mainnet build) with single-attester `Veto` and emergency `Pause`, and a **48 h** public notice on governance changes that threshold attesters can `CancelGovernance`. Known gap: scheduling another admin change clears the cancel votes cast so far, so a stolen admin key could outlast them. The admin key must stay offline until the next registry version fixes this. |
 | **Attack Lab Misuse** | Submit an Attack Lab control token to `Login` | The lab's RSA key is never registered in `keys` / `keys/v2`, so `Login` rejects it at **Rule 5**. |
 
 </details>
 
 **Honest limits**
-- **One attested step.** GnoVM can't fetch Google's keys, so 2 of 3 attesters post them behind a public delay. Everything after that is checked on chain.
+- **One attested step.** GnoVM can't fetch Google's keys, so 2 of 3 attesters post them behind a public delay. Everything after that is checked on chain. Today the team holds all three attester keys, so acting together they could approve a fake key and, after the delay, sign in as any user. Outside attesters, then validator-agreed keys, are the fix.
+- **Google is trusted too.** Google can sign a token for any account. If a Google account is suspended, its Totient Account can only be emptied through a linked wallet.
+- **Keys need upkeep.** When Google rotates its keys, a new key works only after 2 attesters approve it and the delay passes. A session opened before a key is revoked keeps working until it expires (at most 1 hour).
 - **Pseudonymous, not anonymous.** No email or name goes on chain, but Google's per-account `sub` appears in the login transaction. Hiding it needs a ZK proof: see [Roadmap: hiding the Google ID](#roadmap-hiding-the-google-id).
 - **Not proof of personhood.** One Google account is one identity. That raises the cost of sybils without promising one human.
 - **Beta money features.** Totient Account and gift links are unaudited, so keep amounts small.

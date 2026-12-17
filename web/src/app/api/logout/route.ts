@@ -5,7 +5,7 @@ import { readSession } from "@/lib/chain";
 import { actionMessage, fromHex } from "@/lib/encoding";
 import { realmReason } from "@/lib/errors";
 import { admitRequest, admitSpend, fail } from "@/lib/guard";
-import { relayCall, relayerInfo } from "@/lib/relayer";
+import { relayCall, spendableBalance } from "@/lib/relayer";
 import { PUB_RE } from "@/lib/verify";
 
 // Ends a session on chain (totient/v2 Logout). The session key signs
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
     subjectWindowSec: 3600,
     globalPerHour: 300,
     gas: LOGOUT_GAS,
-    balance: async () => (await relayerInfo()).balance,
+    balance: spendableBalance,
     onceKey: `act:${sessionPub}:${seq}`,
   });
   if (stop) return stop;

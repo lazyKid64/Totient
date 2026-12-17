@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { REALMS } from "@/lib/config";
 import { realmReason } from "@/lib/errors";
 import { admitRequest, admitSpend } from "@/lib/guard";
-import { relayCall, relayerInfo } from "@/lib/relayer";
+import { relayCall, spendableBalance } from "@/lib/relayer";
 import { parseVote, precheckVote, VoteRejected } from "@/lib/vote";
 
 const VOTE_GAS = 20_000_000; // measured 9.0M on a gno v1.8.1-rc.1 node
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
     subjectWindowSec: 3600,
     globalPerHour: 600,
     gas: VOTE_GAS,
-    balance: async () => (await relayerInfo()).balance,
+    balance: spendableBalance,
     onceKey: `act:${v.sessionPub}:${v.seq}`,
   });
   if (stop) return stop;

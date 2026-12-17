@@ -39,8 +39,10 @@ export default function TrustPage() {
                 The chain can&apos;t fetch Google&apos;s keys, so people attest them. v2 needs 2 of 3 attesters, a public delay with vetoes
                 (shown live above: 3 hours on mainnet, 24 hours on the onyx-1 testnet), and 48 hours&apos; notice before the attester set or
                 admin can change. Any one attester can pause the registry in an emergency. During the hackathon the Totient team holds all
-                three attester keys, so the quorum shows the mechanism, not yet independent people. Next: hand the admin to GovDAO, and in
-                the long run have validators agree on the keys themselves (Aptos&apos;s JWK consensus).
+                three attester keys, so the quorum shows the mechanism, not yet independent people: acting together, the three key holders
+                could approve a fake key and, after the delay, sign in as any user. Google, like every Google sign-in system, could also
+                sign a token for any account. Next: hand the admin to GovDAO, and in the long run have validators agree on the keys
+                themselves (Aptos&apos;s JWK consensus).
               </dd>
               <dt>Session keys</dt>
               <dd>

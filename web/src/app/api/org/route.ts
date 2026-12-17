@@ -7,7 +7,7 @@ import { admitRequest, admitSpend, fail } from "@/lib/guard";
 import { MAX_INVITES } from "@/lib/org";
 import { orgCall, OrgRejected, parseOrg, precheckOrg } from "@/lib/orgcheck";
 import { allow, clientIp } from "@/lib/ratelimit";
-import { relayCall, relayerInfo } from "@/lib/relayer";
+import { relayCall, spendableBalance } from "@/lib/relayer";
 
 /** GET: the newest votes. GET ?id=&index=: one vote and whether an invite is used. */
 export async function GET(req: Request) {
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
     subjectWindowSec: 86400,
     globalPerHour: v.mode === "create" ? 30 : 600,
     gas,
-    balance: async () => (await relayerInfo()).balance,
+    balance: spendableBalance,
     onceKey: `act:${v.sessionPub}:${v.seq}`,
   });
   if (stop) return stop;

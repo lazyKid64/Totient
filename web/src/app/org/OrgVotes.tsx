@@ -180,7 +180,9 @@ function MyInvite({ invite, session, onVoted }: { invite: Invite; session: Activ
             </>
           )}
           <p className="muted" style={{ fontSize: 14, margin: "16px 0 0" }}>
-            Votes are public on the chain. If the organiser remembers who got this link, they can see how you voted.
+            Votes are public on the chain. If the organiser remembers who got this link, they can see how you voted. The organiser makes
+            every link, so they could also vote with unused ones, and anyone can pass a link on: treat results as a poll among people the
+            organiser trusts, not a secure election.
           </p>
         </>
       )}
