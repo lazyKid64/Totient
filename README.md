@@ -122,7 +122,7 @@ All 20 checks are listed under "The 20 rules checked on chain" in [How it works]
 **What it does.** After you sign in once, every vote, payment or message is signed silently in the background for up to an hour.
 
 **How it works.**
-- Before sign-in, the browser makes an Ed25519 key with WebCrypto, marked non-extractable and stored in IndexedDB. Page scripts can ask it to sign, but nobody can copy the private key out, not even our own code.
+- Before sign-in, the browser makes an Ed25519 key with WebCrypto, marked non-extractable and stored in IndexedDB. Page scripts can ask it to sign, but nobody can copy the private key out, not even our own code. A browser without WebCrypto Ed25519 falls back to a key kept in that tab, and the page says so.
 - Each action is signed over `ActionMessage(chain, login realm, calling realm, action, sequence number)`.
 - The app's realm calls `totient.Authorize(...)`. The login realm reads the calling realm from the call frame (`cur.Previous().PkgPath()`), so a signature made for the poll can't be used in the guestbook or in any other realm. The sequence number must be exactly the next one, so each signature works once.
 - `Authorize` returns the Google identity, and that is all an app ever needs.
@@ -141,10 +141,10 @@ All 20 checks are listed under "The 20 rules checked on chain" in [How it works]
 
 ### 4. Polls: one Google account, one vote
 
-**What it does.** Anyone can make a poll and share it by link or QR code. Each Google account votes once, so making more wallets doesn't give anyone more votes.
+**What it does.** Vote in a public poll and share it with anyone by link or QR code. Public polls are opened by the poll realm's admin; anyone can open their own vote with [company votes](#5-company-votes-with-invite-links). Each Google account votes once, so making more wallets doesn't give anyone more votes.
 
 **How it works.**
-- `poll/v2.Vote` calls `totient.Authorize` with the action `poll:vote:<poll>:<option>` and records the vote under the identity it returns. A second vote from the same identity is refused.
+- `poll/v2.Vote` calls `totient.Authorize` with the action `vote:<poll>:<option>` and records the vote under the identity it returns. A second vote from the same identity is refused.
 - `VoteWithWallet` lets a linked wallet vote for the same identity. The realm looks it up with `totient.IdentityOf`, so voting through the wallet and through Google still counts once.
 - Each vote emits a `Voted` event, and results are public on the realm's page.
 - Poll links carry a "return to" path, so people who open a poll link come back to that poll after signing in.
@@ -202,7 +202,7 @@ All 20 checks are listed under "The 20 rules checked on chain" in [How it works]
 
 **What it does.** Leave one message per Google account. It shows that another realm can use Totient with a single import.
 
-**How it works.** `guestbook/v2` is about 60 lines. It calls `totient.Authorize` for walletless users and `totient.IdentityOf` for linked wallets. Messages are cleaned before they are shown on `gnoweb`, and characters used to disguise text are refused.
+**How it works.** `guestbook/v2` is under 200 lines with comments, and has no login code of its own. It calls `totient.Authorize` for walletless users and `totient.IdentityOf` for linked wallets. Messages are cleaned before they are shown on `gnoweb`, and characters used to disguise text are refused.
 
 ### 11. The 2-of-3 key registry
 
@@ -218,7 +218,7 @@ All 20 checks are listed under "The 20 rules checked on chain" in [How it works]
 
 **What it does.** Lets anyone throw 15 known login attacks at the real verifier on mainnet and watch each one get refused.
 
-**How it works.** The `lab` realm holds 15 forged tokens, including `alg: none`, padding forgeries, a signature bigger than the modulus, duplicate JSON claims, non-canonical base64 and an injected `jwk` header. `TryAttack` runs one through the same parser and RS256 code that `Login` uses and records which rule stopped it. A control token signed by the lab's own key shows that the checks do pass valid input. The lab key is never put in the registry, so it can't be used to sign in. The realm counts forgeries that got through, and that count is 0.
+**How it works.** The `lab` realm holds 15 forged tokens, including `alg: none`, a padding forgery, a signature bigger than the modulus, a duplicate JSON claim, an injected `jku` key URL, a token for another app and replays on another chain and realm. `TryAttack` runs one through the same parser and RS256 code that `Login` uses and records which rule stopped it. A control token signed by the lab's own key shows that the checks do pass valid input. The lab key is never put in the registry, so it can't be used to sign in. The realm counts forgeries that got through, and that count is 0.
 
 ### 13. Check a login yourself
 
@@ -230,7 +230,7 @@ All 20 checks are listed under "The 20 rules checked on chain" in [How it works]
 
 **What it does.** The watcher shows, live, whether the keys on chain match the keys Google publishes. `/verify` shows what the chain holds for any identity or wallet.
 
-**How it works.** The watcher downloads Google's published keys and reads each key from `keys/v2.Lookup`. Any key that is on chain but not published by Google would show as "mismatch" in public. `/verify` reads sessions, links and records straight from the realms.
+**How it works.** The watcher downloads Google's published keys and reads each key from `keys/v2.Lookup`. A key whose value differs from Google's shows as "mismatch" in public. An active key that Google doesn't publish, usually because it was rotated out, shows as "unlisted". `/verify` reads sessions, links and records straight from the realms.
 
 ### 15. Realm Builder
 
@@ -240,7 +240,7 @@ All 20 checks are listed under "The 20 rules checked on chain" in [How it works]
 
 ## Add it to your realm
 
-Your realm never handles JWTs, nonces or RSA keys. It gets one stable 64-character `identity`. The full guide is in [docs/INTEGRATE.md](docs/INTEGRATE.md), and [`guestbook/v2`](gno/r/nym-totient000/totient/guestbook/v2/guestbook.gno) is a 60-line example.
+Your realm never handles JWTs, nonces or RSA keys. It gets one stable 64-character `identity`. The full guide is in [docs/INTEGRATE.md](docs/INTEGRATE.md), and [`guestbook/v2`](gno/r/nym-totient000/totient/guestbook/v2/guestbook.gno) is a small working example.
 
 ```go
 package myrealm
