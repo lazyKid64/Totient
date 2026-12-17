@@ -16,6 +16,7 @@
 <p align="center">
   <a href="https://totient-phi.vercel.app"><strong>Open the app</strong></a> ·
   <a href="docs/INTEGRATE.md">Integrate</a> ·
+  <a href="#feature-guide-what-each-feature-does-and-how-it-works">Feature guide</a> ·
   <a href="https://totient-phi.vercel.app/features">Features</a> ·
   <a href="https://totient-phi.vercel.app/check">Check a login</a> ·
   <a href="SECURITY.md">Security</a> ·
@@ -42,6 +43,9 @@ Most people leave a web3 app at the "install a wallet, write down 12 words" step
 | **Rules checked on chain** | 20, each with its own error and test |
 
 ## Features
+
+A short list. The [feature guide](#feature-guide-what-each-feature-does-and-how-it-works) below explains each one and how it works.
+
 
 **Identity**
 - **Google sign-in verified on chain** (`p/rs256`). RSA-2048 checked in GnoVM with native `crypto/modexp`, using encode-then-compare so padding forgeries can't work. Passes all 259 Wycheproof vectors.
@@ -74,6 +78,164 @@ Most people leave a web3 app at the "install a wallet, write down 12 words" step
 - **`/verify`** shows a public proof for any identity or linked wallet.
 - **Key watcher** compares Google's keys with the registry every minute.
 - **`/build`** gives you starter realm code that imports Totient, checked with `gno lint`.
+
+## Feature guide: what each feature does and how it works
+
+This section explains each feature in plain words, then how it works on chain, with the code that does it. Every feature below is live on mainnet.
+
+| Feature | Try it | Main code |
+| :--- | :--- | :--- |
+| [1. Google sign-in checked on chain](#1-google-sign-in-checked-on-chain) | [/app](https://totient-phi.vercel.app/app) | [`p/rs256`](gno/p/nym-totient000/rs256/rs256.gno), [`p/jwt`](gno/p/nym-totient000/jwt/jwt.gno), [`v2.Login`](gno/r/nym-totient000/totient/v2/v2.gno) |
+| [2. Session keys and signed actions](#2-session-keys-and-signed-actions) | any action after sign-in | [`v2.Authorize`](gno/r/nym-totient000/totient/v2/v2.gno), [`web/src/lib/session.ts`](web/src/lib/session.ts) |
+| [3. The gas relayer](#3-the-gas-relayer) | used by every walletless action | [`web/src/lib/relayer.ts`](web/src/lib/relayer.ts), [`web/src/lib/guard.ts`](web/src/lib/guard.ts) |
+| [4. Polls: one Google account, one vote](#4-polls-one-google-account-one-vote) | [/poll](https://totient-phi.vercel.app/poll) | [`poll/v2`](gno/r/nym-totient000/totient/poll/v2/poll.gno) |
+| [5. Company votes with invite links](#5-company-votes-with-invite-links) | [/org](https://totient-phi.vercel.app/org) | [`org`](gno/r/nym-totient000/totient/org/org.gno) |
+| [6. Totient Account](#6-totient-account) | [/account](https://totient-phi.vercel.app/account) | [`account/v2`](gno/r/nym-totient000/totient/account/v2/account.gno) |
+| [7. Gift links](#7-gift-links) | [/account](https://totient-phi.vercel.app/account) | [`account/v2/claim.gno`](gno/r/nym-totient000/totient/account/v2/claim.gno) |
+| [8. Account history](#8-account-history) | [/account](https://totient-phi.vercel.app/account) | [`web/src/lib/history.ts`](web/src/lib/history.ts) |
+| [9. Wallet link](#9-wallet-link) | [/app](https://totient-phi.vercel.app/app) | [`v2.LinkWallet`](gno/r/nym-totient000/totient/v2/v2.gno) |
+| [10. Guestbook: a second app built on Totient](#10-guestbook-a-second-app-built-on-totient) | [/guestbook](https://totient-phi.vercel.app/guestbook) | [`guestbook/v2`](gno/r/nym-totient000/totient/guestbook/v2/guestbook.gno) |
+| [11. The 2-of-3 key registry](#11-the-2-of-3-key-registry) | [registry page](https://gno.land/r/nym-totient000/totient/keys/v2) | [`keys/v2`](gno/r/nym-totient000/totient/keys/v2/keys.gno) |
+| [12. Attack Lab](#12-attack-lab) | [/lab](https://totient-phi.vercel.app/lab) | [`lab`](gno/r/nym-totient000/totient/lab/attacks.gno) |
+| [13. Check a login yourself](#13-check-a-login-yourself) | [/check](https://totient-phi.vercel.app/check) | [`web/src/lib/txcheck.ts`](web/src/lib/txcheck.ts) |
+| [14. Key watcher and public proof](#14-key-watcher-and-public-proof) | [/trust](https://totient-phi.vercel.app/trust), [/verify](https://totient-phi.vercel.app/verify) | [`web/src/app/api/keywatch/route.ts`](web/src/app/api/keywatch/route.ts) |
+| [15. Realm Builder](#15-realm-builder) | [/build](https://totient-phi.vercel.app/build) | [`docs/INTEGRATE.md`](docs/INTEGRATE.md) |
+
+### 1. Google sign-in checked on chain
+
+**What it does.** You press "Sign in with Google", pick an account, and you are signed in to Gno.land. No wallet, no seed phrase. Only the `openid` scope is asked for, so Totient never sees your email, name or photo.
+
+**How it works.**
+- Google returns an ID token (a JWT) signed with RS256, that is RSA-2048 with SHA-256. The relayer passes it unchanged to `Login` in the login realm `totient/v2`.
+- `p/jwt` parses the token strictly. Base64url must be in its single canonical form, JSON must be strict (no duplicate keys, depth at most 4, valid UTF-8), and dangerous headers such as `jku`, `jwk` and `x5u` are refused. This removes the "two parsers read the same token differently" class of bugs.
+- The realm looks up Google's public key for the token's `kid` in the on-chain registry `keys/v2`.
+- `p/rs256` verifies the signature with GnoVM's native `crypto/modexp`: it computes `sig^65537 mod n` and compares the result, in constant time, with the full 256-byte block it expects. It never parses the padding, which blocks the Bleichenbacher-style forgeries that padding parsers allow. This costs 5.11M gas, 0.17% of a block, and passes all 259 Wycheproof RSA test vectors.
+- The claims are checked next: issuer is Google, audience is Totient's client ID, the times are valid, and the `nonce` is `SHA-256(chain, login realm, session public key, session expiry)`. The nonce is what ties this one Google login to one browser key on one chain.
+- The nonce is stored as used, so the same token can never sign in twice. A session is opened for at most 1 hour.
+- Your identity is `SHA-256(issuer, client ID, Google sub)`: a stable 64-character ID that is the same every time you sign in and reveals no personal data.
+
+All 20 checks are listed under "The 20 rules checked on chain" in [How it works](#how-it-works). Each one has its own error and its own test.
+
+### 2. Session keys and signed actions
+
+**What it does.** After you sign in once, every vote, payment or message is signed silently in the background for up to an hour.
+
+**How it works.**
+- Before sign-in, the browser makes an Ed25519 key with WebCrypto, marked non-extractable and stored in IndexedDB. Page scripts can ask it to sign, but nobody can copy the private key out, not even our own code.
+- Each action is signed over `ActionMessage(chain, login realm, calling realm, action, sequence number)`.
+- The app's realm calls `totient.Authorize(...)`. The login realm reads the calling realm from the call frame (`cur.Previous().PkgPath()`), so a signature made for the poll can't be used in the guestbook or in any other realm. The sequence number must be exactly the next one, so each signature works once.
+- `Authorize` returns the Google identity, and that is all an app ever needs.
+- `Logout` ends a session on chain. Expired sessions and old nonces are removed by `Prune`, which anyone can call. The freed storage deposit goes to whoever calls it.
+
+### 3. The gas relayer
+
+**What it does.** Pays the gas so that people with no GNOT can still use apps.
+
+**How it works.**
+- A Next.js API route signs a `MsgCall` with the relayer's key and sends it. The key exists only as a server secret.
+- The relayer can't cheat: everything it submits is already signed by the user's session key, and the realm checks that signature. It can refuse to send something, but it can't change or forge it.
+- Before paying for anything, the server runs the same checks the realm will run (off-chain precheck), so bad requests cost nothing.
+- Spending is limited by a same-origin check, per-IP, per-identity and global rate limits, a daily gas budget and a balance floor. The counters live in Redis, so they hold across serverless restarts. If Redis fails, the relayer refuses to pay ("fails closed").
+- When its balance gets low, the relayer calls `Prune` to get storage deposits back from expired sessions.
+
+### 4. Polls: one Google account, one vote
+
+**What it does.** Anyone can make a poll and share it by link or QR code. Each Google account votes once, so making more wallets doesn't give anyone more votes.
+
+**How it works.**
+- `poll/v2.Vote` calls `totient.Authorize` with the action `poll:vote:<poll>:<option>` and records the vote under the identity it returns. A second vote from the same identity is refused.
+- `VoteWithWallet` lets a linked wallet vote for the same identity. The realm looks it up with `totient.IdentityOf`, so voting through the wallet and through Google still counts once.
+- Each vote emits a `Voted` event, and results are public on the realm's page.
+- Poll links carry a "return to" path, so people who open a poll link come back to that poll after signing in.
+
+### 5. Company votes with invite links
+
+**What it does.** A company, club or team opens a private vote and sends one invite link to each person, by copy, download, QR code or WhatsApp. Each person signs in with any Google account and votes once. The form has a calendar and time picker, quick 1/7/30-day durations, 2 to 8 options with one box each, an optional domain label, and a live preview. The vote page shows turnout, a countdown and the winner once it closes.
+
+**How it works.**
+- When the organiser creates a vote, their browser makes one Ed25519 key pair per invite. It builds a Merkle tree over the public keys, with leaves `SHA-256(0x00 ‖ key)` and nodes `SHA-256(0x01 ‖ left ‖ right)`. Only the 32-byte root goes on chain, so a vote for 1,024 people costs about the same as a vote for 10.
+- Each invite link carries its private key and Merkle proof in the URL `#fragment`. Browsers never send the fragment to any server.
+- To vote, the browser sends the invite's public key and Merkle proof, the vote signed by the session key, and an invite signature over `InviteMessage(chain, realm, vote, invite number, identity)`.
+- `org.Vote` checks that the proof leads to the root, that the invite and the Google identity have not voted yet, and that the invite key signed for this exact identity. Because of that last check, someone who sees a vote in the mempool can't take the invite for themselves.
+- Honest limits: votes are public, the organiser's name and domain label are text they typed, and the organiser, who makes all the links, could use unused ones. It suits team polls, not secret elections.
+
+### 6. Totient Account
+
+**What it does.** Hold GNOT with your Google identity instead of a seed phrase. Receive GNOT through a share link, pay another Google user or any `g1` address, and withdraw to a linked wallet.
+
+**How it works.**
+- Balances are kept inside the `account/v2` realm, in an AVL tree from identity to ugnot.
+- `Deposit` takes GNOT sent by a wallet and credits it to an identity.
+- `Send` (to a `g1` address) and `Transfer` (to another identity) need a session signature over `account:send:<to>:<amount>` or `account:pay:<identity>:<amount>`, so the relayer can't change who gets paid or how much.
+- `WithdrawWithWallet` works only from the wallet linked to that identity.
+- During the beta, each identity can hold at most 5 GNOT, each session can spend at most 2 GNOT, and the whole realm can hold at most 25 GNOT. Before each deposit, the realm also checks that its real bank balance covers what it owes.
+
+### 7. Gift links
+
+**What it does.** Turn GNOT into a link or QR code and send it to anyone, even someone with no crypto at all. They sign in with Google and the GNOT lands in their Totient Account. You can take back an unclaimed gift, and links last from 1 hour to 30 days.
+
+**How it works.**
+- The sender's browser makes a one-off Ed25519 "link key" and puts its private half in the link's `#fragment`. The GNOT is locked on chain under the public half, funded from a wallet (`CreateClaim`) or from the sender's Totient Account (`GiftFromAccount`).
+- To claim it, the receiver signs in, and the browser makes two signatures: the session key signs `account:claim:<link>`, and the link key signs `ClaimMessage(chain, realm, link, identity)`.
+- Because the link key signs the receiver's identity, nobody watching the mempool can redirect the gift to themselves. That is the weakness of a plain password link, and this closes it.
+- A used link can never be reused. Each sender can have at most 10 open gifts, and can list and cancel them on chain even if the link is lost.
+
+### 8. Account history
+
+**What it does.** Shows every deposit, payment, withdrawal and gift for your account in one list.
+
+**How it works.** The account realm emits an event for every money movement (`AccountDeposit`, `ClaimClaimed` and so on). The web app reads them from a public indexer and rebuilds the list. It trusts nothing: an event must come from the account realm's exact path and parse exactly, or it is left out.
+
+### 9. Wallet link
+
+**What it does.** When you are ready for a real wallet, link Adena or `gnokey` to your Google identity and keep everything you did before. A linked wallet can vote, sign and withdraw for that identity.
+
+**How it works.**
+- The wallet itself calls `LinkWallet` with a fresh Google token. That token's nonce names the realm with `#link:<wallet address>`, so it was made for this wallet only.
+- A link therefore needs both the wallet's own signature and a fresh Google sign-in. A stolen session key alone can't link anything.
+- Links last 90 days. A new link replaces the old one, and `Unlink` removes it.
+- Apps read links with `totient.IdentityOf(address)`.
+- The web app waits up to 3 seconds for the Adena extension to load before it reports that Adena is missing.
+
+### 10. Guestbook: a second app built on Totient
+
+**What it does.** Leave one message per Google account. It shows that another realm can use Totient with a single import.
+
+**How it works.** `guestbook/v2` is about 60 lines. It calls `totient.Authorize` for walletless users and `totient.IdentityOf` for linked wallets. Messages are cleaned before they are shown on `gnoweb`, and characters used to disguise text are refused.
+
+### 11. The 2-of-3 key registry
+
+**What it does.** Keeps Google's public keys on chain, so the login realm can check signatures without trusting any server.
+
+**How it works.**
+- GnoVM can't fetch Google's keys from the web, so attesters post them. A key becomes usable only after 2 of 3 attesters approve the same modulus and a public 3-hour delay passes.
+- During the delay, any single attester can `Veto` the key. A key can be `Revoke`d, and the whole registry can be `Pause`d in an emergency.
+- Changes to the attester list or the admin need a 48-hour public notice, which attesters can cancel.
+- A keeper script compares the registry with Google every 6 hours.
+
+### 12. Attack Lab
+
+**What it does.** Lets anyone throw 15 known login attacks at the real verifier on mainnet and watch each one get refused.
+
+**How it works.** The `lab` realm holds 15 forged tokens, including `alg: none`, padding forgeries, a signature bigger than the modulus, duplicate JSON claims, non-canonical base64 and an injected `jwk` header. `TryAttack` runs one through the same parser and RS256 code that `Login` uses and records which rule stopped it. A control token signed by the lab's own key shows that the checks do pass valid input. The lab key is never put in the registry, so it can't be used to sign in. The realm counts forgeries that got through, and that count is 0.
+
+### 13. Check a login yourself
+
+**What it does.** Paste any sign-in transaction hash and your own browser re-checks it, with no need to trust our server.
+
+**How it works.** The page fetches the raw transaction bytes and hashes them to make sure they match the hash you typed. It fetches Google's keys directly from Google, and then runs the RS256 check and the numbered rules in your browser.
+
+### 14. Key watcher and public proof
+
+**What it does.** The watcher shows, live, whether the keys on chain match the keys Google publishes. `/verify` shows what the chain holds for any identity or wallet.
+
+**How it works.** The watcher downloads Google's published keys and reads each key from `keys/v2.Lookup`. Any key that is on chain but not published by Google would show as "mismatch" in public. `/verify` reads sessions, links and records straight from the realms.
+
+### 15. Realm Builder
+
+**What it does.** Pick a template (one-person poll, one claim per person, linked-wallet gate or signed message board) and copy working Gno code that uses Totient.
+
+**How it works.** The templates import `totient/v2`, use `Authorize` for walletless users and `IdentityOf` for wallets, and are checked with `gno lint`. The full guide is in [docs/INTEGRATE.md](docs/INTEGRATE.md).
 
 ## Add it to your realm
 
