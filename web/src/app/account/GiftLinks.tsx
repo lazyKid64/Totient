@@ -1,5 +1,6 @@
 "use client";
 
+import { ADENA_MISSING } from "@/lib/adena";
 import { useCallback, useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { ed25519 } from "@noble/curves/ed25519.js";
@@ -39,7 +40,7 @@ const input = {
 /** Asks Adena for the connected wallet. */
 async function connectAdena(): Promise<{ adena: Adena; addr: string }> {
   const adena = (window as unknown as { adena?: Adena }).adena;
-  if (!adena) throw new Error("Adena wallet not found in this browser.");
+  if (!adena) throw new Error(ADENA_MISSING);
   await adena.AddEstablish("Totient");
   const addr = (await adena.GetAccount())?.data?.address;
   if (!addr) throw new Error("Adena did not return an address.");

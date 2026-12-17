@@ -1,5 +1,6 @@
 "use client";
 
+import { ADENA_MISSING } from "@/lib/adena";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import SharePoll from "@/components/SharePoll";
@@ -112,7 +113,7 @@ export default function Polls() {
   const voteWithWallet = async (p: Poll, option: number) => {
     const adena = (window as unknown as { adena?: Adena }).adena;
     if (!adena) {
-      const msg = "Adena wallet not found in this browser.";
+      const msg = ADENA_MISSING;
       promptAlertFromError(msg, "Adena wallet not found");
       return setNote({ pollId: p.id, kind: "err", text: msg });
     }

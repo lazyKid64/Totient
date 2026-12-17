@@ -1,5 +1,6 @@
 "use client";
 
+import { ADENA_MISSING } from "@/lib/adena";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { promptAlertFromError } from "@/lib/alert";
@@ -113,7 +114,7 @@ export default function Guestbook() {
     const adena = (window as unknown as { adena?: Adena }).adena;
     const message = cleanMessage(text);
     if (!adena) {
-      const msg = "Adena wallet not found in this browser.";
+      const msg = ADENA_MISSING;
       promptAlertFromError(msg, "Adena wallet not found");
       return setNote({ kind: "err", text: msg });
     }

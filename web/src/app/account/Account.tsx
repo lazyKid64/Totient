@@ -1,5 +1,6 @@
 "use client";
 
+import { ADENA_MISSING } from "@/lib/adena";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { promptAlertFromError } from "@/lib/alert";
@@ -142,7 +143,7 @@ export default function AccountClient() {
     }
     const adena = (window as unknown as { adena?: Adena }).adena;
     if (!adena) {
-      const msg = "Adena wallet not found in this browser.";
+      const msg = ADENA_MISSING;
       promptAlertFromError(msg, "Adena wallet not found");
       return setNote({ kind: "err", text: msg });
     }
@@ -218,7 +219,7 @@ export default function AccountClient() {
     try {
       if (mode === "withdraw") {
         const adena = (window as unknown as { adena?: Adena }).adena;
-        if (!adena) throw new Error("Adena wallet not found in this browser.");
+        if (!adena) throw new Error(ADENA_MISSING);
         await adena.AddEstablish("Totient");
         const addr = (await adena.GetAccount())?.data?.address;
         if (!addr) throw new Error("Adena did not return an address.");

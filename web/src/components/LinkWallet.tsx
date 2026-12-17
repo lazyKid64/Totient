@@ -13,6 +13,7 @@ import { googleAuthUrl } from "@/lib/oauth";
 import { REALMS, VERSION } from "@/lib/config";
 import { type Active, newPending, nonceFor, signAction } from "@/lib/session";
 import Button from "@/components/ui/button";
+import { ADENA_MISSING } from "@/lib/adena";
 
 type AdenaResponse = { status?: string; data?: { address?: string; hash?: string }; message?: string };
 type Adena = {
@@ -21,10 +22,15 @@ type Adena = {
   DoContract(tx: unknown): Promise<AdenaResponse>;
 };
 
-function getAdena(): Adena {
-  const adena = (window as unknown as { adena?: Adena }).adena;
-  if (!adena) throw new Error("Adena wallet not found in this browser.");
-  return adena;
+// The Adena extension injects window.adena a moment after the page loads, so
+// right after returning from Google it may not be there yet: wait up to 3 s.
+async function getAdena(): Promise<Adena> {
+  for (let i = 0; i < 30; i++) {
+    const adena = (window as unknown as { adena?: Adena }).adena;
+    if (adena) return adena;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(ADENA_MISSING);
 }
 
 async function walletAddress(adena: Adena): Promise<string> {
@@ -37,7 +43,7 @@ async function walletAddress(adena: Adena): Promise<string> {
 
 /** v2, after Google returns: the wallet sends LinkWallet with the token. */
 export async function finishLink(wallet: string, token: string, pub: string, exp: number): Promise<string> {
-  const adena = getAdena();
+  const adena = await getAdena();
   const addr = await walletAddress(adena);
   if (addr !== wallet) throw new Error(`Adena is on ${addr}, but this sign-in was made for ${wallet}. Switch accounts and try again.`);
   const res = await adena.DoContract({
@@ -61,7 +67,7 @@ export default function LinkWallet({ session, autoStart = false }: { session?: A
   const link = useCallback(async () => {
     setState({ kind: "busy", text: "Waiting for Adena…" });
     try {
-      const adena = getAdena();
+      const adena = await getAdena();
       const addr = await walletAddress(adena);
       if (VERSION === "v2") {
         setState({ kind: "busy", text: "Opening Google: sign in once more to approve this wallet…" });
