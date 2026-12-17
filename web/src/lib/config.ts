@@ -34,6 +34,10 @@ export const ACCOUNT_ENABLED = Boolean(ACCOUNT_REALM);
 export const REPO_REALM = process.env.NEXT_PUBLIC_REPO_REALM ?? "";
 export const REPO_ENABLED = Boolean(REPO_REALM);
 
+/** The company votes realm. Unset until it is deployed on this chain. */
+export const ORG_REALM = process.env.NEXT_PUBLIC_ORG_REALM ?? "";
+export const ORG_ENABLED = Boolean(ORG_REALM);
+
 const BY_VERSION = {
   v1: { login: `${NS}/v1`, keys: `${NS}/keys`, poll: `${NS}/poll`, guestbook: `${NS}/guestbook` },
   v2: { login: `${NS}/v2`, keys: `${NS}/keys/v2`, poll: `${NS}/poll/v2`, guestbook: `${NS}/guestbook/v2` },
@@ -45,6 +49,7 @@ export const REALMS = {
   lab: `${NS}/lab`,
   account: ACCOUNT_REALM,
   repo: REPO_REALM,
+  org: ORG_REALM,
 } as const;
 
 /** Marks the realm field of a v2 wallet-link nonce (totient/v2 LinkSuffix). */

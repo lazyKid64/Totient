@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ACCOUNT_ENABLED, CHAIN_ID, REALMS, realmUrl, REPO_ENABLED, VERSION } from "@/lib/config";
+import { ACCOUNT_ENABLED, CHAIN_ID, ORG_ENABLED, REALMS, realmUrl, REPO_ENABLED, VERSION } from "@/lib/config";
 import Button from "@/components/ui/button";
 import { FEATURE_COUNT } from "@/lib/features";
 import { signInHref } from "@/lib/returnto";
@@ -33,6 +33,20 @@ const FEATURES_ITEMS: DrawerItem[] = [
       </svg>
     ),
   },
+  ...(ORG_ENABLED
+    ? [
+        {
+          title: "Company votes",
+          desc: "Private votes by invite link, one per person",
+          href: "/org",
+          icon: (
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+              <path d="M4 21V5l8-2v18M12 9h8v12M3 21h18M8 8v.01M8 12v.01M8 16v.01M16 13v.01M16 17v.01" />
+            </svg>
+          ),
+        },
+      ]
+    : []),
   ...(REPO_ENABLED
     ? [
         {
