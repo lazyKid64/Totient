@@ -230,7 +230,8 @@
   .stage select,
   .stage textarea {
     background: var(--well) !important;
-    border: 1px solid var(--line) !important;
+    border: 1px solid var(--ink) !important;
+    font-family: inherit;
     border-radius: 10px !important;
     padding-inline: 14px !important;
     min-height: 44px;

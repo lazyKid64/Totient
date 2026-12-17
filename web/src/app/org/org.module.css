@@ -1,0 +1,169 @@
+.row {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.field,
+.cal button,
+.link {
+  font-family: inherit;
+}
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--ink);
+  border-radius: 10px;
+  background: var(--well);
+  color: var(--ink);
+  font-size: 14.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.field:focus-visible,
+.cal button:focus-visible,
+.mini:focus-visible {
+  outline: 2px solid var(--mark);
+  outline-offset: 1px;
+}
+.cal {
+  display: grid;
+  gap: 14px;
+  max-width: 340px;
+  padding: 14px;
+  border: 1px solid var(--ink);
+  border-radius: 12px;
+}
+.calTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cal button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.calTop button {
+  width: 38px;
+  font-size: 22px;
+  line-height: 1;
+}
+.cal button:hover:not(:disabled) {
+  background: var(--line);
+}
+.cal button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.week {
+  padding-bottom: 4px;
+  text-align: center;
+  font-size: 12.5px;
+  opacity: 0.7;
+}
+.cal .day[aria-pressed="true"],
+.cal .done {
+  background: var(--ink);
+  color: var(--bg);
+}
+.time {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.quick button {
+  padding: 0 12px;
+  border: 1px solid var(--line2);
+}
+.quick .done {
+  margin-left: auto;
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.option input {
+  flex: 1;
+  min-width: 0;
+}
+.mini {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ink);
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.mini:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.count {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.count output {
+  min-width: 24px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.preview {
+  padding: 18px;
+  border: 1px dashed var(--line2);
+  border-radius: 12px;
+}
+.preview ul {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.preview li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+}
+.link {
+  flex: none;
+  padding: 4px 0;
+  font-size: 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

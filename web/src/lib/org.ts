@@ -8,6 +8,63 @@ import { b64url, concat, field, fromHex, toHex } from "./encoding";
 export const MIN_INVITES = 2;
 export const MAX_INVITES = 1024;
 
+export const MIN_OPTIONS = 2;
+export const MAX_OPTIONS = 8;
+export const MAX_DURATION = 30 * 86400;
+
+const bytes = (s: string) => new TextEncoder().encode(s).length;
+
+/** The organiser text stored on chain. The domain is typed, not proven. */
+export function organiserText(name: string, domain: string): string {
+  return domain ? `${name.trim()} · ${domain}` : name.trim();
+}
+
+/** "https://Acme.com/about" -> "acme.com"; "" for an empty box; null if it is not a domain. */
+export function cleanDomain(v: string): string | null {
+  const d = v
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/^@/, "")
+    .replace(/[/?#].*$/, "");
+  if (!d) return "";
+  return d.length <= 50 && /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/.test(d) ? d : null;
+}
+
+/** What is wrong with a vote the organiser typed, or "" if nothing is. */
+export function formError(v: { name: string; domain: string; question: string; options: string[]; invites: number }): string {
+  const domain = cleanDomain(v.domain);
+  if (!v.name.trim()) return "Enter the organiser's name.";
+  if (domain === null) return "Enter a domain like acme.com, or leave it empty.";
+  if (bytes(organiserText(v.name, domain)) > 60) return "The organiser and domain together are too long. Shorten the name.";
+  if (!v.question.trim()) return "Enter a question.";
+  if (bytes(v.question.trim()) > 200) return "The question is too long.";
+  const opts = v.options.map((o) => o.trim());
+  const empty = opts.findIndex((o) => !o);
+  if (empty >= 0) return `Fill in option ${empty + 1}, or remove it.`;
+  const bad = opts.findIndex((o) => o.includes("|") || bytes(o) > 80);
+  if (bad >= 0) return opts[bad].includes("|") ? `Option ${bad + 1} can't contain the | sign.` : `Option ${bad + 1} is too long.`;
+  if (new Set(opts.map((o) => o.toLowerCase())).size < opts.length) return "Two options are the same.";
+  if (!Number.isInteger(v.invites) || v.invites < MIN_INVITES || v.invites > MAX_INVITES)
+    return `Enter ${MIN_INVITES} to ${MAX_INVITES} voters.`;
+  return "";
+}
+
+/** Seconds from now until closes (both ms), or null when a vote can't last that long. */
+export function voteDuration(closes: number, now = Date.now()): number | null {
+  const s = Math.floor((closes - now) / 1000);
+  return s >= 60 && s <= MAX_DURATION ? s : null;
+}
+
+/** "2 d 4 h left" for a closing time, both in ms. */
+export function timeLeft(closes: number, now: number): string {
+  const m = Math.ceil((closes - now) / 60_000);
+  if (m <= 0) return "Closed";
+  if (m < 60) return `${m} min left`;
+  if (m < 1440) return `${Math.floor(m / 60)} h ${m % 60} min left`;
+  return `${Math.floor(m / 1440)} d ${Math.floor((m % 1440) / 60)} h left`;
+}
+
 export type NewBallot = { org: string; question: string; options: string[]; root: string; invites: number; duration: number };
 export type Invite = { ballot: number; index: number; sk: string; proof: string };
 

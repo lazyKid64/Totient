@@ -2,7 +2,20 @@ import { readFileSync } from "node:fs";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { describe, expect, it } from "vitest";
 import { fromHex, toHex } from "./encoding";
-import { createAction, inviteFragment, invited, inviteMessage, makeInvites, merkle, parseInvite } from "./org";
+import {
+  cleanDomain,
+  createAction,
+  formError,
+  inviteFragment,
+  invited,
+  inviteMessage,
+  makeInvites,
+  merkle,
+  organiserText,
+  parseInvite,
+  timeLeft,
+  voteDuration,
+} from "./org";
 import { OrgRejected, parseOrg } from "./orgcheck";
 
 // The same fixtures the Gno tests use, so both sides build the same bytes.
@@ -94,5 +107,38 @@ describe("company votes", () => {
       { inviteSig: "" },
     ])
       expect(() => parseOrg({ ...v, ...x })).toThrow(OrgRejected);
+  });
+});
+
+describe("the vote form", () => {
+  const ok = { name: "Acme", domain: "", question: "Move?", options: ["Yes", "No"], invites: 3 };
+
+  it("reads a domain however it was typed", () => {
+    expect(cleanDomain("")).toBe("");
+    expect(cleanDomain(" https://Acme.com/about ")).toBe("acme.com");
+    expect(cleanDomain("@mail.example.com")).toBe("mail.example.com");
+    for (const bad of ["acme", "acme .com", "-a.com", "a..com", "acme.c", "a|b.com"]) expect(cleanDomain(bad)).toBeNull();
+    expect(organiserText(" Acme ", "acme.com")).toBe("Acme · acme.com");
+  });
+
+  it("names what is wrong", () => {
+    expect(formError(ok)).toBe("");
+    expect(formError({ ...ok, domain: "nope" })).toMatch(/domain/);
+    expect(formError({ ...ok, name: "A".repeat(55), domain: "acme.com" })).toMatch(/too long/);
+    expect(formError({ ...ok, options: ["Yes", " "] })).toMatch(/option 2/);
+    expect(formError({ ...ok, options: ["Yes", "yes "] })).toMatch(/same/);
+    expect(formError({ ...ok, options: ["a|b", "c"] })).toMatch(/\|/);
+    expect(formError({ ...ok, options: ["é".repeat(41), "c"] })).toMatch(/too long/);
+    expect(formError({ ...ok, invites: 1 })).toMatch(/voters/);
+  });
+
+  it("keeps the closing time within the contract's limits", () => {
+    expect(voteDuration(60_000, 0)).toBe(60);
+    expect(voteDuration(59_999, 0)).toBeNull();
+    expect(voteDuration(30 * 86_400_000, 0)).toBe(2_592_000);
+    expect(voteDuration(30 * 86_400_000 + 1000, 0)).toBeNull();
+    expect(timeLeft(0, 1)).toBe("Closed");
+    expect(timeLeft(90 * 60_000, 0)).toBe("1 h 30 min left");
+    expect(timeLeft(50 * 3_600_000, 0)).toBe("2 d 2 h left");
   });
 });
