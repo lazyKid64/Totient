@@ -33,9 +33,9 @@
 
 ## Why Totient
 
-Most people leave a web3 app at the "install a wallet, write down 12 words" step. Totient removes that step. A user signs in with the Google account they already have, and a Gno realm verifies the sign-in itself: no identity oracle, no custody, and no email or name on chain. When the user is ready for a wallet, they link it to the same identity and keep everything they did before.
+Most people leave a web3 app at the "install a wallet, write down 12 words" step. Totient removes that step. A user signs in with the Google account they already have, and a Gno realm verifies the sign-in itself: no identity oracle, no company server holding your keys, and no email or name on chain. When the user is ready for a wallet, they link it to the same identity and keep everything they did before.
 
-With that one sign-in, people can already do real things on chain: vote in polls and company votes (one vote per Google account), hold GNOT in a **Totient Account** owned by their Google identity, pay other Google users or any `g1` address, and send or receive GNOT through **gift links**, all without a wallet or gas. Any other Gno realm can use the same sign-in with one import.
+With that one sign-in, people can already do real things on chain: vote in polls and company votes (one vote per Google account), hold GNOT in a **Totient Account** owned by their Google identity, pay other Google users or any `g1` address, and send or receive GNOT through **gift links**, all without a wallet or gas. The account is an unaudited beta, capped at 5 GNOT per person. Any other Gno realm can use the same sign-in with one import.
 
 | | |
 | :--- | :--- |
