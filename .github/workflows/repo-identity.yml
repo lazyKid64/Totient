@@ -1,0 +1,18 @@
+# Asks GitHub for a signed token that says which repo, branch and commit this
+# run came from. The audience is fixed to a test value, so no service accepts
+# the token, and it expires in minutes.
+name: repo-identity
+on:
+  push:
+    branches: [feat/org-and-github]
+permissions:
+  id-token: write
+jobs:
+  token:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Show the signed test token
+        run: |
+          curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=totient-test-vector" | jq -r .value | base64 -w0
