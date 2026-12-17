@@ -7,7 +7,7 @@ import { allow, clientIp } from "@/lib/ratelimit";
 import { relayCall, relayerInfo } from "@/lib/relayer";
 import { type CheckedRelease, precheckRelease, ReleaseRejected } from "@/lib/repoverify";
 
-const RELEASE_GAS = 40_000_000;
+const RELEASE_GAS = 90_000_000;
 
 export async function GET(req: Request) {
   if (!REPO_ENABLED) return fail(404, "repo identity is not enabled on this deployment");

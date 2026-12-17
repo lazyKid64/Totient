@@ -22,6 +22,8 @@ import {
   transferAccountAction,
   voteAction,
 } from "@/lib/encoding";
+import { createAction, inviteMessage, makeInvites, orgVoteAction } from "@/lib/org";
+import { releaseAudience } from "@/lib/repo";
 
 const WEB = process.env.E2E_WEB ?? "http://127.0.0.1:3100";
 const RPC = process.env.E2E_RPC ?? "http://127.0.0.1:26657";
@@ -97,6 +99,9 @@ beforeAll(async () => {
   wallet.connect(await GnoJSONRPCProvider.create(RPC));
   const n = Buffer.from(jwk.n!, "base64url").toString("hex");
   await wallet.callMethod(REALMS.keys, "ProposeKey", ["e2e-k1", n], TransactionEndpoint.BROADCAST_TX_COMMIT, undefined, undefined, fee);
+  if (REALMS.repo) {
+    await wallet.callMethod(REALMS.repo, "ApproveKey", ["e2e-k1", n], TransactionEndpoint.BROADCAST_TX_COMMIT, undefined, undefined, fee);
+  }
   await wallet.callMethod(
     REALMS.poll,
     "CreatePoll",
@@ -537,5 +542,157 @@ describe("web relayer against a real node", () => {
       expect(stats).toMatchObject({ openClaims: 0, claimsMade: 3, claimsDone: 2 });
     },
     180_000,
+  );
+
+  it.runIf(REALMS.org)(
+    "runs a company vote: only invited people, each invite and account once",
+    async () => {
+      const people = await Promise.all(
+        ["210000000000000000001", "210000000000000000002", "210000000000000000003"].map(async (sub) => {
+          const s = session();
+          const r = await login(await token(s.pub, s.exp, sub), s.pub, s.exp);
+          expect(r.body).toMatchObject({ ok: true });
+          return { ...s, id: r.body.identity as string, seq: 0 };
+        }),
+      );
+      const [boss, ann, ben] = people;
+      const post = async (body: Record<string, unknown>) => {
+        const r = await fetch(`${WEB}/api/org`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-forwarded-for": `10.0.5.${Math.floor(Math.random() * 250)}` },
+          body: JSON.stringify(body),
+        });
+        return { status: r.status, body: await r.json() };
+      };
+      const { root, keys } = makeInvites(5);
+      const b = { org: "Acme", question: 'Move the "office"?', options: ["Yes", "No"], root, invites: 5, duration: 3600 };
+      const create = { mode: "create", ...b, sessionPub: boss.pub, seq: 0, sig: sign(boss.sk, REALMS.org, createAction(b), 0) };
+      expect((await post({ ...create, org: "Evil" })).status).toBe(400);
+      const made = await post(create);
+      expect(made.body).toMatchObject({ ok: true, id: 1 });
+      gas("Org Create", made.body.gasUsed);
+
+      type Person = (typeof people)[number];
+      const ballot = (p: Person, index: number, option: number, signFor = p.id) => {
+        const sk = fromHex(keys[index].sk);
+        return {
+          mode: "vote",
+          id: 1,
+          option,
+          index,
+          invitePub: toHex(ed25519.getPublicKey(sk)),
+          proof: keys[index].proof,
+          inviteSig: toHex(ed25519.sign(inviteMessage(CHAIN, REALMS.org, 1, index, signFor), sk)),
+          sessionPub: p.pub,
+          seq: p.seq,
+          sig: sign(p.sk, REALMS.org, orgVoteAction(1, option, index), p.seq),
+        };
+      };
+      // An invite key that was never issued, an invite signed for somebody else.
+      const own = ballot(ann, 1, 0);
+      const fake = { ...own, invitePub: ann.pub, inviteSig: toHex(ed25519.sign(inviteMessage(CHAIN, REALMS.org, 1, 1, ann.id), ann.sk)) };
+      expect(await post(fake)).toMatchObject({ status: 403, body: { error: expect.stringMatching(/not for this vote/) } });
+      expect(await post(ballot(ann, 1, 0, ben.id))).toMatchObject({ status: 403, body: { error: expect.stringMatching(/did not sign/) } });
+
+      const ok = await post(own);
+      expect(ok.body).toMatchObject({ ok: true });
+      gas("Org Vote", ok.body.gasUsed);
+      ann.seq = 1;
+      expect(await post(ballot(ann, 2, 0))).toMatchObject({ status: 409, body: { error: expect.stringMatching(/already voted/) } });
+      expect(await post(ballot(ben, 1, 1))).toMatchObject({ status: 409, body: { error: expect.stringMatching(/already used/) } });
+      // The chain itself refuses the same two, without the website's checks.
+      const raw = async (v: ReturnType<typeof ballot>) =>
+        wallet
+          .callMethod(
+            REALMS.org,
+            "Vote",
+            [String(v.id), String(v.option), String(v.index), v.invitePub, v.proof, v.inviteSig, v.sessionPub, String(v.seq), v.sig],
+            TransactionEndpoint.BROADCAST_TX_COMMIT,
+            undefined,
+            undefined,
+            fee,
+          )
+          .then(
+            (r) => JSON.stringify(r.deliver_tx),
+            (e) => `${(e as Error).message} ${(e as { log?: string }).log ?? ""}`,
+          );
+      expect(await raw(ballot(ann, 2, 0))).toMatch(/already voted/);
+      expect(await raw(ballot(ben, 1, 1))).toMatch(/already used/);
+      expect((await post(ballot(ben, 4, 1))).body).toMatchObject({ ok: true });
+
+      const q = await (await fetch(`${WEB}/api/org?id=1&index=4`)).json();
+      expect(q).toMatchObject({
+        ok: true,
+        used: true,
+        ballot: { org: "Acme", question: 'Move the "office"?', counts: [1, 1], invites: 5 },
+      });
+      expect((await fetch(`${WEB}/api/org?id=99`)).status).toBe(404);
+    },
+    180_000,
+  );
+
+  it.runIf(REALMS.repo)(
+    "records a GitHub release once, and only for the signed file",
+    async () => {
+      const name = "v1.0.0";
+      const digest = "ab".repeat(32);
+      const run = (claims: Record<string, unknown> = {}) =>
+        new SignJWT({
+          iss: "https://token.actions.githubusercontent.com",
+          aud: releaseAudience(name, digest),
+          sub: "repo:acme/app:ref:refs/tags/v1.0.0",
+          jti: crypto.randomUUID(),
+          iat: now(),
+          nbf: now() - 300,
+          exp: now() + 300,
+          repository: "acme/app",
+          repository_id: "1001",
+          repository_owner: "acme",
+          repository_owner_id: "2002",
+          actor: "octocat",
+          actor_id: "3003",
+          event_name: "push",
+          ref: "refs/tags/v1.0.0",
+          sha: "c".repeat(40),
+          workflow_ref: "acme/app/.github/workflows/release.yml@refs/tags/v1.0.0",
+          run_id: "4004",
+          // The rest of what GitHub sends, so the gas is realistic.
+          base_ref: "",
+          check_run_id: "154254784125",
+          head_ref: "",
+          job_workflow_ref: "acme/app/.github/workflows/release.yml@refs/tags/v1.0.0",
+          job_workflow_sha: "c".repeat(40),
+          ref_protected: "false",
+          ref_type: "tag",
+          repository_visibility: "public",
+          run_attempt: "1",
+          run_number: "1",
+          runner_environment: "github-hosted",
+          workflow: "release",
+          workflow_sha: "c".repeat(40),
+          ...claims,
+        })
+          .setProtectedHeader({ alg: "RS256", kid: "e2e-k1", typ: "JWT", x5t: "abc" })
+          .sign(priv);
+      const post = async (body: Record<string, unknown>) => {
+        const r = await fetch(`${WEB}/api/repo`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        return { status: r.status, body: await r.json() };
+      };
+      const t = await run();
+      expect((await post({ token: t, name, digest: "cd".repeat(32) })).status).toBe(400);
+      expect((await post({ token: await run({ event_name: "pull_request" }), name, digest })).status).toBe(400);
+      const ok = await post({ token: t, name, digest });
+      expect(ok.body).toMatchObject({ ok: true });
+      gas("Repo Release", ok.body.gasUsed);
+      expect((await post({ token: t, name, digest })).body.ok).toBe(false);
+      const list = await (await fetch(`${WEB}/api/repo`)).json();
+      expect(list.builds).toHaveLength(1);
+      expect(list.builds[0]).toMatchObject({ name, digest, repository: "acme/app" });
+    },
+    60_000,
   );
 });
