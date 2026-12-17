@@ -2,12 +2,14 @@
 
 Totient tells your realm **which Google account** is acting, checked on chain. Your realm never sees an ID token, an email or a name. It gets one stable string per Google account (the *identity*) and can trust it, because the login realm verified the RS256 signature, the nonce, the audience, the expiry and every other rule before it handed that identity out.
 
+> **Today the Google sign-in runs on the Totient website.** Totient's Google client ID only accepts sign-ins from its own site, so users sign in there and your realm trusts the identity on chain. A shared sign-in widget for other sites is on the roadmap. Identities are tied to that one client ID.
+
 There are two ways to ask. Use one or both.
 
 | Path | The user needs | Your realm calls | Who pays gas |
 | --- | --- | --- | --- |
 | Session key | A Google sign-in, nothing else | `totient.Authorize(...)` | A relayer (or the user) |
-| Linked wallet | A wallet linked with `LinkWallet` | `totient.IdentityOf(caller)` | The wallet |
+| Linked wallet | A wallet linked with `LinkWallet` (lasts 90 days) | `totient.IdentityOf(caller)` | The wallet |
 
 The example realm [`gno/r/nym-totient000/totient/guestbook/v2`](../gno/r/nym-totient000/totient/guestbook/v2/guestbook.gno) uses both paths in about 60 lines. Its tests ([`guestbook_test.gno`](../gno/r/nym-totient000/totient/guestbook/v2/guestbook_test.gno)) cover signing, replay, a signature meant for another realm, and the wallet path.
 
@@ -69,7 +71,7 @@ Then submit `Sign(message, pub, seq, sigHex)` with `gnokey maketx call`, Adena, 
 
 ## 3. Linked wallet path
 
-A user who also has a wallet can link it. In the web app this is the "Link Adena wallet" button. The user signs in with Google again, with a nonce that names the wallet, and the wallet itself sends `LinkWallet`, so a link needs both the wallet and a fresh Google sign-in. A link lasts 90 days. After that sign-in, your realm can map any direct caller to their Google account:
+A user who also has a wallet can link it. In the web app this is the "Link Adena wallet" button. The wallet itself calls `LinkWallet` with a fresh Google token whose nonce names that wallet, so a link needs both the wallet and a fresh Google sign-in; a session key alone cannot link anything. Links last 90 days. After that, your realm can map any direct caller to their Google account:
 
 ```go
 func SignWithWallet(cur realm, message string) string {
@@ -104,7 +106,7 @@ A new link replaces the old one on both sides, so one Google account maps to at 
 The sections above describe `r/nym-totient000/totient/v2`. It keeps v1's identities and the same `Authorize` shape. What changed since v1:
 
 - **Import path:** `gno.land/r/nym-totient000/totient/v2`. It trusts `totient/keys/v2` (2 of 3 attesters, 48-hour governance delay, emergency pause).
-- **Action tag:** v1 signed `field("totient/v1/action") | …`; v2 signs the bytes shown above. `v2.ActionMessage(...)` returns them.
+- **Action tag:** sign `field("totient/v2/action") | …`, otherwise the same bytes as above. `v2.ActionMessage(...)` returns them.
 - **Linking a wallet:** `LinkWallet(token, sessionPubHex, sessionExpiry)` must be sent by the wallet itself, with a fresh Google token whose nonce was made for the realm string `gno.land/r/nym-totient000/totient/v2#link:<wallet>`. A session key alone can no longer link a wallet. It does not open a session. Links last 90 days; the wallet calls `Unlink` to remove its link, and `LinkOf(identity)` reads it.
 - **Expiry-aware reads:** `IdentityOf(wallet)` and `AddressOf(identity)` return empty once a link expires. `SessionOf(pub)` returns a session's identity, expiry and next sequence number.
 - **Ending a session:** `Logout(sessionPubHex, seq, sigHex)`, signed like any action with the action string `totient:logout`, ends a session before it expires.
