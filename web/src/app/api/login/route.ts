@@ -39,12 +39,12 @@ export async function POST(req: Request) {
     return fail(502, "could not read the chain");
   }
 
-  // A Google account gets 10 sign-ins a day; sub is hashed so the counter
-  // store never holds it.
+  // A Google account gets 6 sign-ins a day, since each locks a storage deposit
+  // for an hour. sub is hashed so the counter store never holds it.
   const stop = await admitSpend({
     route: "login",
     subject: sha256hex(checked.sub),
-    perSubject: 10,
+    perSubject: 6,
     subjectWindowSec: 86400,
     globalPerHour: 120,
     gas: LOGIN_GAS,

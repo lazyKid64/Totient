@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Sign in with Google. Use any Gno.land app. No wallet, no seed phrase.</strong><br />
+  <strong>Sign in with Google. Use Gno.land apps. No wallet, no seed phrase.</strong><br />
   Totient checks Google's RS256 signature inside a Gno realm, so any realm can trust which Google account is acting.
 </p>
 
@@ -174,7 +174,7 @@ Totient went through a 17-finding security review, and the `v2` realms fix all o
 | **Malicious Relayer** | Alter a vote/message or spend a user's signature in another realm | `ActionMessage` binds the exact `action`, `seq`, and `cur.Previous().PkgPath()` (**Rule 18**). A relayer can withhold service, never forge or redirect. |
 | **Cross-Chain / Cross-Realm Replay** | Reuse a token or action signature on another chain, login realm, or importing realm | `chainID`, `loginRealm`, and `callerRealm` are length-prefixed inside every hashed/signed payload (**Rules 14 & 18**). |
 | **Session-Key Thief (XSS)** | Exfiltrate the session key or permanently hijack the victim's wallet link | Key is **non-extractable WebCrypto** in IndexedDB, expires in ≤1 h, and in `totient/v2` cannot call `LinkWallet` (which requires a fresh Google OAuth token naming the wallet + the wallet's own signature). |
-| **Rogue Attester / Compromised Admin** | Slip in a fake Google key or swap attesters silently | `keys/v2` requires **2 of 3** attesters (team-held during the hackathon), a public delay (**24 h** on `onyx-1`, **3 h** in the mainnet build) with single-attester `Veto` and emergency `Pause`, and a **48 h** public notice on governance changes that threshold attesters can `CancelGovernance`. |
+| **Rogue Attester / Compromised Admin** | Slip in a fake Google key or swap attesters silently | `keys/v2` requires **2 of 3** attesters (team-held during the hackathon), a public delay (**24 h** on `onyx-1`, **3 h** in the mainnet build) with single-attester `Veto` and emergency `Pause`, and a **48 h** public notice on governance changes that threshold attesters can `CancelGovernance`. Known gap: scheduling another admin change clears the cancel votes cast so far, so a stolen admin key could outlast them. The admin key must stay offline until the next registry version fixes this. |
 | **Attack Lab Misuse** | Submit an Attack Lab control token to `Login` | The lab's RSA key is never registered in `keys` / `keys/v2`, so `Login` rejects it at **Rule 5**. |
 
 </details>

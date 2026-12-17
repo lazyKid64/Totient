@@ -7,14 +7,14 @@ There are two ways to ask. Use one or both.
 | Path | The user needs | Your realm calls | Who pays gas |
 | --- | --- | --- | --- |
 | Session key | A Google sign-in, nothing else | `totient.Authorize(...)` | A relayer (or the user) |
-| Linked wallet | A wallet linked once with `LinkAddress` | `totient.IdentityOf(caller)` | The wallet |
+| Linked wallet | A wallet linked with `LinkWallet` | `totient.IdentityOf(caller)` | The wallet |
 
-The example realm [`gno/r/nym-totient000/totient/guestbook`](../gno/r/nym-totient000/totient/guestbook/guestbook.gno) uses both paths in about 60 lines. Its tests ([`guestbook_test.gno`](../gno/r/nym-totient000/totient/guestbook/guestbook_test.gno)) cover signing, replay, a signature meant for another realm, and the wallet path.
+The example realm [`gno/r/nym-totient000/totient/guestbook/v2`](../gno/r/nym-totient000/totient/guestbook/v2/guestbook.gno) uses both paths in about 60 lines. Its tests ([`guestbook_test.gno`](../gno/r/nym-totient000/totient/guestbook/v2/guestbook_test.gno)) cover signing, replay, a signature meant for another realm, and the wallet path.
 
 ## 1. Import the login realm
 
 ```go
-import totient "gno.land/r/nym-totient000/totient/v1"
+import totient "gno.land/r/nym-totient000/totient/v2"
 ```
 
 ## 2. Session key path (no wallet)
@@ -42,7 +42,7 @@ func Sign(cur realm, message, sessionPubHex string, seq int64, sigHex string) st
 - the signature covers this exact message:
 
 ```
-field("totient/v1/action") | field(chainID) | field(loginRealm)
+field("totient/v2/action") | field(chainID) | field(loginRealm)
   | field(callerRealm) | field(action) | field(u64be(seq))
 ```
 
@@ -58,16 +58,18 @@ Rules for your action strings:
 
 ```ts
 import { ed25519 } from "@noble/curves/ed25519.js";
-const msg = actionMessage(chainId, "gno.land/r/nym-totient000/totient/v1",
+const msg = actionMessage(chainId, "gno.land/r/nym-totient000/totient/v2",
   "gno.land/r/you/yourrealm", "guestbook:hello", seq);
 const sigHex = toHex(ed25519.sign(msg, sessionSecretKey));
 ```
 
 Then submit `Sign(message, pub, seq, sigHex)` with `gnokey maketx call`, Adena, or a relayer that pays gas, as the web app's `/api/vote` does. The relayer cannot change what was signed. At most it can refuse to send it.
 
+**Today's limit:** the Google sign-in runs only on Totient's own site, because its Google client ID accepts only that address, and the session key stays in that site's storage. Your realm can trust a Totient identity now. Your own website cannot yet open a Totient sign-in or ask that key to sign.
+
 ## 3. Linked wallet path
 
-A user who also has a wallet can link it once. In the web app this is the "Link Adena wallet" button. The session key signs `totient:link:<address>`, and the wallet itself calls `LinkAddress`, so a link needs both the wallet and a fresh Google sign-in. After that, your realm can map any direct caller to their Google account:
+A user who also has a wallet can link it. In the web app this is the "Link Adena wallet" button. The user signs in with Google again, with a nonce that names the wallet, and the wallet itself sends `LinkWallet`, so a link needs both the wallet and a fresh Google sign-in. A link lasts 90 days. After that sign-in, your realm can map any direct caller to their Google account:
 
 ```go
 func SignWithWallet(cur realm, message string) string {
@@ -89,21 +91,21 @@ A new link replaces the old one on both sides, so one Google account maps to at 
 | `SessionOf(pubHex)` | identity, expiry, next sequence, ok |
 | `IdentityOf(addr)` / `AddressOf(id)` | the wallet link, if any |
 | `ActionMessage(chainID, loginRealm, callerRealm, action, seq)` | the exact bytes to sign |
-| `Verify(token, modulus, chainID, loginRealm, sessionPub, sessionExpiry, now)` | stateless check of a token against a given key (used by the Attack Lab) |
+| `VerifyWithModulus(token, modulus, chainID, loginRealm, sessionPub, sessionExpiry, now)` | stateless check of a token against a given key (used by the Attack Lab) |
 
 ## 5. What an identity is, and is not
 
 - It is `sha256(field("totient/v1/id") | field(issuer) | field(clientID) | field(sub))` in hex. It is stable for one Google account and Totient's client ID, and reveals nothing about the account.
 - It proves "one Google account". It does not prove one human, since a person can own several Google accounts. Use it for sign-in, one-per-account limits and reputation, not for sybil-proof voting with money at stake.
-- Trust comes from the key registry (`totient/keys`). Google's keys are added after a public delay (24 h on the `onyx-1` registry, 3 h in the mainnet build), can be vetoed by attesters, and expire. Read the [trust page](https://github.com/lazyKid64/Totient#trust-model) for the full model.
+- Trust comes from the key registry (`totient/keys/v2`). Google's keys are added after a public delay (24 h on the `onyx-1` registry, 3 h in the mainnet build), can be vetoed by attesters, and expire. Read the [trust page](https://github.com/lazyKid64/Totient#trust-model) for the full model.
 
-## 6. Using v2
+## 6. Moving from v1
 
-`r/nym-totient000/totient/v2` keeps the same identities and the same `Authorize` shape. What changes for an importer:
+The sections above describe `r/nym-totient000/totient/v2`. It keeps v1's identities and the same `Authorize` shape. What changed since v1:
 
 - **Import path:** `gno.land/r/nym-totient000/totient/v2`. It trusts `totient/keys/v2` (2 of 3 attesters, 48-hour governance delay, emergency pause).
-- **Action tag:** sign `field("totient/v2/action") | …`, otherwise the same bytes as above. `v2.ActionMessage(...)` returns them.
-- **Linking a wallet:** `LinkWallet(token, sessionPubHex, sessionExpiry)` must be sent by the wallet itself, with a fresh Google token whose nonce was made for the realm string `gno.land/r/nym-totient000/totient/v2#link:<wallet>`. A session key alone can no longer link a wallet. It also starts a session for that key. Links last 90 days; the wallet calls `Unlink` to remove its link, and `LinkOf(identity)` reads it.
+- **Action tag:** v1 signed `field("totient/v1/action") | …`; v2 signs the bytes shown above. `v2.ActionMessage(...)` returns them.
+- **Linking a wallet:** `LinkWallet(token, sessionPubHex, sessionExpiry)` must be sent by the wallet itself, with a fresh Google token whose nonce was made for the realm string `gno.land/r/nym-totient000/totient/v2#link:<wallet>`. A session key alone can no longer link a wallet. It does not open a session. Links last 90 days; the wallet calls `Unlink` to remove its link, and `LinkOf(identity)` reads it.
 - **Expiry-aware reads:** `IdentityOf(wallet)` and `AddressOf(identity)` return empty once a link expires. `SessionOf(pub)` returns a session's identity, expiry and next sequence number.
 - **Ending a session:** `Logout(sessionPubHex, seq, sigHex)`, signed like any action with the action string `totient:logout`, ends a session before it expires.
 - **Testing:** `VerifyWithModulus(token, modulus, chainID, loginRealm, sessionPub, sessionExpiry, now)` runs every login rule against a modulus you supply and returns why a token fails. It changes nothing and is not an authentication API.
@@ -113,10 +115,10 @@ A new link replaces the old one on both sides, so one Google account maps to at 
 
 ## 7. Test your realm
 
-Copy the guestbook test. It registers a test RSA key in `keys`, logs in with tokens signed by that key, and signs actions for your realm. `tools/gen_v1_tests.py` shows how to make the fixtures (real RS256 tokens and ed25519 signatures). Set the test time with `testing.SetContext` and remember that `gno test` runs on chain ID `dev`, so fixtures must be signed for `dev`.
+Copy the guestbook test. It registers a test RSA key in `keys/v2`, logs in with tokens signed by that key, and signs actions for your realm. `tools/gen_v2_tests.py` shows how to make the fixtures (real RS256 tokens and ed25519 signatures). Set the test time with `testing.SetContext` and remember that `gno test` runs on chain ID `dev`, so fixtures must be signed for `dev`.
 
 ```bash
-cd gno/r/nym-totient000/totient/guestbook && gno test -v .
+cd gno/r/nym-totient000/totient/guestbook/v2 && gno test -v .
 ```
 
 Measured on a gno v1.8.1-rc.1 node: `guestbook.Sign` uses about **9.1M gas**, and `poll.Vote` about **10.0M**. Most of that is the ed25519 check and storage, and the RSA work happened once, at login.
