@@ -1,4 +1,4 @@
-import { ACCOUNT_ENABLED, REALMS, realmUrl, ORG_ENABLED, REPO_ENABLED } from "./config";
+import { ACCOUNT_ENABLED, REALMS, realmUrl, ORG_ENABLED } from "./config";
 
 // Every feature, in one short sentence each. Used by /features.
 export type Feature = { title: string; what: string; label: string; href: string; external?: boolean; hard?: boolean };
@@ -28,17 +28,6 @@ const org: Feature[] = ORG_ENABLED
         what: "Private votes by invite link. Each person signs in with Google and votes once.",
         label: "Open a vote",
         href: "/org",
-      },
-    ]
-  : [];
-
-const repo: Feature[] = REPO_ENABLED
-  ? [
-      {
-        title: "GitHub repo identity",
-        what: "A GitHub workflow proves its repo and commit on chain, with no private key.",
-        label: "See the releases",
-        href: "/repo",
       },
     ]
   : [];
@@ -84,7 +73,6 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     items: [
       ...account,
       ...org,
-      ...repo,
       {
         title: "One account, one vote",
         what: "The poll counts one vote per Google account.",

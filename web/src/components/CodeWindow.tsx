@@ -70,7 +70,7 @@ export default function CodeWindow({ code, file, path, minLines, panel }: Props)
         <span className="ide__net">{CHAIN_ID}</span>
         <span>{lines.length} lines</span>
         <span>UTF-8</span>
-        <span>{/\.ya?ml$/.test(file) ? "YAML" : "Gno"}</span>
+        <span>Gno</span>
       </div>
     </div>
   );

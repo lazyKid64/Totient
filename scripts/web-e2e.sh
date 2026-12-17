@@ -24,7 +24,7 @@ done
 E2E_VERSION="${E2E_VERSION:-v1}"
 E2E_CHAIN="${E2E_CHAIN:-dev}"
 PKGS="p/nym-totient000/rs256 p/nym-totient000/jwt r/nym-totient000/totient/keys r/nym-totient000/totient/v1 r/nym-totient000/totient/poll r/nym-totient000/totient/lab r/nym-totient000/totient/guestbook"
-[ "$E2E_VERSION" = v2 ] && PKGS="$PKGS r/nym-totient000/totient/keys/v2 r/nym-totient000/totient/v2 r/nym-totient000/totient/poll/v2 r/nym-totient000/totient/guestbook/v2 r/nym-totient000/totient/account/v2 p/nym-totient000/github r/nym-totient000/totient/repo r/nym-totient000/totient/org"
+[ "$E2E_VERSION" = v2 ] && PKGS="$PKGS r/nym-totient000/totient/keys/v2 r/nym-totient000/totient/v2 r/nym-totient000/totient/poll/v2 r/nym-totient000/totient/guestbook/v2 r/nym-totient000/totient/account/v2 r/nym-totient000/totient/org"
 for d in $PKGS; do
 	mkdir -p "$WORK/gno/$d"
 	cp "$ROOT/gno/$d/gnomod.toml" "$WORK/gno/$d/"
@@ -65,15 +65,15 @@ curl -sf http://127.0.0.1:26657/status >/dev/null || { tail -40 "$LOGS/gnodev.lo
 
 echo "== building and starting the web app"
 cd "$ROOT/web"
-export NEXT_PUBLIC_CHAIN_ID="$E2E_CHAIN" NEXT_PUBLIC_RPC_URL=http://127.0.0.1:26657 GOOGLE_JWKS_URL=http://127.0.0.1:3199/certs GITHUB_JWKS_URL=http://127.0.0.1:3199/certs
+export NEXT_PUBLIC_CHAIN_ID="$E2E_CHAIN" NEXT_PUBLIC_RPC_URL=http://127.0.0.1:26657 GOOGLE_JWKS_URL=http://127.0.0.1:3199/certs
 export RELAYER_MNEMONIC="source bonus chronic canvas draft south burst lottery vacant surface solve popular case indicate oppose farm nothing bullet exhibit title speed wink action roast"
 export NEXT_DIST_DIR=.next-e2e NEXT_PUBLIC_TOTIENT_VERSION="$E2E_VERSION"
-# Totient Account, company votes and GitHub releases run on the v2 realms only.
+# Totient Account and company votes run on the v2 realms only.
 if [ "$E2E_VERSION" = v2 ]; then
 	export NEXT_PUBLIC_ACCOUNT_REALM=gno.land/r/nym-totient000/totient/account/v2
-	export NEXT_PUBLIC_REPO_REALM=gno.land/r/nym-totient000/totient/repo NEXT_PUBLIC_ORG_REALM=gno.land/r/nym-totient000/totient/org
+	export NEXT_PUBLIC_ORG_REALM=gno.land/r/nym-totient000/totient/org
 else
-	unset NEXT_PUBLIC_ACCOUNT_REALM NEXT_PUBLIC_REPO_REALM NEXT_PUBLIC_ORG_REALM
+	unset NEXT_PUBLIC_ACCOUNT_REALM NEXT_PUBLIC_ORG_REALM
 fi
 npx next build >"$LOGS/build.log" 2>&1 || { tail -30 "$LOGS/build.log"; exit 1; }
 npx next start -p 3100 >"$LOGS/web.log" 2>&1 &

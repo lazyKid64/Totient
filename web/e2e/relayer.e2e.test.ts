@@ -23,7 +23,6 @@ import {
   voteAction,
 } from "@/lib/encoding";
 import { createAction, inviteMessage, makeInvites, orgVoteAction } from "@/lib/org";
-import { releaseAudience } from "@/lib/repo";
 
 const WEB = process.env.E2E_WEB ?? "http://127.0.0.1:3100";
 const RPC = process.env.E2E_RPC ?? "http://127.0.0.1:26657";
@@ -99,9 +98,6 @@ beforeAll(async () => {
   wallet.connect(await GnoJSONRPCProvider.create(RPC));
   const n = Buffer.from(jwk.n!, "base64url").toString("hex");
   await wallet.callMethod(REALMS.keys, "ProposeKey", ["e2e-k1", n], TransactionEndpoint.BROADCAST_TX_COMMIT, undefined, undefined, fee);
-  if (REALMS.repo) {
-    await wallet.callMethod(REALMS.repo, "ApproveKey", ["e2e-k1", n], TransactionEndpoint.BROADCAST_TX_COMMIT, undefined, undefined, fee);
-  }
   await wallet.callMethod(
     REALMS.poll,
     "CreatePoll",
@@ -629,70 +625,5 @@ describe("web relayer against a real node", () => {
       expect((await fetch(`${WEB}/api/org?id=99`)).status).toBe(404);
     },
     180_000,
-  );
-
-  it.runIf(REALMS.repo)(
-    "records a GitHub release once, and only for the signed file",
-    async () => {
-      const name = "v1.0.0";
-      const digest = "ab".repeat(32);
-      const run = (claims: Record<string, unknown> = {}) =>
-        new SignJWT({
-          iss: "https://token.actions.githubusercontent.com",
-          aud: releaseAudience(name, digest),
-          sub: "repo:acme/app:ref:refs/tags/v1.0.0",
-          jti: crypto.randomUUID(),
-          iat: now(),
-          nbf: now() - 300,
-          exp: now() + 300,
-          repository: "acme/app",
-          repository_id: "1001",
-          repository_owner: "acme",
-          repository_owner_id: "2002",
-          actor: "octocat",
-          actor_id: "3003",
-          event_name: "push",
-          ref: "refs/tags/v1.0.0",
-          sha: "c".repeat(40),
-          workflow_ref: "acme/app/.github/workflows/release.yml@refs/tags/v1.0.0",
-          run_id: "4004",
-          // The rest of what GitHub sends, so the gas is realistic.
-          base_ref: "",
-          check_run_id: "154254784125",
-          head_ref: "",
-          job_workflow_ref: "acme/app/.github/workflows/release.yml@refs/tags/v1.0.0",
-          job_workflow_sha: "c".repeat(40),
-          ref_protected: "false",
-          ref_type: "tag",
-          repository_visibility: "public",
-          run_attempt: "1",
-          run_number: "1",
-          runner_environment: "github-hosted",
-          workflow: "release",
-          workflow_sha: "c".repeat(40),
-          ...claims,
-        })
-          .setProtectedHeader({ alg: "RS256", kid: "e2e-k1", typ: "JWT", x5t: "abc" })
-          .sign(priv);
-      const post = async (body: Record<string, unknown>) => {
-        const r = await fetch(`${WEB}/api/repo`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(body),
-        });
-        return { status: r.status, body: await r.json() };
-      };
-      const t = await run();
-      expect((await post({ token: t, name, digest: "cd".repeat(32) })).status).toBe(400);
-      expect((await post({ token: await run({ event_name: "pull_request" }), name, digest })).status).toBe(400);
-      const ok = await post({ token: t, name, digest });
-      expect(ok.body).toMatchObject({ ok: true });
-      gas("Repo Release", ok.body.gasUsed);
-      expect((await post({ token: t, name, digest })).body.ok).toBe(false);
-      const list = await (await fetch(`${WEB}/api/repo`)).json();
-      expect(list.builds).toHaveLength(1);
-      expect(list.builds[0]).toMatchObject({ name, digest, repository: "acme/app" });
-    },
-    60_000,
   );
 });

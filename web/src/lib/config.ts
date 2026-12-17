@@ -30,10 +30,6 @@ export const VERSION: "v1" | "v2" = (process.env.NEXT_PUBLIC_TOTIENT_VERSION ?? 
 export const ACCOUNT_REALM = process.env.NEXT_PUBLIC_ACCOUNT_REALM ?? "";
 export const ACCOUNT_ENABLED = Boolean(ACCOUNT_REALM);
 
-/** The GitHub repo identity realm. Unset until it is deployed on this chain. */
-export const REPO_REALM = process.env.NEXT_PUBLIC_REPO_REALM ?? "";
-export const REPO_ENABLED = Boolean(REPO_REALM);
-
 /** The company votes realm. Unset until it is deployed on this chain. */
 export const ORG_REALM = process.env.NEXT_PUBLIC_ORG_REALM ?? "";
 export const ORG_ENABLED = Boolean(ORG_REALM);
@@ -48,7 +44,6 @@ export const REALMS = {
   // The Attack Lab is stateless demo code and stays on its first version.
   lab: `${NS}/lab`,
   account: ACCOUNT_REALM,
-  repo: REPO_REALM,
   org: ORG_REALM,
 } as const;
 
