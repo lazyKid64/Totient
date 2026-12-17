@@ -201,6 +201,10 @@ Today Totient is pseudonymous. No email, name or photo reaches the chain, but Go
 
 We are not shipping a rushed version: a bug in a proof system would let anyone act as any user. This work starts after the hackathon, once Gno settles the curve question.
 
+**Built on the same proof**
+- **Anonymous organisation posts.** Once the token stays off chain, the same proof can show only "this person has a Google account at `example.com`" and nothing else. Members could post or vote as "someone at example.com" without revealing who, with a per-poll nullifier so each account still gets one vote. The idea follows zkLogin (Baldimtsi et al., 2024) and zk-creds (Rosenberg et al., 2023).
+- **Freeze with Google.** If a device is stolen, one fresh Google sign-in ends every session of that identity and freezes its account until the owner signs in again. This needs a new login realm version, so it ships with the next upgrade rather than as a patch to the live contracts.
+
 ## Deployments
 
 ### Mainnet (`gnoland-1`)
