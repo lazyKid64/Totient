@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ACCOUNT_ENABLED, CHAIN_ID, REALMS, realmUrl, VERSION } from "@/lib/config";
+import { ACCOUNT_ENABLED, CHAIN_ID, REALMS, realmUrl, REPO_ENABLED, VERSION } from "@/lib/config";
 import Button from "@/components/ui/button";
 import { FEATURE_COUNT } from "@/lib/features";
 import { signInHref } from "@/lib/returnto";
@@ -33,6 +33,23 @@ const FEATURES_ITEMS: DrawerItem[] = [
       </svg>
     ),
   },
+  ...(REPO_ENABLED
+    ? [
+        {
+          title: "GitHub repo identity",
+          desc: "Releases proven by GitHub's signature, no private key",
+          href: "/repo",
+          icon: (
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+              <circle cx="6" cy="5" r="2" />
+              <circle cx="6" cy="19" r="2" />
+              <circle cx="18" cy="8" r="2" />
+              <path d="M6 7v10M18 10c0 4-6 3-11 7" />
+            </svg>
+          ),
+        },
+      ]
+    : []),
   {
     title: `All ${FEATURE_COUNT} Features`,
     desc: "Every capability linked to live chain state",

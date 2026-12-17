@@ -216,3 +216,20 @@ export async function linkOf(identity: string): Promise<LinkView | null> {
   if (r.length !== 4 || r[3].value !== true) return null;
   return { wallet: String(r[0].value), linked: Number(r[1].value), expires: Number(r[2].value) };
 }
+
+export type BuildView = {
+  repository: string;
+  repositoryID: string;
+  name: string;
+  digest: string;
+  ref: string;
+  sha: string;
+  run: string;
+  time: number;
+};
+
+/** The newest releases GitHub repositories recorded (repo realm JSON). */
+export async function readBuilds(): Promise<BuildView[]> {
+  const p = await getProvider();
+  return JSON.parse(String(parseEval(await p.evaluateExpression(REALMS.repo, "JSON(50)"))[0]?.value ?? "[]")) as BuildView[];
+}
