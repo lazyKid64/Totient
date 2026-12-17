@@ -67,8 +67,6 @@ const sigHex = toHex(ed25519.sign(msg, sessionSecretKey));
 
 Then submit `Sign(message, pub, seq, sigHex)` with `gnokey maketx call`, Adena, or a relayer that pays gas, as the web app's `/api/vote` does. The relayer cannot change what was signed. At most it can refuse to send it.
 
-**Today's limit:** the Google sign-in runs only on Totient's own site, because its Google client ID accepts only that address, and the session key stays in that site's storage. Your realm can trust a Totient identity now. Your own website cannot yet open a Totient sign-in or ask that key to sign.
-
 ## 3. Linked wallet path
 
 A user who also has a wallet can link it. In the web app this is the "Link Adena wallet" button. The wallet itself calls `LinkWallet` with a fresh Google token whose nonce names that wallet, so a link needs both the wallet and a fresh Google sign-in; a session key alone cannot link anything. Links last 90 days. After that, your realm can map any direct caller to their Google account:
