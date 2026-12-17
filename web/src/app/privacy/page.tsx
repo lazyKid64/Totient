@@ -32,8 +32,8 @@ export default function PrivacyPage() {
             <dt>What becomes public</dt>
             <dd>
               Signing in sends the token to the Gno.land blockchain, so your Google account number is visible in that transaction. Your
-              votes, guestbook messages, payments, gifts and linked wallet are public too. Blockchain records can&apos;t be changed or
-              deleted, by us or by anyone else.
+              votes, company votes, guestbook messages, payments, gifts and linked wallet are public too. Blockchain records can&apos;t be
+              changed or deleted, by us or by anyone else.
             </dd>
             <dt>What our server keeps</dt>
             <dd>

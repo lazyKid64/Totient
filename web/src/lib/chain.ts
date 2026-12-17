@@ -216,3 +216,36 @@ export async function linkOf(identity: string): Promise<LinkView | null> {
   if (r.length !== 4 || r[3].value !== true) return null;
   return { wallet: String(r[0].value), linked: Number(r[1].value), expires: Number(r[2].value) };
 }
+
+export type BallotView = {
+  id: number;
+  org: string;
+  question: string;
+  options: string[];
+  counts: number[];
+  invites: number;
+  root: string;
+  creator: string;
+  closes: number;
+  open: boolean;
+};
+
+async function evalOrg(expr: string) {
+  const p = await getProvider();
+  return parseEval(await p.evaluateExpression(REALMS.org, expr))[0]?.value;
+}
+
+export async function readBallot(id: number): Promise<BallotView> {
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error("bad vote id");
+  return JSON.parse(String(await evalOrg(`JSON(${id})`))) as BallotView;
+}
+
+/** The newest company votes, at most 20. */
+export async function readBallots(): Promise<BallotView[]> {
+  const n = Number((await evalOrg("Count()")) ?? 0);
+  return Promise.all(Array.from({ length: Math.min(n, 20) }, (_, i) => readBallot(n - i)));
+}
+
+export const ballotCount = async () => Number((await evalOrg("Count()")) ?? 0);
+export const ballotVoted = async (id: number, identity: string) => (await evalOrg(`HasVoted(${id}, ${goString(identity)})`)) === true;
+export const inviteUsed = async (id: number, index: number) => (await evalOrg(`InviteUsed(${id}, ${index})`)) === true;
